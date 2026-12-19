@@ -5,7 +5,7 @@
 ## 1. UPSERT 五大流派与并发防线
 
 ### 流派一：`INSERT ... ON CONFLICT DO UPDATE`
-- **适用引擎**：[PostgreSQL / TimescaleDB](/products/postgresql/syntax/#json-upsert-fts)、[SQLite](/products/sqlite/syntax/#json-upsert-fts)、[DuckDB](/products/duckdb/syntax/#json-upsert-fts)。
+- **适用引擎**：[PostgreSQL / TimescaleDB](/products/postgresql/syntax/writes#upsert)、[SQLite](/products/sqlite/syntax/#json-upsert-fts)、[DuckDB](/products/duckdb/syntax/#json-upsert-fts)。
 - **并发与边界要点**：PostgreSQL 推测插入失败不产生死元组，但**批量 Upsert 前务必先按冲突键排序**，避免多事务交叉锁行引发死锁；SQLite **严禁把 `INSERT OR REPLACE` 当作 Upsert 使用**——它会先 `DELETE` 旧行再重插，不仅改变隐式 `rowid`，还会误触发 `ON DELETE CASCADE` 外键级联删除。
 
 ### 流派二：`INSERT ... ON DUPLICATE KEY UPDATE`
@@ -86,4 +86,4 @@ db.userQuotas.findOneAndUpdate(
 :::
 
 ## 延伸阅读
-- 各库专章：[PostgreSQL](/products/postgresql/syntax/#json-upsert-fts) · [MySQL](/products/mysql/syntax/#json-upsert-fts) · [MariaDB](/products/mariadb/syntax/#json-upsert-fts) · [SQLite](/products/sqlite/syntax/#json-upsert-fts) · [DuckDB](/products/duckdb/syntax/#json-upsert-fts) · [SQL Server](/products/mssqlserver/syntax/#json-upsert-fts) · [Oracle](/products/oracle/syntax/#json-upsert-fts) · [ClickHouse](/products/clickhouse/syntax/#json-upsert-fts) · [MongoDB 写入与 Upsert](/products/mongodb/syntax/mql#write-upsert) · [Elasticsearch](/products/elasticsearch/syntax/#json-upsert-fts)
+- 各库专章：[PostgreSQL](/products/postgresql/syntax/writes#upsert) · [MySQL](/products/mysql/syntax/#json-upsert-fts) · [MariaDB](/products/mariadb/syntax/#json-upsert-fts) · [SQLite](/products/sqlite/syntax/#json-upsert-fts) · [DuckDB](/products/duckdb/syntax/#json-upsert-fts) · [SQL Server](/products/mssqlserver/syntax/#json-upsert-fts) · [Oracle](/products/oracle/syntax/#json-upsert-fts) · [ClickHouse](/products/clickhouse/syntax/#json-upsert-fts) · [MongoDB 写入与 Upsert](/products/mongodb/syntax/writes#upsert) · [Elasticsearch](/products/elasticsearch/syntax/#json-upsert-fts)

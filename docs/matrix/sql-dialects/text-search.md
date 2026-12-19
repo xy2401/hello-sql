@@ -70,4 +70,4 @@ SELECT title FROM articles_fts WHERE articles_fts MATCH '执行计划';
 
 ## 延伸阅读
 - 底层结构：[索引、搜索与 JSON](/matrix/indexes-json)
-- 各库专章：[PostgreSQL](/products/postgresql/syntax/#json-upsert-fts) · [MySQL](/products/mysql/syntax/#json-upsert-fts) · [SQLite](/products/sqlite/syntax/#json-upsert-fts) · [DuckDB](/products/duckdb/syntax/#json-upsert-fts) · [SQL Server](/products/mssqlserver/syntax/#json-upsert-fts) · [Oracle](/products/oracle/syntax/#json-upsert-fts) · [ClickHouse](/products/clickhouse/syntax/#json-upsert-fts) · [MongoDB 正则与全文](/products/mongodb/syntax/mql#text) · [Elasticsearch](/products/elasticsearch/syntax/#json-upsert-fts)
+- 各库专章：[PostgreSQL](/products/postgresql/syntax/queries#text) · [MySQL](/products/mysql/syntax/#json-upsert-fts) · [SQLite](/products/sqlite/syntax/#json-upsert-fts) · [DuckDB](/products/duckdb/syntax/#json-upsert-fts) · [SQL Server](/products/mssqlserver/syntax/#json-upsert-fts) · [Oracle](/products/oracle/syntax/#json-upsert-fts) · [ClickHouse](/products/clickhouse/syntax/#json-upsert-fts) · [MongoDB 正则与全文](/products/mongodb/syntax/queries#text) · [Elasticsearch](/products/elasticsearch/syntax/#json-upsert-fts)

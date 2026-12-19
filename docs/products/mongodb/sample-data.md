@@ -103,7 +103,7 @@ db.restaurants.aggregate([
 ])
 ```
 
-`address` 是内嵌文档，`grades` 是评分记录数组；可以继续尝试点路径查询、`$unwind` 与区间分桶，系统语法整理见 [MQL 查询语法](./syntax/mql) 与 [聚合管道（分组与分桶）](./syntax/aggregation#bucket)。
+`address` 是内嵌文档，`grades` 是评分记录数组；可以继续尝试点路径查询、`$unwind` 与区间分桶，系统语法整理见 [常用查询（MQL）](./syntax/queries) 与 [聚合管道（分组与分桶）](./syntax/analytics#bucket)。
 
 ## 针对餐馆数据的增删改查
 

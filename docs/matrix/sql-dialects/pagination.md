@@ -5,10 +5,10 @@
 ## 1. 空值（NULL）与字段缺失语义
 
 ### `NULL` 在排序中的默认落点
-- **升序置底、降序置顶（视 `NULL` 为最大值）**：[PostgreSQL](/products/postgresql/syntax/#pagination)、[TimescaleDB](/products/timescaledb/syntax/#pagination)、[Oracle](/products/oracle/syntax/#pagination)（均支持 `NULLS FIRST` / `NULLS LAST`）。
+- **升序置底、降序置顶（视 `NULL` 为最大值）**：[PostgreSQL](/products/postgresql/syntax/queries#pagination)、[TimescaleDB](/products/timescaledb/syntax/#pagination)、[Oracle](/products/oracle/syntax/#pagination)（均支持 `NULLS FIRST` / `NULLS LAST`）。
 - **升序置顶、降序置底（视 `NULL` 为最小值）**：[MySQL 8.4 / MariaDB](/products/mysql/syntax/#pagination)、[SQLite](/products/sqlite/syntax/#pagination)（3.30+ 支持 `NULLS FIRST/LAST`）、[SQL Server](/products/mssqlserver/syntax/#pagination)。MySQL 与 SQL Server 不支持 `NULLS LAST`，需改写为 `ORDER BY (col IS NULL), col` 或 `ORDER BY CASE WHEN col IS NULL THEN 1 ELSE 0 END, col`。
 - **升降序默认均置底**：[DuckDB](/products/duckdb/syntax/#pagination)、[ClickHouse](/products/clickhouse/syntax/#pagination)（ClickHouse 按 `值 → NaN → NULL` 排序，且每个 `Nullable(T)` 列都会附带 `UInt8` 掩码开销，建议尽量用类型哨兵值替代）。
-- **非关系型引擎**：[MongoDB](/products/mongodb/syntax/mql#filter) 按 BSON 类型序排列（`null` 与缺失同序）；[Elasticsearch](/products/elasticsearch/syntax/#pagination) 默认不将 `null` 或空数组 `[]` 写入倒排与 DocValues。
+- **非关系型引擎**：[MongoDB](/products/mongodb/syntax/queries#filter) 按 BSON 类型序排列（`null` 与缺失同序）；[Elasticsearch](/products/elasticsearch/syntax/#pagination) 默认不将 `null` 或空数组 `[]` 写入倒排与 DocValues。
 
 ### `NULL` 安全相等与特殊陷阱
 - **标准 `IS NOT DISTINCT FROM`**：PostgreSQL、TimescaleDB、SQLite（3.39+）、DuckDB、SQL Server（2022+）。
@@ -99,4 +99,4 @@ db.movies.find({
 :::
 
 ## 延伸阅读
-- 各库专章：[PostgreSQL](/products/postgresql/syntax/#pagination) · [MySQL](/products/mysql/syntax/#pagination) · [MariaDB](/products/mariadb/syntax/#pagination) · [SQLite](/products/sqlite/syntax/#pagination) · [DuckDB](/products/duckdb/syntax/#pagination) · [SQL Server](/products/mssqlserver/syntax/#pagination) · [Oracle](/products/oracle/syntax/#pagination) · [ClickHouse](/products/clickhouse/syntax/#pagination) · [TimescaleDB](/products/timescaledb/syntax/#pagination) · [MongoDB](/products/mongodb/syntax/mql#pagination) · [Elasticsearch](/products/elasticsearch/syntax/#pagination)
+- 各库专章：[PostgreSQL](/products/postgresql/syntax/queries#pagination) · [MySQL](/products/mysql/syntax/#pagination) · [MariaDB](/products/mariadb/syntax/#pagination) · [SQLite](/products/sqlite/syntax/#pagination) · [DuckDB](/products/duckdb/syntax/#pagination) · [SQL Server](/products/mssqlserver/syntax/#pagination) · [Oracle](/products/oracle/syntax/#pagination) · [ClickHouse](/products/clickhouse/syntax/#pagination) · [TimescaleDB](/products/timescaledb/syntax/#pagination) · [MongoDB](/products/mongodb/syntax/queries#pagination) · [Elasticsearch](/products/elasticsearch/syntax/#pagination)

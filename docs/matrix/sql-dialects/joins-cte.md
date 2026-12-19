@@ -4,8 +4,8 @@
 
 ## 1. `FULL OUTER JOIN` 支持现状
 
-- **原生支持**：[PostgreSQL](/products/postgresql/syntax/#joins-window)、[TimescaleDB](/products/timescaledb/syntax/#joins-window)、[SQLite](/products/sqlite/syntax/#joins-window)（3.39.0+）、[DuckDB](/products/duckdb/syntax/#joins-window)、[SQL Server](/products/mssqlserver/syntax/#joins-window)、[Oracle](/products/oracle/syntax/#joins-window)、[ClickHouse](/products/clickhouse/syntax/#joins-window)。
-- **不支持**：[MySQL 8.4 / MariaDB](/products/mysql/syntax/#joins-window) 仍无原生 `FULL OUTER JOIN`，需用 `LEFT JOIN` 与反连接的 `UNION ALL` 模拟；[MongoDB](/products/mongodb/syntax/aggregation#lookup) 仅提供左外关联 `$lookup`；[Elasticsearch](/products/elasticsearch/syntax/#joins-window) 不支持跨索引通用关联。
+- **原生支持**：[PostgreSQL](/products/postgresql/syntax/analytics#joins)、[TimescaleDB](/products/timescaledb/syntax/#joins-window)、[SQLite](/products/sqlite/syntax/#joins-window)（3.39.0+）、[DuckDB](/products/duckdb/syntax/#joins-window)、[SQL Server](/products/mssqlserver/syntax/#joins-window)、[Oracle](/products/oracle/syntax/#joins-window)、[ClickHouse](/products/clickhouse/syntax/#joins-window)。
+- **不支持**：[MySQL 8.4 / MariaDB](/products/mysql/syntax/#joins-window) 仍无原生 `FULL OUTER JOIN`，需用 `LEFT JOIN` 与反连接的 `UNION ALL` 模拟；[MongoDB](/products/mongodb/syntax/analytics#lookup) 仅提供左外关联 `$lookup`；[Elasticsearch](/products/elasticsearch/syntax/#joins-window) 不支持跨索引通用关联。
 
 ::: warning 常见逻辑陷阱
 - **MySQL / 通用 SQL**：在 `LEFT JOIN` 的 `WHERE` 子句中对右表加非空过滤条件，会被优化器静默退化为 `INNER JOIN`，过滤条件应放在 `ON` 中。
@@ -94,4 +94,4 @@ db.movies.aggregate([
 :::
 
 ## 延伸阅读
-- 各库专章：[PostgreSQL](/products/postgresql/syntax/#joins-window) · [MySQL](/products/mysql/syntax/#joins-window) · [SQLite](/products/sqlite/syntax/#joins-window) · [DuckDB](/products/duckdb/syntax/#joins-window) · [SQL Server](/products/mssqlserver/syntax/#joins-window) · [Oracle](/products/oracle/syntax/#joins-window) · [ClickHouse](/products/clickhouse/syntax/#joins-window) · [TimescaleDB](/products/timescaledb/syntax/#joins-window) · [MongoDB `$lookup`](/products/mongodb/syntax/aggregation#lookup) · [Elasticsearch](/products/elasticsearch/syntax/#joins-window)
+- 各库专章：[PostgreSQL](/products/postgresql/syntax/analytics#joins) · [MySQL](/products/mysql/syntax/#joins-window) · [SQLite](/products/sqlite/syntax/#joins-window) · [DuckDB](/products/duckdb/syntax/#joins-window) · [SQL Server](/products/mssqlserver/syntax/#joins-window) · [Oracle](/products/oracle/syntax/#joins-window) · [ClickHouse](/products/clickhouse/syntax/#joins-window) · [TimescaleDB](/products/timescaledb/syntax/#joins-window) · [MongoDB `$lookup`](/products/mongodb/syntax/analytics#lookup) · [Elasticsearch](/products/elasticsearch/syntax/#joins-window)

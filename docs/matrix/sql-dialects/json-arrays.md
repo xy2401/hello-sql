@@ -4,10 +4,10 @@
 
 ## 1. JSON 存储类型与路径提取
 
-- **原生二进制 JSON**：[PostgreSQL / TimescaleDB](/products/postgresql/syntax/#json-upsert-fts) 使用 `JSONB`（`col->>'k'` 提取文本）；[Oracle](/products/oracle/syntax/#json-upsert-fts) 21c+ 原生二进制 `JSON` 配 `JSON_VALUE`；[SQLite](/products/sqlite/syntax/#json-upsert-fts) 3.45+ 新增二进制 `JSONB`（注意**字节格式与 PostgreSQL 不兼容**）；[SQL Server 2025](/products/mssqlserver/syntax/#json-upsert-fts) 新增原生二进制 `json` 类型与 `CREATE JSON INDEX`（表须有聚集主键）。
+- **原生二进制 JSON**：[PostgreSQL / TimescaleDB](/products/postgresql/syntax/queries#json) 使用 `JSONB`（`col->>'k'` 提取文本）；[Oracle](/products/oracle/syntax/#json-upsert-fts) 21c+ 原生二进制 `JSON` 配 `JSON_VALUE`；[SQLite](/products/sqlite/syntax/#json-upsert-fts) 3.45+ 新增二进制 `JSONB`（注意**字节格式与 PostgreSQL 不兼容**）；[SQL Server 2025](/products/mssqlserver/syntax/#json-upsert-fts) 新增原生二进制 `json` 类型与 `CREATE JSON INDEX`（表须有聚集主键）。
 - **列式子列与嵌套类型**：[ClickHouse](/products/clickhouse/syntax/#json-upsert-fts) 25.3+ 新版列式 `JSON` 类型生产就绪，可直接按 `data.a.b` 子列读取；[DuckDB](/products/duckdb/syntax/#json-upsert-fts) 原生支持强类型 `STRUCT` / `LIST` 及 `col->>'$.a'`。
 - **MySQL / MariaDB**：`JSON` 类型配 `col->>'$.a'`。
-- **文档与搜索引擎**：[MongoDB](/products/mongodb/syntax/mql#arrays) 原生 BSON 点路径 `'a.b'`；[Elasticsearch](/products/elasticsearch/syntax/#json-upsert-fts) / OpenSearch 原生 JSON 文档。
+- **文档与搜索引擎**：[MongoDB](/products/mongodb/syntax/queries#arrays) 原生 BSON 点路径 `'a.b'`；[Elasticsearch](/products/elasticsearch/syntax/#json-upsert-fts) / OpenSearch 原生 JSON 文档。
 
 ---
 
@@ -105,4 +105,4 @@ db.orders.find({
 
 ## 延伸阅读
 - 底层结构：[索引、搜索与 JSON](/matrix/indexes-json)
-- 各库专章：[PostgreSQL](/products/postgresql/syntax/#json-upsert-fts) · [MySQL](/products/mysql/syntax/#json-upsert-fts) · [SQLite](/products/sqlite/syntax/#json-upsert-fts) · [DuckDB](/products/duckdb/syntax/#json-upsert-fts) · [SQL Server](/products/mssqlserver/syntax/#json-upsert-fts) · [Oracle](/products/oracle/syntax/#json-upsert-fts) · [ClickHouse](/products/clickhouse/syntax/#json-upsert-fts) · [MongoDB 数组查询](/products/mongodb/syntax/mql#arrays) · [Elasticsearch](/products/elasticsearch/syntax/#json-upsert-fts)
+- 各库专章：[PostgreSQL](/products/postgresql/syntax/queries#json) · [MySQL](/products/mysql/syntax/#json-upsert-fts) · [SQLite](/products/sqlite/syntax/#json-upsert-fts) · [DuckDB](/products/duckdb/syntax/#json-upsert-fts) · [SQL Server](/products/mssqlserver/syntax/#json-upsert-fts) · [Oracle](/products/oracle/syntax/#json-upsert-fts) · [ClickHouse](/products/clickhouse/syntax/#json-upsert-fts) · [MongoDB 数组查询](/products/mongodb/syntax/queries#arrays) · [Elasticsearch](/products/elasticsearch/syntax/#json-upsert-fts)

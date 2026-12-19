@@ -76,7 +76,7 @@ ORDER BY device_id, ts DESC;
 
 ## 4. JSONB、幂等 Upsert 与列式压缩分块写入 {#json-upsert-fts}
 
-- **JSONB 与全文检索**：完整继承 PostgreSQL `JSONB`（`@>` / `@?` 配 `jsonb_path_ops` GIN 索引）以及 `pg_trgm` / `tsvector`（详见 [PostgreSQL JSONB 与全文检索](/products/postgresql/syntax/#json-upsert-fts)）。
+- **JSONB 与全文检索**：完整继承 PostgreSQL `JSONB`（`@>` / `@?` 配 `jsonb_path_ops` GIN 索引）以及 `pg_trgm` / `tsvector`（详见 [PostgreSQL JSONB 与全文检索](/products/postgresql/syntax/queries#json)）。
 - **时序幂等 Upsert（补采与重放去重）**：超表上的唯一索引**必须包含时间分区列 `ts`**（例如 `UNIQUE (device_id, ts)`），因此幂等写入统一写 `INSERT INTO sensor_readings ... ON CONFLICT (device_id, ts) DO UPDATE SET ... RETURNING *`；批量重放前先按 `(ts, device_id)` 排序，既减少跨 Chunk 切换开销又避免行锁死锁。
 - **压缩 Chunk（Columnstore）更新提示**：现代 TimescaleDB 已支持对启用列式压缩（`compress_segmentby = 'device_id'`, `compress_orderby = 'ts DESC'`）的历史 Chunk 执行直接 `INSERT` / `UPDATE` / `DELETE` / `ON CONFLICT`，但高频随机点改已压缩老分块会引发解压缩与重压缩写放大，设计上尽量将延迟修正控制在未压缩的热数据窗口内。
 

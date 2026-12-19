@@ -11,7 +11,7 @@
   - **TimescaleDB**：在 `(device_id, ts DESC)` B-tree 索引上执行 `DISTINCT ON (device_id)` 可触发 **SkipScan** 跳块定位，实测可获得 **≥26×** 加速。
   - **Oracle**：`MAX(val) KEEP (DENSE_RANK FIRST ORDER BY ts DESC)` 取组内最新值无需子查询。
 - **经典派生表 + `ROW_NUMBER()`**：[MySQL 8.4 / MariaDB](/products/mysql/syntax/#joins-window)、[SQLite](/products/sqlite/syntax/#joins-window)、[SQL Server](/products/mssqlserver/syntax/#joins-window)（小基数父表亦可配 `CROSS APPLY (SELECT TOP (3) ...)`）。
-- **文档与搜索引擎**：[MongoDB](/products/mongodb/syntax/aggregation#window) 分组 Top-N 首选 `$group` + `$topN`（不保留其余行、内存更省），复杂滑动窗口再用 `$setWindowFields`；[Elasticsearch](/products/elasticsearch/syntax/#joins-window) 用 `terms` 嵌套 `top_hits`（默认每桶 3 条，不支持直接用于外层桶排序），顶层去重 Top-1 改用字段折叠 `collapse`。
+- **文档与搜索引擎**：[MongoDB](/products/mongodb/syntax/analytics#window) 分组 Top-N 首选 `$group` + `$topN`（不保留其余行、内存更省），复杂滑动窗口再用 `$setWindowFields`；[Elasticsearch](/products/elasticsearch/syntax/#joins-window) 用 `terms` 嵌套 `top_hits`（默认每桶 3 条，不支持直接用于外层桶排序），顶层去重 Top-1 改用字段折叠 `collapse`。
 
 ---
 
@@ -84,4 +84,4 @@ db.sales.aggregate([
 :::
 
 ## 延伸阅读
-- 各库专章：[PostgreSQL](/products/postgresql/syntax/#joins-window) · [MySQL](/products/mysql/syntax/#joins-window) · [SQLite](/products/sqlite/syntax/#joins-window) · [DuckDB](/products/duckdb/syntax/#joins-window) · [SQL Server](/products/mssqlserver/syntax/#joins-window) · [Oracle](/products/oracle/syntax/#joins-window) · [ClickHouse](/products/clickhouse/syntax/#joins-window) · [TimescaleDB](/products/timescaledb/syntax/#joins-window) · [MongoDB 窗口与 `$topN`](/products/mongodb/syntax/aggregation#window) · [Elasticsearch](/products/elasticsearch/syntax/#joins-window)
+- 各库专章：[PostgreSQL](/products/postgresql/syntax/analytics#window) · [MySQL](/products/mysql/syntax/#joins-window) · [SQLite](/products/sqlite/syntax/#joins-window) · [DuckDB](/products/duckdb/syntax/#joins-window) · [SQL Server](/products/mssqlserver/syntax/#joins-window) · [Oracle](/products/oracle/syntax/#joins-window) · [ClickHouse](/products/clickhouse/syntax/#joins-window) · [TimescaleDB](/products/timescaledb/syntax/#joins-window) · [MongoDB 窗口与 `$topN`](/products/mongodb/syntax/analytics#window) · [Elasticsearch](/products/elasticsearch/syntax/#joins-window)

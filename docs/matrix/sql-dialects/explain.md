@@ -81,7 +81,7 @@ db.movies.find({ year: 2015 }).sort({ 'imdb.rating': -1 }).limit(10).explain('ex
 ### PostgreSQL & TimescaleDB
 - **关键指标**：预估 `rows` vs `actual rows * loops` 数量级偏差；`Index Cond` vs `Rows Removed by Filter`；`Buffers: shared hit` vs `read` 及 `temp read/written`（`work_mem` 落盘溢写）；TimescaleDB 重点核验裁剪后剩余的 Chunk 数量。
 - **避坑**：百万次 Nested Loop 仅测行数偏差时可加 `TIMING OFF` 降低计时开销。
-- **入口**：[PostgreSQL 专章](/products/postgresql/syntax/#explain) · [PG 实测](/products/postgresql/sample-data-ops) · [TimescaleDB 专章](/products/timescaledb/syntax/#explain) · [TimescaleDB 实测](/products/timescaledb/sample-data-ops)
+- **入口**：[PostgreSQL 专章](/products/postgresql/syntax/explain#explain) · [PG 实测](/products/postgresql/sample-data-ops) · [TimescaleDB 专章](/products/timescaledb/syntax/#explain) · [TimescaleDB 实测](/products/timescaledb/sample-data-ops)
 
 ### MySQL 8.4 & MariaDB
 - **MySQL 关键指标**：`type`（`system` / `const` / `eq_ref` / `ref` / `range` 正常，`index` / `ALL` 警报）；**`key_len` 核验复合索引实际命中的最左前缀列数**；`Using temporary` / `Using filesort`。线上全局慢 SQL 优先查 Performance Schema `events_statements_summary_by_digest`。
@@ -104,7 +104,7 @@ db.movies.find({ year: 2015 }).sort({ 'imdb.rating': -1 }).limit(10).explain('ex
 
 ### MongoDB
 - **关键指标**：`COLLSCAN` vs `IXSCAN` / `EXPRESS_IXSCAN`；是否出现阻塞式内存 `SORT`；**`totalDocsExamined == 0` 且无 `FETCH` 阶段代表命中覆盖索引（`PROJECTION_COVERED`）**；MongoDB 8.3+ 新增 `peakTrackedMemBytes`。
-- **入口**：[MongoDB 语法总览](/products/mongodb/syntax/) · [MongoDB 容器实测计划](/products/mongodb/sample-data-ops)
+- **入口**：[MongoDB 执行计划专章](/products/mongodb/syntax/explain#explain) · [MongoDB 容器实测计划](/products/mongodb/sample-data-ops)
 
 ### Elasticsearch & OpenSearch
 - **关键指标**：各分片 `query` 的 `time_in_nanos` 与 `breakdown`（`create_weight` / `next_doc` / `advance`）、被剪枝分片的 `MatchNoDocsQuery`、kNN 向量 `rewrite_time`、`collector` 与 `aggregations` 耗时拆分；查看底层 Lucene 改写可用 `_validate/query?rewrite=true`。

@@ -74,7 +74,7 @@ db.orders.aggregate([
 
 ## 推荐学习路线
 
-[安装与环境](./install) → [核心概念](./core-concepts) → [命令行工具](./cli) → [常用查询与聚合语法](./syntax/)（[MQL 查询语法](./syntax/mql) · [聚合管道](./syntax/aggregation)） → [示例数据](./sample-data) → [示例数据操作](./sample-data-ops) → [完整版本目录](./version/)。用官方样例完成筛选分页、数组匹配、聚合分桶与幂等写入练习，再结合 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects) 和版本目录核对选型差异。
+[安装与环境](./install) → [核心概念](./core-concepts) → [命令行工具](./cli) → [常用查询与聚合语法](./syntax/)（[常用查询](./syntax/queries) · [新增与更新](./syntax/writes) · [聚合管道](./syntax/analytics) · [执行计划](./syntax/explain)） → [示例数据](./sample-data) → [示例数据操作](./sample-data-ops) → [完整版本目录](./version/)。用官方样例完成筛选分页、数组匹配、聚合分桶与幂等写入练习，再结合 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects) 和版本目录核对选型差异。
 
 ## 实验入口与范围
 

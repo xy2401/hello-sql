@@ -172,9 +172,22 @@ const databaseVersionItems = {
 };
 
 const moreDatabases = allDatabases.filter(database => !featuredDatabaseIds.has(database.id));
+const multiPageSyntaxItems: Partial<Record<string, Array<{ text: string; link: string }>>> = {
+  postgresql: [
+    { text: '常用查询（R）', link: '/products/postgresql/syntax/queries' },
+    { text: '新增、更新与删除（CUD）', link: '/products/postgresql/syntax/writes' },
+    { text: '聚合、分桶与窗口', link: '/products/postgresql/syntax/analytics' },
+    { text: '执行计划与调优', link: '/products/postgresql/syntax/explain' },
+  ],
+  mongodb: [
+    { text: '常用查询（MQL · R）', link: '/products/mongodb/syntax/queries' },
+    { text: '新增、更新与删除（CUD）', link: '/products/mongodb/syntax/writes' },
+    { text: '聚合管道、分桶与窗口', link: '/products/mongodb/syntax/analytics' },
+    { text: '执行计划与索引核验', link: '/products/mongodb/syntax/explain' },
+  ],
+};
 const singlePageSyntaxDatabaseIds = new Set([
   'browser',
-  'postgresql',
   'mysql',
   'mariadb',
   'sqlite',
@@ -229,22 +242,20 @@ function databaseProductSidebar(id: string, name: string, link: string) {
         { text: '安装与切换', link: `${link}/install` },
         { text: '连接与执行', link: `${link}/cli` },
         { text: '核心知识', link: `${link}/core-concepts` },
-        ...(singlePageSyntaxDatabaseIds.has(id) ? [
+        ...(multiPageSyntaxItems[id] ? [
+          {
+            text: '常用查询语法',
+            link: `${link}/syntax/`,
+            collapsed: false,
+            items: multiPageSyntaxItems[id],
+          },
+        ] : singlePageSyntaxDatabaseIds.has(id) ? [
           { text: '常用查询语法', link: `${link}/syntax/` },
         ] : []),
         ...(sqlSampleOpsDatabaseIds.has(id) ? [
           { text: '示例数据操作', link: `${link}/sample-data-ops` },
         ] : []),
         ...(id === 'mongodb' ? [
-          {
-            text: '语法',
-            link: `${link}/syntax/`,
-            collapsed: false,
-            items: [
-              { text: 'MQL 查询语法', link: `${link}/syntax/mql` },
-              { text: '聚合管道', link: `${link}/syntax/aggregation` },
-            ],
-          },
           { text: '示例数据', link: `${link}/sample-data` },
           { text: '示例数据操作', link: `${link}/sample-data-ops` },
           { text: '容器内命令', link: `${link}/docker-commands` },
