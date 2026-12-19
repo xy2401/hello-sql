@@ -12,8 +12,8 @@ Oracle Database 是大型金融、电信及核心 ERP 系统的工业级关系�
 
 ## 推荐学习路线
 
-[安装与环境](./install) → [核心概念](./core-concepts) → [命令行工具](./cli) → [常用查询语法](./syntax/) → [完整版本目录](./version/)。先完成最小示例，再结合 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects) 和版本目录核对选型差异。
+[安装与环境](./install) → [核心概念](./core-concepts) → [命令行工具](./cli) → [常用查询语法](./syntax/) → [示例数据操作](./sample-data-ops) → [完整版本目录](./version/)。先完成最小示例，再结合 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects) 和版本目录核对选型差异。
 
 ## 实验入口与范围
 
-本产品没有对应的浏览器执行引擎；[🧪 实验台](/playground/)列出本站实际可运行的数据库。 [Docker 验证证据](./DockerTooling)列出本产品已采集结果与缺口；阅读证据不等同于启动服务或证明所有功能已验证。
+本产品没有对应的浏览器执行引擎；[示例数据操作](./sample-data-ops)展示官方容器（Oracle AI Database 26ai Free Lite）实测采集的查询结果与 `DBMS_XPLAN.DISPLAY_CURSOR` 真实游标执行计划，[🧪 实验台](/playground/)列出本站实际可在浏览器运行的数据库。 [Docker 验证证据](./DockerTooling)列出本产品已采集结果与缺口；阅读证据不等同于启动服务或证明所有功能已验证。

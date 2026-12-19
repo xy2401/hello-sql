@@ -84,6 +84,26 @@ const profiles = {
     readyLabel: 'sqlcmd -S localhost -U sa -C -Q "SELECT 1"',
     run: () => logRun('sqlcmd fixed T-SQL session', () => inside(`set -eu; export SQLCMDPASSWORD='${password}'; /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q "IF OBJECT_ID('dbo.hello_items','U') IS NOT NULL DROP TABLE dbo.hello_items; CREATE TABLE dbo.hello_items (id int PRIMARY KEY, name varchar(20), score int); INSERT INTO dbo.hello_items VALUES (1,'Alice',30),(2,'Bob',20),(3,'Carol',40); SELECT id,name,score FROM dbo.hello_items WHERE score >= 30 ORDER BY score DESC; SELECT name FROM sys.tables WHERE name='hello_items';"; printf 'SET SHOWPLAN_TEXT ON\nGO\nSELECT * FROM dbo.hello_items WHERE score >= 30\nGO\n' | /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b`)),
   },
+  oracle: {
+    env: ['ORACLE_PWD=HelloSql2026', 'NLS_LANG=AMERICAN_AMERICA.AL32UTF8'],
+    ready: () => inside(`printf 'SELECT 1 FROM dual;\\nEXIT;\\n' | sqlplus -s -L system/HelloSql2026@//127.0.0.1:1521/FREEPDB1`, { allowFailure: true }),
+    readyLabel: 'sqlplus -s -L system/…@//127.0.0.1:1521/FREEPDB1 <<< "SELECT 1 FROM dual;"',
+    run: () => logRun('sqlplus fixed FREEPDB1 session', () => inside(`sqlplus -s -L system/HelloSql2026@//127.0.0.1:1521/FREEPDB1 <<'SQL'
+WHENEVER SQLERROR EXIT SQL.SQLCODE
+SET PAGESIZE 50 LINESIZE 200 FEEDBACK ON
+DROP TABLE IF EXISTS hello_items PURGE;
+CREATE TABLE hello_items (id NUMBER PRIMARY KEY, name VARCHAR2(20), score NUMBER);
+INSERT INTO hello_items VALUES (1, 'Alice', 30);
+INSERT INTO hello_items VALUES (2, 'Bob', 20);
+INSERT INTO hello_items VALUES (3, 'Carol', 40);
+COMMIT;
+SELECT id, name, score FROM hello_items WHERE score >= 30 ORDER BY score DESC;
+SELECT table_name FROM user_tables WHERE table_name = 'HELLO_ITEMS';
+EXPLAIN PLAN FOR SELECT * FROM hello_items WHERE score >= 30;
+SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY());
+EXIT;
+SQL`)),
+  },
   clickhouse: {
     ready: () => inside('clickhouse-client --query "SELECT 1"', { allowFailure: true }),
     readyLabel: 'clickhouse-client --query "SELECT 1"',

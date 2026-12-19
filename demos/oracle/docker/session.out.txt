@@ -1,7 +1,69 @@
 ---
-status: documented
-capturedAt: 2026-08-23T15:15:53.547Z
-dockerImage: "not-applicable"
-exitCode: -1
+status: verified
+capturedAt: 2026-12-19T07:37:02.811Z
+dockerImage: "container-registry.oracle.com/database/free:23.26.4.0-lite@sha256:0d714311690f0481b49819ff6f35f756441ca165ad3d757c90a8e351fbf567da"
+exitCode: 0
 ---
-DOCUMENTED: 官方镜像入口可能需要登录或接受许可；无凭证 Actions 不改用社区镜像。
+$ sqlplus -s -L system/…@//127.0.0.1:1521/FREEPDB1 <<< "SELECT 1 FROM dual;"
+1
+----------
+	 1
+
+$ sqlplus fixed FREEPDB1 session
+Table dropped.
+
+
+Table created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+Commit complete.
+
+
+	ID NAME 		     SCORE
+---------- -------------------- ----------
+	 3 Carol			40
+	 1 Alice			30
+
+2 rows selected.
+
+
+TABLE_NAME
+--------------------------------------------------------------------------------------------------------------------------------
+HELLO_ITEMS
+
+1 row selected.
+
+
+Explained.
+
+
+PLAN_TABLE_OUTPUT
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Plan hash value: 947566093
+
+---------------------------------------------------------------------------------
+| Id  | Operation	  | Name	| Rows	| Bytes | Cost (%CPU)| Time	|
+---------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT  |		|     2 |    76 |     2   (0)| 00:00:01 |
+|*  1 |  TABLE ACCESS FULL| HELLO_ITEMS |     2 |    76 |     2   (0)| 00:00:01 |
+---------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   1 - filter("SCORE">=30)
+
+Note
+-----
+   - dynamic statistics used: dynamic sampling (level=2)
+
+17 rows selected.

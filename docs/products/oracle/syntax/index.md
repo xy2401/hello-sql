@@ -1,6 +1,6 @@
 # Oracle SQL 常用查询与调优语法
 
-本页结合 Oracle Database 19c LTS、21c、23ai 与 26ai 的核心演进，梳理 Oracle SQL 在空串语义、游标翻页、物化 HLL 去重、层级查询与 `QUALIFY`、原生二进制 `JSON`、`MERGE` 约束以及 `DBMS_XPLAN.DISPLAY_CURSOR` 真实计划剖析中的高频准则（跨库对照见 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects)）。
+本页结合 Oracle Database 19c LTS、21c、23ai 与 26ai 的核心演进，梳理 Oracle SQL 在空串语义、游标翻页、物化 HLL 去重、层级查询与 `QUALIFY`、原生二进制 `JSON`、`MERGE` 约束以及 `DBMS_XPLAN.DISPLAY_CURSOR` 真实计划剖析中的高频准则（跨库对照见 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects)，官方 26ai 容器实测结果与游标执行计划见 [示例数据操作](../sample-data-ops)）。
 
 ## 1. 空串等价 `NULL`、`IN` 列表上限与深分页 {#pagination}
 

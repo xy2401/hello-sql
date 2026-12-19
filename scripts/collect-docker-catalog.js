@@ -13,6 +13,7 @@ const products = {
   mysql: ['MYSQL_TAG', 'MYSQL_IMAGE'],
   mariadb: ['MARIADB_TAG', 'MARIADB_IMAGE'],
   'sql-server': ['SQLSERVER_TAG', 'SQLSERVER_IMAGE'],
+  oracle: ['ORACLE_TAG', 'ORACLE_IMAGE'],
   clickhouse: ['CLICKHOUSE_TAG', 'CLICKHOUSE_IMAGE'],
   tidb: ['TIDB_TAG', 'TIDB_IMAGE'],
   cockroachdb: ['COCKROACHDB_TAG', 'COCKROACHDB_IMAGE'],
@@ -31,7 +32,6 @@ const products = {
 
 const explicitExceptions = {
   sqlite: '嵌入式 CLI 自建镜像需要同时锁定 SQLite 源码校验和，未完成前不以 apt 浮动包冒充固定版本。',
-  oracle: '官方镜像入口可能需要登录或接受许可；无凭证 Actions 不改用社区镜像。',
   duckdb: '嵌入式 CLI 自建镜像需要同时锁定 DuckDB 发布包校验和，未完成前保持 documented。',
   browser: '浏览器数据库依赖浏览器存储上下文，不适用 Docker。',
 }
@@ -42,7 +42,7 @@ const auxiliaryImages = {
 }
 
 const liveSessions = new Set([
-  'postgresql', 'mysql', 'mariadb', 'sql-server', 'clickhouse', 'tidb', 'cockroachdb', 'mongodb', 'couchdb',
+  'postgresql', 'mysql', 'mariadb', 'sql-server', 'oracle', 'clickhouse', 'tidb', 'cockroachdb', 'mongodb', 'couchdb',
   'redis', 'valkey', 'cassandra', 'scylladb', 'elasticsearch', 'opensearch', 'neo4j',
   'influxdb', 'timescaledb',
 ])

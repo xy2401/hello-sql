@@ -101,7 +101,7 @@ describe('portable query snapshots', () => {
     expect(() => parseSampleDataset(skippedWithPlan)).toThrow(/未通过的操作不能展示执行计划/);
   });
 
-  it('validates all 10 synced public database snapshots including captured execution plans', async () => {
+  it('validates all 11 synced public database snapshots including captured execution plans', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
     for (const [filename, expectedTotal, expectedPassed, expectedWithPlan] of [
@@ -112,6 +112,7 @@ describe('portable query snapshots', () => {
       ['sqlite.json', 8, 8, 8],
       ['duckdb.json', 8, 8, 8],
       ['mssqlserver.json', 8, 8, 8],
+      ['oracle.json', 8, 8, 8],
       ['clickhouse.json', 8, 8, 8],
       ['timescaledb.json', 8, 8, 8],
       ['elasticsearch.json', 8, 8, 8],

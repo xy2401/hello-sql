@@ -11,7 +11,7 @@ description: 对比 22 个可本地运行数据库产品的容器形态、客户
 | :--- | :--- | :--- | :--- |
 | 关系型 | PostgreSQL、MySQL、MariaDB、SQL Server、CockroachDB、TiDB、TimescaleDB | `psql`、`mysql`、`mariadb`、`sqlcmd`、`cockroach` | 服务容器 + 客户端闭环 |
 | 嵌入式 | SQLite、DuckDB | `sqlite3`、`duckdb` | 官方基础镜像安装锁定 CLI，查询文件数据库 |
-| 企业受限 | Oracle | `sqlplus` | 仅官方镜像可合法无登录拉取时实测 |
+| 企业免费版 | Oracle（Database Free Lite） | `sqlplus`、`lsnrctl` | 官方 `container-registry.oracle.com/database/free` 免登录镜像 + `FREEPDB1` 实测闭环（Enterprise 版仍需登录） |
 | 分析/文档 | ClickHouse | `clickhouse-client` | 服务容器 + 原生 CLI |
 | 文档/搜索 | MongoDB、CouchDB、Elasticsearch、OpenSearch | `mongosh`、HTTP JSON API | 原生查询和 explain/status |
 | KV/流 | Redis、Valkey | `redis-cli`、`valkey-cli` | 固定数据写入、读取与结构复查 |

@@ -1,7 +1,13 @@
 ---
-status: documented
-capturedAt: 2026-08-23T15:15:53.547Z
-dockerImage: "not-applicable"
-exitCode: -1
+status: verified
+capturedAt: 2026-12-19T07:37:02.811Z
+dockerImage: "container-registry.oracle.com/database/free:23.26.4.0-lite@sha256:0d714311690f0481b49819ff6f35f756441ca165ad3d757c90a8e351fbf567da"
+exitCode: 0
 ---
-RESULT: not executed — 官方镜像入口可能需要登录或接受许可；无凭证 Actions 不改用社区镜像。
+PASS image tag+digest
+PASS isolated internal Docker network
+PASS readiness check
+PASS fixed three-record write
+PASS native filter/query and structure/status review
+PASS PATH/vendor executable inventory
+RESULT: verified

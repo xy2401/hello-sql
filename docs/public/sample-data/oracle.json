@@ -1,0 +1,629 @@
+{
+  "schemaVersion": 1,
+  "id": "oracle-samples",
+  "title": "Oracle AI Database 26ai 常用查询与 DBMS_XPLAN 执行计划示例",
+  "description": "覆盖 Oracle 空串 '' 等价 NULL 与 DECODE 空值安全游标分页、26ai FILTER (WHERE ...) + APPROX_COUNT_DISTINCT + CONNECT BY 空桶补零、WIDTH_BUCKET 与 KEEP (DENSE_RANK FIRST)、26ai QUALIFY 分组 Top-N、CONNECT BY NOCYCLE 防环层级查询、IGNORE NULLS 窗口前向填充、二进制 OSON JSON_TABLE 保留空数组展开以及 MERGE + JSON_TRANSFORM 幂等同步的实测结果与 DBMS_XPLAN.DISPLAY_CURSOR (ALLSTATS LAST) 真实执行计划。",
+  "language": "sql",
+  "defaultExampleId": "01-empty-string-decode-keyset",
+  "source": {
+    "label": "Hello Docker · Oracle AI Database 26ai 常用查询与 DBMS_XPLAN 执行计划示例",
+    "url": "https://github.com/xy2401/hello-docker/tree/main/compose/oracle-samples",
+    "recordedAt": "2026-12-19T07:35:38.582Z",
+    "engine": "Oracle AI Database 26ai Free Release 23.26.4.0.0 - Develop, Learn, and Run for Free · SQL*Plus: Release 23.26.4.0.0 - Production",
+    "runId": "20261219T073536Z-651",
+    "license": "MIT",
+    "manifestSha256": "eff336ec62f65db32dfd22f9a546b286058406cc74f78a2107b5805ca6b89f1d",
+    "recordedManifestSha256": "eff336ec62f65db32dfd22f9a546b286058406cc74f78a2107b5805ca6b89f1d",
+    "note": "所有输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。"
+  },
+  "examples": [
+    {
+      "id": "01-empty-string-decode-keyset",
+      "title": "空串 '' 等同 NULL、DECODE 空值安全比较与 OR 游标分页",
+      "category": "筛选与分页",
+      "notes": [
+        "Oracle VARCHAR2 将空串 '' 直接视为 NULL（col = '' 恒返回 0 行）；利用 DECODE(o.coupon_code, '', 1, 0) = 1 可实现两个 NULL 相等的安全匹配。",
+        "格式化输出列命名为 created_at_utc 以免遮蔽 ORDER BY o.created_at DESC 索引列；在 DBMS_XPLAN 中可观察到命中 IDX_ORDERS_CURSOR 与极低的一致读 Buffers。"
+      ],
+      "query": "-- 验证 Oracle 空串 '' 等价 NULL、DECODE 空值安全相等与 OR 复合游标索引深分页\nSELECT\n  o.id,\n  o.customer_id,\n  o.status,\n  o.coupon_code,\n  CASE WHEN '' IS NULL THEN 'YES' ELSE 'NO' END AS empty_str_is_null,\n  o.total_cents,\n  TO_CHAR(o.created_at, 'YYYY-MM-DD HH24:MI:SS') AS created_at_utc\nFROM orders o\nWHERE o.status = 'PAID'\n  AND DECODE(o.coupon_code, '', 1, 0) = 1\n  AND (\n    o.created_at < TIMESTAMP '2026-10-01 07:00:00'\n    OR (o.created_at = TIMESTAMP '2026-10-01 07:00:00' AND o.id < 840)\n  )\nORDER BY o.created_at DESC, o.id DESC\nOFFSET 0 ROWS FETCH NEXT 6 ROWS ONLY;\n",
+      "status": "passed",
+      "operation": "DECODE · OFFSET FETCH",
+      "namespace": "SHOP_LAB.ORDERS",
+      "inputSha256": "2e06ce8e1cd4bc2ad3b0fd2ccb7980f73193ca21b76539b9e117d87c31cd1671",
+      "result": [
+        {
+          "id": 839,
+          "customer_id": 59,
+          "status": "PAID",
+          "coupon_code": null,
+          "empty_str_is_null": "YES",
+          "total_cents": 15541,
+          "created_at_utc": "2026-10-01 06:59:30"
+        },
+        {
+          "id": 838,
+          "customer_id": 58,
+          "status": "PAID",
+          "coupon_code": null,
+          "empty_str_is_null": "YES",
+          "total_cents": 7622,
+          "created_at_utc": "2026-10-01 06:59:00"
+        },
+        {
+          "id": 835,
+          "customer_id": 55,
+          "status": "PAID",
+          "coupon_code": null,
+          "empty_str_is_null": "YES",
+          "total_cents": 68865,
+          "created_at_utc": "2026-10-01 06:57:30"
+        },
+        {
+          "id": 830,
+          "customer_id": 50,
+          "status": "PAID",
+          "coupon_code": null,
+          "empty_str_is_null": "YES",
+          "total_cents": 29270,
+          "created_at_utc": "2026-10-01 06:55:00"
+        },
+        {
+          "id": 829,
+          "customer_id": 49,
+          "status": "PAID",
+          "coupon_code": null,
+          "empty_str_is_null": "YES",
+          "total_cents": 21351,
+          "created_at_utc": "2026-10-01 06:54:30"
+        },
+        {
+          "id": 827,
+          "customer_id": 47,
+          "status": "PAID",
+          "coupon_code": null,
+          "empty_str_is_null": "YES",
+          "total_cents": 5513,
+          "created_at_utc": "2026-10-01 06:53:30"
+        }
+      ],
+      "outputSha256": "294b9442cb5db1322a406d10e79e3c09220d6ee3cfa5bd12d00c3c674d0aa420",
+      "execution": {
+        "durationMs": 10,
+        "summary": "SORT ORDER BY ← VIEW ← WINDOW NOSORT STOPKEY · Buffers 4",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "逻辑读 (Buffers)",
+            "value": 4,
+            "unit": "blocks"
+          },
+          {
+            "label": "计划步骤数",
+            "value": 6,
+            "unit": "steps"
+          }
+        ],
+        "plan": "SQL_ID  6jrfa9tk4qmu0, child number 0\n-------------------------------------\nSELECT   o.id,   o.customer_id,   o.status,   o.coupon_code,   CASE\nWHEN '' IS NULL THEN 'YES' ELSE 'NO' END AS empty_str_is_null,\no.total_cents,   TO_CHAR(o.created_at, 'YYYY-MM-DD HH24:MI:SS') AS\ncreated_at_utc FROM orders o WHERE o.status = 'PAID'   AND\nDECODE(o.coupon_code, '', 1, 0) = 1   AND (     o.created_at <\nTIMESTAMP '2026-10-01 07:00:00'     OR (o.created_at = TIMESTAMP\n'2026-10-01 07:00:00' AND o.id < 840)   ) ORDER BY o.created_at DESC,\no.id DESC OFFSET 0 ROWS FETCH NEXT 6 ROWS ONLY\n\nPlan hash value: 410243746\n\n-----------------------------------------------------------------------------------------------------------------------------------------\n| Id  | Operation                      | Name              | Starts | E-Rows | A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |\n-----------------------------------------------------------------------------------------------------------------------------------------\n|   0 | SELECT STATEMENT               |                   |      1 |        |      6 |00:00:00.01 |       4 |       |       |          |\n|   1 |  SORT ORDER BY                 |                   |      1 |      3 |      6 |00:00:00.01 |       4 |  2048 |  2048 | 2048  (0)|\n|*  2 |   VIEW                         |                   |      1 |      3 |      6 |00:00:00.01 |       4 |       |       |          |\n|*  3 |    WINDOW NOSORT STOPKEY       |                   |      1 |      3 |      6 |00:00:00.01 |       4 | 73728 | 73728 |          |\n|*  4 |     TABLE ACCESS BY INDEX ROWID| ORDERS            |      1 |      3 |      6 |00:00:00.01 |       4 |       |       |          |\n|*  5 |      INDEX RANGE SCAN          | IDX_ORDERS_CURSOR |      1 |     20 |     11 |00:00:00.01 |       3 |       |       |          |\n-----------------------------------------------------------------------------------------------------------------------------------------\n\nPredicate Information (identified by operation id):\n---------------------------------------------------\n\n   2 - filter((\"from$_subquery$_002\".\"rowlimit_$$_rownumber\"<=6 AND \"from$_subquery$_002\".\"rowlimit_$$_rownumber\">0))\n   3 - filter(ROW_NUMBER() OVER ( ORDER BY \"O\".\"SYS_NC00009$\",\"O\".\"SYS_NC00010$\")<=6)\n   4 - filter(DECODE(\"O\".\"COUPON_CODE\",'',1,0)=1)\n   5 - access(\"O\".\"STATUS\"='PAID')\n       filter((SYS_OP_UNDESCEND(\"O\".\"SYS_NC00009$\")<TIMESTAMP' 2026-10-01 07:00:00.000000000' OR\n              (SYS_OP_UNDESCEND(\"O\".\"SYS_NC00009$\")=TIMESTAMP' 2026-10-01 07:00:00.000000000' AND SYS_OP_UNDESCEND(\"O\".\"SYS_NC00010$\")<840)))"
+      }
+    },
+    {
+      "id": "02-filter-hll-connect-by-gapfill",
+      "title": "26ai FILTER 条件聚合、HLL 近似去重与 CONNECT BY 空桶补零",
+      "category": "聚合与分桶",
+      "notes": [
+        "Oracle 23.26+ 原生支持标准 COUNT(*) FILTER (WHERE http_status >= 500)，结合 APPROX_COUNT_DISTINCT 与 CONNECT BY LEVEL <= 8 对 00:45 空白区间补 0。"
+      ],
+      "query": "-- Oracle 26ai FILTER (WHERE ...) 条件聚合 + APPROX_COUNT_DISTINCT (HLL) + CONNECT BY 空桶补 0\nWITH spine AS (\n  SELECT TIMESTAMP '2026-10-01 00:00:00' + NUMTODSINTERVAL((LEVEL - 1) * 15, 'MINUTE') AS bucket\n  FROM dual\n  CONNECT BY LEVEL <= 8\n),\nagg AS (\n  SELECT\n    TIMESTAMP '2026-10-01 00:00:00'\n      + NUMTODSINTERVAL(FLOOR(((CAST(created_at AS DATE) - DATE '2026-10-01') * 1440) / 15) * 15, 'MINUTE') AS bucket,\n    COUNT(*) AS total_requests,\n    COUNT(*) FILTER (WHERE http_status >= 500) AS error_5xx,\n    APPROX_COUNT_DISTINCT(client_id) AS approx_clients,\n    ROUND(AVG(latency_ms), 1) AS avg_latency_ms\n  FROM api_logs\n  WHERE created_at >= TIMESTAMP '2026-10-01 00:00:00'\n    AND created_at <  TIMESTAMP '2026-10-01 02:00:00'\n  GROUP BY\n    TIMESTAMP '2026-10-01 00:00:00'\n      + NUMTODSINTERVAL(FLOOR(((CAST(created_at AS DATE) - DATE '2026-10-01') * 1440) / 15) * 15, 'MINUTE')\n)\nSELECT\n  TO_CHAR(s.bucket, 'YYYY-MM-DD HH24:MI:SS') AS bucket_utc,\n  NVL(a.total_requests, 0) AS total_requests,\n  NVL(a.error_5xx, 0) AS error_5xx,\n  NVL(a.approx_clients, 0) AS approx_clients,\n  a.avg_latency_ms\nFROM spine s\nLEFT JOIN agg a ON a.bucket = s.bucket\nORDER BY s.bucket;\n",
+      "status": "passed",
+      "operation": "FILTER · APPROX_COUNT_DISTINCT · CONNECT BY",
+      "namespace": "SHOP_LAB.API_LOGS",
+      "inputSha256": "725ba3f71dad7f8bd67d60b54b825fd5ed25d67fc8bb0de711ccd65385d05e26",
+      "result": [
+        {
+          "bucket_utc": "2026-10-01 00:00:00",
+          "total_requests": 64,
+          "error_5xx": 5,
+          "approx_clients": 63,
+          "avg_latency_ms": 114.5
+        },
+        {
+          "bucket_utc": "2026-10-01 00:15:00",
+          "total_requests": 64,
+          "error_5xx": 5,
+          "approx_clients": 63,
+          "avg_latency_ms": 124.4
+        },
+        {
+          "bucket_utc": "2026-10-01 00:30:00",
+          "total_requests": 64,
+          "error_5xx": 6,
+          "approx_clients": 64,
+          "avg_latency_ms": 120.5
+        },
+        {
+          "bucket_utc": "2026-10-01 00:45:00",
+          "total_requests": 0,
+          "error_5xx": 0,
+          "approx_clients": 0,
+          "avg_latency_ms": null
+        },
+        {
+          "bucket_utc": "2026-10-01 01:00:00",
+          "total_requests": 64,
+          "error_5xx": 6,
+          "approx_clients": 63,
+          "avg_latency_ms": 129.1
+        },
+        {
+          "bucket_utc": "2026-10-01 01:15:00",
+          "total_requests": 64,
+          "error_5xx": 6,
+          "approx_clients": 63,
+          "avg_latency_ms": 114.9
+        },
+        {
+          "bucket_utc": "2026-10-01 01:30:00",
+          "total_requests": 64,
+          "error_5xx": 5,
+          "approx_clients": 63,
+          "avg_latency_ms": 124.8
+        },
+        {
+          "bucket_utc": "2026-10-01 01:45:00",
+          "total_requests": 51,
+          "error_5xx": 5,
+          "approx_clients": 51,
+          "avg_latency_ms": 116.4
+        }
+      ],
+      "outputSha256": "f2fd64587abcef2e133be3b346db4ee7c56c228b21a5c148eb92e9da5aadf41b",
+      "execution": {
+        "durationMs": 10,
+        "summary": "SORT ORDER BY ← HASH JOIN OUTER ← VIEW · Buffers 6",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 8,
+            "unit": "rows"
+          },
+          {
+            "label": "逻辑读 (Buffers)",
+            "value": 6,
+            "unit": "blocks"
+          },
+          {
+            "label": "计划步骤数",
+            "value": 9,
+            "unit": "steps"
+          }
+        ],
+        "plan": "SQL_ID  2ywuk3rrfxct3, child number 0\n-------------------------------------\nWITH spine AS (   SELECT TIMESTAMP '2026-10-01 00:00:00' +\nNUMTODSINTERVAL((LEVEL - 1) * 15, 'MINUTE') AS bucket   FROM dual\nCONNECT BY LEVEL <= 8 ), agg AS (   SELECT     TIMESTAMP '2026-10-01\n00:00:00'       + NUMTODSINTERVAL(FLOOR(((CAST(created_at AS DATE) -\nDATE '2026-10-01') * 1440) / 15) * 15, 'MINUTE') AS bucket,\nCOUNT(*) AS total_requests,     COUNT(*) FILTER (WHERE http_status >=\n500) AS error_5xx,     APPROX_COUNT_DISTINCT(client_id) AS\napprox_clients,     ROUND(AVG(latency_ms), 1) AS avg_latency_ms   FROM\napi_logs   WHERE created_at >= TIMESTAMP '2026-10-01 00:00:00'     AND\ncreated_at <  TIMESTAMP '2026-10-01 02:00:00'   GROUP BY     TIMESTAMP\n'2026-10-01 00:00:00'       + NUMTODSINTERVAL(FLOOR(((CAST(created_at\nAS DATE) - DATE '2026-10-01') * 1440) / 15) * 15, 'MINUTE') ) SELECT\nTO_CHAR(s.bucket, 'YYYY-MM-DD HH24:MI:SS') AS bucket_utc,\nNVL(a.total_requests, 0) AS total_requests,   NVL(a.error_5xx, 0) AS\nerror_5xx,   NVL(a.approx_clients, 0) AS approx_clients,\n\nPlan hash value: 1717601097\n\n---------------------------------------------------------------------------------------------------------------------------------\n| Id  | Operation                       | Name     | Starts | E-Rows | A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |\n---------------------------------------------------------------------------------------------------------------------------------\n|   0 | SELECT STATEMENT                |          |      1 |        |      8 |00:00:00.01 |       6 |       |       |          |\n|   1 |  SORT ORDER BY                  |          |      1 |      4 |      8 |00:00:00.01 |       6 |  2048 |  2048 | 2048  (0)|\n|*  2 |   HASH JOIN OUTER               |          |      1 |      4 |      8 |00:00:00.01 |       6 |  1250K|  1250K| 1151K (0)|\n|   3 |    VIEW                         |          |      1 |      1 |      8 |00:00:00.01 |       0 |       |       |          |\n|   4 |     CONNECT BY WITHOUT FILTERING|          |      1 |        |      8 |00:00:00.01 |       0 |  2048 |  2048 | 2048  (0)|\n|   5 |      FAST DUAL                  |          |      1 |      1 |      1 |00:00:00.01 |       0 |       |       |          |\n|   6 |    VIEW                         |          |      1 |    435 |      7 |00:00:00.01 |       6 |       |       |          |\n|   7 |     HASH GROUP BY APPROX        |          |      1 |    435 |      7 |00:00:00.01 |       6 |   679K|   679K| 2119K (0)|\n|*  8 |      TABLE ACCESS FULL          | API_LOGS |      1 |    435 |    435 |00:00:00.01 |       6 |       |       |          |\n---------------------------------------------------------------------------------------------------------------------------------\n\nPredicate Information (identified by operation id):\n---------------------------------------------------\n\n   2 - access(INTERNAL_FUNCTION(\"A\".\"BUCKET\")=INTERNAL_FUNCTION(\"S\".\"BUCKET\"))\n   8 - filter((\"CREATED_AT\">=TIMESTAMP' 2026-10-01 00:00:00.000000000' AND \"CREATED_AT\"<TIMESTAMP' 2026-10-01\n              02:00:00.000000000'))"
+      }
+    },
+    {
+      "id": "03-width-bucket-keep-dense-rank",
+      "title": "WIDTH_BUCKET 等宽分档与 KEEP (DENSE_RANK FIRST) 单趟极值提取",
+      "category": "聚合与分桶",
+      "notes": [
+        "MAX(id) KEEP (DENSE_RANK FIRST ORDER BY total_cents DESC, id DESC) 是 Oracle 极具特色的高性能聚合语法，无需窗口子查询即可单趟取回每档最高金额对应的订单 ID。"
+      ],
+      "query": "-- WIDTH_BUCKET 等宽分档 + KEEP (DENSE_RANK FIRST) 单趟提取各档最高金额订单 ID\nSELECT\n  WIDTH_BUCKET(total_cents, 0, 80000, 4) AS price_bucket,\n  COUNT(*) AS order_count,\n  ROUND(AVG(total_cents), 0) AS avg_cents,\n  MAX(total_cents) AS max_cents,\n  MAX(id) KEEP (DENSE_RANK FIRST ORDER BY total_cents DESC, id DESC) AS top_order_id\nFROM orders\nWHERE status = 'PAID'\nGROUP BY WIDTH_BUCKET(total_cents, 0, 80000, 4)\nORDER BY price_bucket;\n",
+      "status": "passed",
+      "operation": "WIDTH_BUCKET · KEEP DENSE_RANK",
+      "namespace": "SHOP_LAB.ORDERS",
+      "inputSha256": "3ec1bff9832d2667b2ce2433be17767f5111975e0d4b3ed334a3e069fc8cd2ca",
+      "result": [
+        {
+          "price_bucket": 1,
+          "order_count": 204,
+          "avg_cents": 10559,
+          "max_cents": 19447,
+          "top_order_id": 13
+        },
+        {
+          "price_bucket": 2,
+          "order_count": 221,
+          "avg_cents": 30048,
+          "max_cents": 39979,
+          "top_order_id": 241
+        },
+        {
+          "price_bucket": 3,
+          "order_count": 218,
+          "avg_cents": 50151,
+          "max_cents": 59994,
+          "top_order_id": 426
+        },
+        {
+          "price_bucket": 4,
+          "order_count": 220,
+          "avg_cents": 69982,
+          "max_cents": 79968,
+          "top_order_id": 772
+        },
+        {
+          "price_bucket": 5,
+          "order_count": 72,
+          "avg_cents": 82993,
+          "max_cents": 85942,
+          "top_order_id": 118
+        }
+      ],
+      "outputSha256": "c6ef5bb362451e7d7110225bf64bb22e73068737ebec09a08813f72546a2b9c9",
+      "execution": {
+        "durationMs": 10,
+        "summary": "SORT GROUP BY ← TABLE ACCESS FULL (ORDERS) · Buffers 37",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 5,
+            "unit": "rows"
+          },
+          {
+            "label": "逻辑读 (Buffers)",
+            "value": 37,
+            "unit": "blocks"
+          },
+          {
+            "label": "计划步骤数",
+            "value": 3,
+            "unit": "steps"
+          }
+        ],
+        "plan": "SQL_ID  4ybb25sbpajzj, child number 0\n-------------------------------------\nSELECT   WIDTH_BUCKET(total_cents, 0, 80000, 4) AS price_bucket,\nCOUNT(*) AS order_count,   ROUND(AVG(total_cents), 0) AS avg_cents,\nMAX(total_cents) AS max_cents,   MAX(id) KEEP (DENSE_RANK FIRST ORDER\nBY total_cents DESC, id DESC) AS top_order_id FROM orders WHERE status\n= 'PAID' GROUP BY WIDTH_BUCKET(total_cents, 0, 80000, 4) ORDER BY\nprice_bucket\n\nPlan hash value: 3085080796\n\n------------------------------------------------------------------------------------------------------------------\n| Id  | Operation          | Name   | Starts | E-Rows | A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |\n------------------------------------------------------------------------------------------------------------------\n|   0 | SELECT STATEMENT   |        |      1 |        |      5 |00:00:00.01 |      37 |       |       |          |\n|   1 |  SORT GROUP BY     |        |      1 |    400 |      5 |00:00:00.01 |      37 |  2048 |  2048 | 2048  (0)|\n|*  2 |   TABLE ACCESS FULL| ORDERS |      1 |    400 |    935 |00:00:00.01 |      37 |       |       |          |\n------------------------------------------------------------------------------------------------------------------\n\nPredicate Information (identified by operation id):\n---------------------------------------------------\n\n   2 - filter(\"STATUS\"='PAID')"
+      }
+    },
+    {
+      "id": "04-qualify-group-topn",
+      "title": "Oracle 26ai 原生 QUALIFY 子句一步求分组 Top-N",
+      "category": "关联与窗口",
+      "notes": [
+        "Oracle AI Database 26ai 新增 QUALIFY 子句，直接在单层 SELECT 中按窗口排名过滤各品类营收前 2 名。"
+      ],
+      "query": "-- Oracle AI Database 26ai 原生 QUALIFY 子句免子查询求各品类营收 Top-2\nSELECT\n  category,\n  sku,\n  product_name,\n  revenue_cents,\n  ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue_cents DESC, sku ASC) AS rn\nFROM product_sales\nQUALIFY ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue_cents DESC, sku ASC) <= 2\nORDER BY category ASC, rn ASC;\n",
+      "status": "passed",
+      "operation": "QUALIFY ROW_NUMBER()",
+      "namespace": "SHOP_LAB.PRODUCT_SALES",
+      "inputSha256": "296626bc372e564fd2c9f7a0dbbb766437e7cae1aa791a76aef274ca68679beb",
+      "result": [
+        {
+          "category": "AI 与融合检索",
+          "sku": "SKU-AI-01",
+          "product_name": "AI Vector Search 向量索引",
+          "revenue_cents": 1420000,
+          "rn": 1
+        },
+        {
+          "category": "AI 与融合检索",
+          "sku": "SKU-AI-02",
+          "product_name": "JSON Relational Duality 视图",
+          "revenue_cents": 1180000,
+          "rn": 2
+        },
+        {
+          "category": "核心高可用组件",
+          "sku": "SKU-ORA-01",
+          "product_name": "Active Data Guard 实时备库",
+          "revenue_cents": 1850000,
+          "rn": 1
+        },
+        {
+          "category": "核心高可用组件",
+          "sku": "SKU-ORA-02",
+          "product_name": "RAC 多活共享存储引擎",
+          "revenue_cents": 1620000,
+          "rn": 2
+        }
+      ],
+      "outputSha256": "c8978aa5ff711c9ba238d6363fcb4dcbc3e402f6e3647cf1b526f432eb607670",
+      "execution": {
+        "durationMs": 10,
+        "summary": "SORT ORDER BY ← VIEW ← WINDOW NOSORT · Buffers 2",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "逻辑读 (Buffers)",
+            "value": 2,
+            "unit": "blocks"
+          },
+          {
+            "label": "计划步骤数",
+            "value": 6,
+            "unit": "steps"
+          }
+        ],
+        "plan": "SQL_ID  0qg0ph90bsuz9, child number 0\n-------------------------------------\nSELECT   category,   sku,   product_name,   revenue_cents,\nROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue_cents DESC,\nsku ASC) AS rn FROM product_sales QUALIFY ROW_NUMBER() OVER (PARTITION\nBY category ORDER BY revenue_cents DESC, sku ASC) <= 2 ORDER BY\ncategory ASC, rn ASC\n\nPlan hash value: 1564312989\n\n-----------------------------------------------------------------------------------------------------------------------------------------\n| Id  | Operation                      | Name              | Starts | E-Rows | A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |\n-----------------------------------------------------------------------------------------------------------------------------------------\n|   0 | SELECT STATEMENT               |                   |      1 |        |      4 |00:00:00.01 |       2 |       |       |          |\n|   1 |  SORT ORDER BY                 |                   |      1 |      4 |      4 |00:00:00.01 |       2 |  2048 |  2048 | 2048  (0)|\n|*  2 |   VIEW                         |                   |      1 |      4 |      4 |00:00:00.01 |       2 |       |       |          |\n|*  3 |    WINDOW NOSORT               |                   |      1 |      6 |      6 |00:00:00.01 |       2 | 73728 | 73728 |          |\n|   4 |     TABLE ACCESS BY INDEX ROWID| PRODUCT_SALES     |      1 |      6 |      6 |00:00:00.01 |       2 |       |       |          |\n|   5 |      INDEX FULL SCAN           | IDX_SALES_CAT_REV |      1 |      6 |      6 |00:00:00.01 |       1 |       |       |          |\n-----------------------------------------------------------------------------------------------------------------------------------------\n\nPredicate Information (identified by operation id):\n---------------------------------------------------\n\n   2 - filter(\"from$_subquery$_002\".\"sys_qualify$_h$_predex$_0\"=TRUE)\n   3 - filter(ROW_NUMBER() OVER ( PARTITION BY \"CATEGORY\" ORDER BY \"PRODUCT_SALES\".\"SYS_NC00005$\",\"SKU\")<=2)"
+      }
+    },
+    {
+      "id": "05-connect-by-nocycle-hierarchy",
+      "title": "CONNECT BY NOCYCLE 防环层级遍历与 SYS_CONNECT_BY_PATH",
+      "category": "关联与窗口",
+      "notes": [
+        "利用 START WITH ... CONNECT BY NOCYCLE 自动阻断有向图中的 4 -> 2 环路，并通过 CONNECT_BY_ISCYCLE = 1 精确标记触发环路的边界节点。"
+      ],
+      "query": "-- CONNECT BY NOCYCLE 层级遍历配合 SYS_CONNECT_BY_PATH 与环路边界检测\nSELECT\n  child_id AS node_id,\n  parent_id,\n  child_name AS node_name,\n  LEVEL AS depth,\n  SYS_CONNECT_BY_PATH(child_name, '/') AS full_path,\n  CONNECT_BY_ISCYCLE AS has_cycle\nFROM category_edges\nSTART WITH parent_id IS NULL\nCONNECT BY NOCYCLE PRIOR child_id = parent_id\nORDER SIBLINGS BY child_id;\n",
+      "status": "passed",
+      "operation": "CONNECT BY NOCYCLE",
+      "namespace": "SHOP_LAB.CATEGORY_EDGES",
+      "inputSha256": "0f95d2915c1d33bd5a23643196d2f2f9f2f4dfbf3d4209dae8c301e02b5ea5c1",
+      "result": [
+        {
+          "node_id": 1,
+          "parent_id": null,
+          "node_name": "集团核心账务",
+          "depth": 1,
+          "full_path": "/集团核心账务",
+          "has_cycle": 0
+        },
+        {
+          "node_id": 2,
+          "parent_id": 1,
+          "node_name": "多币种清算网关",
+          "depth": 2,
+          "full_path": "/集团核心账务/多币种清算网关",
+          "has_cycle": 0
+        },
+        {
+          "node_id": 4,
+          "parent_id": 2,
+          "node_name": "跨境汇兑路由",
+          "depth": 3,
+          "full_path": "/集团核心账务/多币种清算网关/跨境汇兑路由",
+          "has_cycle": 1
+        },
+        {
+          "node_id": 3,
+          "parent_id": 1,
+          "node_name": "实时风控引擎",
+          "depth": 2,
+          "full_path": "/集团核心账务/实时风控引擎",
+          "has_cycle": 0
+        }
+      ],
+      "outputSha256": "5b548d1dfd8a416611100275ce063dd300bd4376d0f794042bb5b967d95e9143",
+      "execution": {
+        "durationMs": 10,
+        "summary": "CONNECT BY NO FILTERING WITH START-WITH ← TABLE ACCESS FULL (CATEGORY_EDGES) · Buffers 6",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "逻辑读 (Buffers)",
+            "value": 6,
+            "unit": "blocks"
+          },
+          {
+            "label": "计划步骤数",
+            "value": 3,
+            "unit": "steps"
+          }
+        ],
+        "plan": "SQL_ID  gnu4adgnjfpgc, child number 0\n-------------------------------------\nSELECT   child_id AS node_id,   parent_id,   child_name AS node_name,\nLEVEL AS depth,   SYS_CONNECT_BY_PATH(child_name, '/') AS full_path,\nCONNECT_BY_ISCYCLE AS has_cycle FROM category_edges START WITH\nparent_id IS NULL CONNECT BY NOCYCLE PRIOR child_id = parent_id ORDER\nSIBLINGS BY child_id\n\nPlan hash value: 4105645007\n\n-----------------------------------------------------------------------------------------------------------------------------------------------\n| Id  | Operation                               | Name           | Starts | E-Rows | A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |\n-----------------------------------------------------------------------------------------------------------------------------------------------\n|   0 | SELECT STATEMENT                        |                |      1 |        |      4 |00:00:00.01 |       6 |       |       |          |\n|*  1 |  CONNECT BY NO FILTERING WITH START-WITH|                |      1 |        |      4 |00:00:00.01 |       6 |  2048 |  2048 | 2048  (0)|\n|   2 |   TABLE ACCESS FULL                     | CATEGORY_EDGES |      1 |      5 |      5 |00:00:00.01 |       6 |       |       |          |\n-----------------------------------------------------------------------------------------------------------------------------------------------\n\nPredicate Information (identified by operation id):\n---------------------------------------------------\n\n   1 - access(\"PARENT_ID\"=PRIOR NULL)\n       filter(\"PARENT_ID\" IS NULL)"
+      }
+    },
+    {
+      "id": "06-window-ignore-nulls-locf",
+      "title": "LAST_VALUE (... IGNORE NULLS) 传感器缺失读数前向填充",
+      "category": "关联与窗口",
+      "notes": [
+        "Oracle 窗口函数原生支持 IGNORE NULLS，单趟 WINDOW SORT / BUFFER 即可完成时序缺失点前向保持（LOCF）。"
+      ],
+      "query": "-- LAST_VALUE (... IGNORE NULLS) 原生前向填充传感器断续采样点\nSELECT\n  sensor_id,\n  TO_CHAR(sample_ts, 'HH24:MI:SS') AS sample_time,\n  reading_c AS raw_reading_c,\n  LAST_VALUE(reading_c IGNORE NULLS) OVER (\n    PARTITION BY sensor_id\n    ORDER BY sample_ts\n    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n  ) AS locf_reading_c\nFROM sensor_readings\nORDER BY sensor_id, sample_ts;\n",
+      "status": "passed",
+      "operation": "LAST_VALUE · IGNORE NULLS",
+      "namespace": "SHOP_LAB.SENSOR_READINGS",
+      "inputSha256": "5785b7d023bb051d6d77de6c83bca5882e6986b5399323382d1c49ba01a78cfa",
+      "result": [
+        {
+          "sensor_id": "exadata-rack-1",
+          "sample_time": "08:00:00",
+          "raw_reading_c": 22.1,
+          "locf_reading_c": 22.1
+        },
+        {
+          "sensor_id": "exadata-rack-1",
+          "sample_time": "08:05:00",
+          "raw_reading_c": null,
+          "locf_reading_c": 22.1
+        },
+        {
+          "sensor_id": "exadata-rack-1",
+          "sample_time": "08:10:00",
+          "raw_reading_c": null,
+          "locf_reading_c": 22.1
+        },
+        {
+          "sensor_id": "exadata-rack-1",
+          "sample_time": "08:15:00",
+          "raw_reading_c": 22.95,
+          "locf_reading_c": 22.95
+        },
+        {
+          "sensor_id": "exadata-rack-1",
+          "sample_time": "08:20:00",
+          "raw_reading_c": null,
+          "locf_reading_c": 22.95
+        }
+      ],
+      "outputSha256": "1da073a85f9b20e0400f615b9f2ac65e345405b8a18534ca2f22ed93eb3c77bb",
+      "execution": {
+        "durationMs": 10,
+        "summary": "WINDOW NOSORT ← TABLE ACCESS BY INDEX ROWID (SENSOR_READINGS) ← INDEX FULL SCAN (SYS_C008847) · Buffers 4",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 5,
+            "unit": "rows"
+          },
+          {
+            "label": "逻辑读 (Buffers)",
+            "value": 4,
+            "unit": "blocks"
+          },
+          {
+            "label": "计划步骤数",
+            "value": 4,
+            "unit": "steps"
+          }
+        ],
+        "plan": "SQL_ID  2y1vv8tp59v6x, child number 0\n-------------------------------------\nSELECT   sensor_id,   TO_CHAR(sample_ts, 'HH24:MI:SS') AS sample_time,\n reading_c AS raw_reading_c,   LAST_VALUE(reading_c IGNORE NULLS) OVER\n(     PARTITION BY sensor_id     ORDER BY sample_ts     ROWS BETWEEN\nUNBOUNDED PRECEDING AND CURRENT ROW   ) AS locf_reading_c FROM\nsensor_readings ORDER BY sensor_id, sample_ts\n\nPlan hash value: 153453172\n\n----------------------------------------------------------------------------------------------------------\n| Id  | Operation                    | Name            | Starts | E-Rows | A-Rows |   A-Time   | Buffers |\n----------------------------------------------------------------------------------------------------------\n|   0 | SELECT STATEMENT             |                 |      1 |        |      5 |00:00:00.01 |       4 |\n|   1 |  WINDOW NOSORT               |                 |      1 |      5 |      5 |00:00:00.01 |       4 |\n|   2 |   TABLE ACCESS BY INDEX ROWID| SENSOR_READINGS |      1 |      5 |      5 |00:00:00.01 |       4 |\n|   3 |    INDEX FULL SCAN           | SYS_C008847     |      1 |      5 |      5 |00:00:00.01 |       2 |\n----------------------------------------------------------------------------------------------------------"
+      }
+    },
+    {
+      "id": "07-oson-json-table-exists",
+      "title": "原生二进制 JSON (OSON) 与 LEFT OUTER JOIN JSON_TABLE 展开",
+      "category": "JSON 与检索",
+      "notes": [
+        "21c/26ai 原生 JSON 类型底层采用二进制 OSON 存储；通过 LEFT OUTER JOIN JSON_TABLE(...) ON 1 = 1 将明细数组展开为关系列并完整保留空数组订单（id = 15）。"
+      ],
+      "query": "-- 原生二进制 JSON (OSON) 列：JSON_VALUE 提取 + LEFT OUTER JOIN JSON_TABLE 保留空数组订单\nSELECT\n  o.id AS order_id,\n  JSON_VALUE(o.payload, '$.channel') AS channel,\n  o.total_cents,\n  jt.sku,\n  jt.qty,\n  jt.unit_cents\nFROM orders o\nLEFT OUTER JOIN JSON_TABLE(\n  o.payload, '$.items[*]'\n  COLUMNS (\n    sku VARCHAR2(32) PATH '$.sku',\n    qty NUMBER(10) PATH '$.qty',\n    unit_cents NUMBER(10) PATH '$.unit_cents'\n  )\n) jt ON 1 = 1\nWHERE o.id IN (1, 15, 30)\nORDER BY o.id ASC, jt.sku ASC NULLS LAST;\n",
+      "status": "passed",
+      "operation": "OSON · JSON_TABLE",
+      "namespace": "SHOP_LAB.ORDERS",
+      "inputSha256": "6b9bb90d6a364c1817ac2f5fea9c26005dfbf7eb50cf8434da488181175eb20a",
+      "result": [
+        {
+          "order_id": 1,
+          "channel": "web_portal",
+          "total_cents": 9419,
+          "sku": "SKU-02",
+          "qty": 2,
+          "unit_cents": 2631
+        },
+        {
+          "order_id": 1,
+          "channel": "web_portal",
+          "total_cents": 9419,
+          "sku": "SKU-ACC-02",
+          "qty": 1,
+          "unit_cents": 1600
+        },
+        {
+          "order_id": 15,
+          "channel": "enterprise_api",
+          "total_cents": 35285,
+          "sku": null,
+          "qty": null,
+          "unit_cents": null
+        },
+        {
+          "order_id": 30,
+          "channel": "web_portal",
+          "total_cents": 69070,
+          "sku": "SKU-11",
+          "qty": 1,
+          "unit_cents": 6430
+        },
+        {
+          "order_id": 30,
+          "channel": "web_portal",
+          "total_cents": 69070,
+          "sku": "SKU-ACC-07",
+          "qty": 1,
+          "unit_cents": 1600
+        }
+      ],
+      "outputSha256": "84f0f472d260dc0ab88f60675efbc471f4caff564249d1de7c67b00e7d94c0f0",
+      "execution": {
+        "durationMs": 10,
+        "summary": "SORT ORDER BY ← NESTED LOOPS OUTER ← INLIST ITERATOR · Buffers 6",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 5,
+            "unit": "rows"
+          },
+          {
+            "label": "逻辑读 (Buffers)",
+            "value": 6,
+            "unit": "blocks"
+          },
+          {
+            "label": "计划步骤数",
+            "value": 8,
+            "unit": "steps"
+          }
+        ],
+        "plan": "SQL_ID  d3c350tjxuy1z, child number 0\n-------------------------------------\nSELECT   o.id AS order_id,   JSON_VALUE(o.payload, '$.channel') AS\nchannel,   o.total_cents,   jt.sku,   jt.qty,   jt.unit_cents FROM\norders o LEFT OUTER JOIN JSON_TABLE(   o.payload, '$.items[*]'\nCOLUMNS (     sku VARCHAR2(32) PATH '$.sku',     qty NUMBER(10) PATH\n'$.qty',     unit_cents NUMBER(10) PATH '$.unit_cents'   ) ) jt ON 1 =\n1 WHERE o.id IN (1, 15, 30) ORDER BY o.id ASC, jt.sku ASC NULLS LAST\n\nPlan hash value: 385544919\n\n---------------------------------------------------------------------------------------------------------------------------------------\n| Id  | Operation                      | Name            | Starts | E-Rows | A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |\n---------------------------------------------------------------------------------------------------------------------------------------\n|   0 | SELECT STATEMENT               |                 |      1 |        |      5 |00:00:00.01 |       6 |       |       |          |\n|   1 |  SORT ORDER BY                 |                 |      1 |     15 |      5 |00:00:00.01 |       6 |  2048 |  2048 | 2048  (0)|\n|   2 |   NESTED LOOPS OUTER           |                 |      1 |     15 |      5 |00:00:00.01 |       6 |       |       |          |\n|   3 |    INLIST ITERATOR             |                 |      1 |        |      3 |00:00:00.01 |       6 |       |       |          |\n|   4 |     TABLE ACCESS BY INDEX ROWID| ORDERS          |      3 |      3 |      3 |00:00:00.01 |       6 |       |       |          |\n|*  5 |      INDEX UNIQUE SCAN         | SYS_C008833     |      3 |      3 |      3 |00:00:00.01 |       5 |       |       |          |\n|   6 |    VIEW                        | VW_LAT_330CE520 |      3 |      5 |      4 |00:00:00.01 |       0 |       |       |          |\n|   7 |     JSONTABLE EVALUATION       |                 |      3 |      5 |      4 |00:00:00.01 |       0 |       |       |          |\n---------------------------------------------------------------------------------------------------------------------------------------\n\nPredicate Information (identified by operation id):\n---------------------------------------------------\n\n   5 - access((\"O\".\"ID\"=1 OR \"O\".\"ID\"=15 OR \"O\".\"ID\"=30))"
+      }
+    },
+    {
+      "id": "08-merge-upsert-json-transform",
+      "title": "去重安全的 MERGE INTO 幂等同步配合 JSON_TRANSFORM 局部更新",
+      "category": "幂等写入",
+      "notes": [
+        "严格遵循 Oracle MERGE 两大铁律：源数据集按关联键去重（防 ORA-30926）、UPDATE 子句不修改 ON 关联列（防 ORA-38104），并结合 JSON_TRANSFORM 原地局部更新 OSON 元数据。",
+        "采集脚本在同一事务内捕获 DBMS_XPLAN 计划与合并后快照并执行 ROLLBACK，种子表数据零改动。"
+      ],
+      "query": "-- 去重安全的 MERGE INTO 幂等同步（不修改 ON 列防 ORA-38104）并配合 JSON_TRANSFORM 原地局部更新 OSON\nMERGE INTO inventory tgt\nUSING (\n  SELECT 'SKU-ORA-01' AS sku, 30 AS delta_stock, 'BATCH-20261001-A' AS batch_no FROM dual\n  UNION ALL\n  SELECT 'SKU-ORA-09' AS sku, 25 AS delta_stock, 'BATCH-20261001-A' AS batch_no FROM dual\n) src\nON (tgt.sku = src.sku)\nWHEN MATCHED THEN\n  UPDATE SET\n    tgt.stock = tgt.stock + src.delta_stock,\n    tgt.meta = JSON_TRANSFORM(tgt.meta, SET '$.last_batch' = src.batch_no),\n    tgt.updated_at = TIMESTAMP '2026-10-01 10:30:00'\nWHEN NOT MATCHED THEN\n  INSERT (sku, stock, meta, updated_at)\n  VALUES (\n    src.sku,\n    src.delta_stock,\n    JSON_OBJECT('warehouse' VALUE 'cn-sh-1', 'last_batch' VALUE src.batch_no RETURNING JSON),\n    TIMESTAMP '2026-10-01 10:30:00'\n  );\n",
+      "status": "passed",
+      "operation": "MERGE · JSON_TRANSFORM",
+      "namespace": "SHOP_LAB.INVENTORY（事务回滚隔离）",
+      "inputSha256": "f831f7eaa6da6a8cfbbe6d7c73b309abf89ece457bff9be3b6a7439a430bf674",
+      "result": [
+        {
+          "sku": "SKU-ORA-01",
+          "stock": 130,
+          "meta": {
+            "warehouse": "cn-bj-1",
+            "last_batch": "BATCH-20261001-A"
+          },
+          "updated_at": "2026-10-01 10:30:00"
+        },
+        {
+          "sku": "SKU-ORA-02",
+          "stock": 60,
+          "meta": {
+            "warehouse": "cn-bj-1",
+            "last_batch": "INIT-00"
+          },
+          "updated_at": "2026-10-01 08:00:00"
+        },
+        {
+          "sku": "SKU-ORA-09",
+          "stock": 25,
+          "meta": {
+            "warehouse": "cn-sh-1",
+            "last_batch": "BATCH-20261001-A"
+          },
+          "updated_at": "2026-10-01 10:30:00"
+        }
+      ],
+      "outputSha256": "b653c9c8a5de9d99319e2e0784bef4608fd865c937e344bd94ac0b605792b1ee",
+      "execution": {
+        "durationMs": 10,
+        "summary": "MERGE (INVENTORY) ← VIEW ← NESTED LOOPS OUTER · Buffers 13",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 3,
+            "unit": "rows"
+          },
+          {
+            "label": "逻辑读 (Buffers)",
+            "value": 13,
+            "unit": "blocks"
+          },
+          {
+            "label": "计划步骤数",
+            "value": 10,
+            "unit": "steps"
+          }
+        ],
+        "plan": "SQL_ID  3fbb88zzzv566, child number 0\n-------------------------------------\nMERGE INTO inventory tgt USING (   SELECT 'SKU-ORA-01' AS sku, 30 AS\ndelta_stock, 'BATCH-20261001-A' AS batch_no FROM dual   UNION ALL\nSELECT 'SKU-ORA-09' AS sku, 25 AS delta_stock, 'BATCH-20261001-A' AS\nbatch_no FROM dual ) src ON (tgt.sku = src.sku) WHEN MATCHED THEN\nUPDATE SET     tgt.stock = tgt.stock + src.delta_stock,     tgt.meta =\nJSON_TRANSFORM(tgt.meta, SET '$.last_batch' = src.batch_no),\ntgt.updated_at = TIMESTAMP '2026-10-01 10:30:00' WHEN NOT MATCHED THEN\n INSERT (sku, stock, meta, updated_at)   VALUES (     src.sku,\nsrc.delta_stock,     JSON_OBJECT('warehouse' VALUE 'cn-sh-1',\n'last_batch' VALUE src.batch_no RETURNING JSON),     TIMESTAMP\n'2026-10-01 10:30:00'   )\n\nPlan hash value: 3324294894\n\n--------------------------------------------------------------------------------------------------------\n| Id  | Operation                      | Name        | Starts | E-Rows | A-Rows |   A-Time   | Buffers |\n--------------------------------------------------------------------------------------------------------\n|   0 | MERGE STATEMENT                |             |      1 |        |      0 |00:00:00.01 |      13 |\n|   1 |  MERGE                         | INVENTORY   |      1 |        |      0 |00:00:00.01 |      13 |\n|   2 |   VIEW                         |             |      1 |        |      2 |00:00:00.01 |       3 |\n|   3 |    NESTED LOOPS OUTER          |             |      1 |      2 |      2 |00:00:00.01 |       3 |\n|   4 |     VIEW                       |             |      1 |      2 |      2 |00:00:00.01 |       0 |\n|   5 |      UNION-ALL                 |             |      1 |      2 |      2 |00:00:00.01 |       0 |\n|   6 |       FAST DUAL                |             |      1 |      1 |      1 |00:00:00.01 |       0 |\n|   7 |       FAST DUAL                |             |      1 |      1 |      1 |00:00:00.01 |       0 |\n|   8 |     TABLE ACCESS BY INDEX ROWID| INVENTORY   |      2 |      1 |      1 |00:00:00.01 |       3 |\n|*  9 |      INDEX UNIQUE SCAN         | SYS_C008851 |      2 |      1 |      1 |00:00:00.01 |       2 |\n--------------------------------------------------------------------------------------------------------\n\nPredicate Information (identified by operation id):\n---------------------------------------------------\n\n   9 - access(\"TGT\".\"SKU\"=\"SRC\".\"SKU\")"
+      }
+    }
+  ]
+}

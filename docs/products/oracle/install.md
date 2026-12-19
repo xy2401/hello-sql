@@ -30,7 +30,9 @@ lsnrctl status
 
 ## Docker
 
-Docker 渠道受限：Oracle Container Registry 需要登录并接受对应镜像许可，本页不提供可匿名复制执行的拉取命令。选择明确 Database Free/Enterprise tag 后，按 Registry 页面给出的环境变量和许可运行。
+Oracle Container Registry 现已区分免费开发镜像与商业企业版镜像：
+- **Oracle AI Database Free（支持免登录直接拉取）**：遵循 Oracle Free Use Terms and Conditions（限制上限 2 CPU / 2 GB SGA+PGA / 12 GB 用户数据），可直接拉取官方固定版本标签（如轻量版 `container-registry.oracle.com/database/free:23.26.4.0-lite`），容器内预置可插拔库 `FREEPDB1`、`sqlplus` 与 `lsnrctl`（通过 `-e ORACLE_PWD=...` 初始化口令，客户端建议设置 `NLS_LANG=AMERICAN_AMERICA.AL32UTF8`）。
+- **Enterprise / Standard Edition（受限渠道）**：`container-registry.oracle.com/database/enterprise` 仍需登录 Oracle 账户并在网页端接受对应商业评估许可后方可拉取。
 
 ## 安装验证
 

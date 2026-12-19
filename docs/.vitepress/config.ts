@@ -190,6 +190,7 @@ const sqlSampleOpsDatabaseIds = new Set([
   'mariadb',
   'sqlite',
   'sql-server',
+  'oracle',
   'duckdb',
   'clickhouse',
   'timescaledb',
