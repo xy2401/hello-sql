@@ -59,6 +59,21 @@ const planDisplay = computed(() => {
     : { code: JSON.stringify(plan, null, 2), language: 'json' as const };
 });
 const queryLanguageLabel = computed(() => (dataset.value ? LANGUAGE_LABELS[dataset.value.language] : 'SQL'));
+const syntaxLink = computed(() => {
+  const item = selected.value;
+  if (!item) return null;
+  const text = `${item.category} ${item.operation ?? ''} ${item.title}`.toLowerCase();
+  if (/新增|插入|写入|修改|更新|删除|upsert|insert|update|delete|merge|set|expire/.test(text)) {
+    return { href: './syntax/writes', label: '写入与更新语法' };
+  }
+  if (/聚合|分桶|窗口|关联|分析|统计|排名|遍历|bucket|group|lookup|unwind|window|join|agg|graph|pipe/.test(text)) {
+    return { href: './syntax/analytics', label: '聚合与分析语法' };
+  }
+  if (/索引|计划|剖析|调优|explain|profile|index|slowlog|trace/.test(text)) {
+    return { href: './syntax/explain', label: '执行计划与索引' };
+  }
+  return { href: './syntax/queries', label: '常用查询语法' };
+});
 const queryDisplay = computed(() => {
   const query = selected.value?.query ?? '';
   const lang = dataset.value?.language;
@@ -79,6 +94,13 @@ watch(selected, item => {
   page.value = 1;
   copyMessage.value = '';
   if (view.value === 'plan' && item?.execution?.plan === undefined) view.value = 'table';
+  if (item && typeof window !== 'undefined') {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('example') !== item.id) {
+      url.searchParams.set('example', item.id);
+      window.history.replaceState(null, '', url);
+    }
+  }
 });
 
 async function load() {
@@ -97,7 +119,14 @@ async function load() {
     search.value = '';
     category.value = '';
     dataset.value = value;
-    selectedId.value = value.defaultExampleId ?? value.examples[0].id;
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const requestedExample = params?.get('example');
+    const matched = requestedExample ? value.examples.find(item => item.id === requestedExample) : undefined;
+    selectedId.value = matched?.id ?? value.defaultExampleId ?? value.examples[0].id;
+    const initial = matched ?? value.examples.find(item => item.id === selectedId.value);
+    if (params?.get('view') === 'plan' && initial?.execution?.plan !== undefined) {
+      view.value = 'plan';
+    }
   } catch (cause) {
     if (request === current && !current.signal.aborted) error.value = cause instanceof Error ? cause.message : '示例数据读取失败。';
   } finally {
@@ -157,7 +186,7 @@ onBeforeUnmount(() => { mounted = false; request?.abort(); });
 
         <div v-if="selected" class="sample-panels">
           <section class="sample-pane" aria-label="查询条件与备注">
-            <div class="sample-pane-heading"><div class="sample-pane-label"><h3>查询条件</h3><span>{{ queryLanguageLabel }}<template v-if="selected.operation"> · {{ selected.operation }}</template></span><code v-if="selected.namespace">{{ selected.namespace }}</code></div><button type="button" @click="copy('query')">复制语句</button></div>
+            <div class="sample-pane-heading"><div class="sample-pane-label"><h3>查询条件</h3><span>{{ queryLanguageLabel }}<template v-if="selected.operation"> · {{ selected.operation }}</template></span><code v-if="selected.namespace">{{ selected.namespace }}</code></div><div class="sample-result-actions"><a v-if="syntaxLink" class="sample-doc-link" :href="syntaxLink.href">{{ syntaxLink.label }} →</a><button type="button" @click="copy('query')">复制语句</button></div></div>
             <SampleQueryCode :code="queryDisplay.code" :language="dataset.language" label="查询条件（只读）" />
             <div v-if="selected.notes.length" class="sample-notes"><strong>备注</strong><div><span v-for="note in selected.notes" :key="note">{{ note }}</span></div></div>
           </section>
@@ -224,6 +253,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, .sample-table-s
 .sample-notes strong { flex-shrink: 0; color: var(--vp-c-text-1); font-weight: 600; }
 .sample-notes span + span::before { content: ' '; white-space: pre; }
 .sample-result-actions { display: flex; flex-shrink: 0; align-items: center; gap: 8px; }
+.sample-doc-link { display: inline-flex; align-items: center; border: 1px solid var(--sql-line); border-radius: 5px; padding: 3px 8px; background: var(--sql-panel); color: var(--vp-c-brand-1); font-size: 12px; line-height: 1.6; text-decoration: none; white-space: nowrap; }
+.sample-doc-link:hover { border-color: var(--vp-c-brand-1); background: var(--vp-c-brand-soft); }
 .sample-view-switch { display: flex; gap: 3px; }
 .sample-view-switch button[aria-pressed="true"] { border-color: var(--vp-c-brand-1); background: var(--vp-c-brand-soft); color: var(--vp-c-brand-1); }
 .sample-pane-heading .sample-status.passed { color: var(--sql-status-ready); }

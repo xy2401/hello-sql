@@ -123,7 +123,7 @@ db.restaurants.find(
 ## 5. 正则与全文检索 {#text}
 
 - **正则表达式 `$regex`**：**`$regex` 完全不感知集合或索引的 Collation**；仅**区分大小写且锚定开头**的前缀模式（如 `/^Star/`）可高效扫描 B-Tree 索引区间，大小写不敏感（`/drama/i`）或前导通配模式会扫描全部索引键或全表。用户输入拼入正则前必须做字面量转义。
-- **传统文本索引 `$text` vs 官方主推 `$search`**：传统 `$text` 每集合最多建 1 个且不支持细粒度中文分词（实测见 [示例数据操作 `11-text-search`](../sample-data-ops)）；复杂多语种全文、模糊纠错、高亮与分面检索，官方主推基于 Apache Lucene 的 **`$search`（MongoDB Search）**，目前已同时支持 Atlas 与自托管部署（跨库检索选型见 [模糊匹配与全文检索](/matrix/sql-dialects/text-search)）：
+- **传统文本索引 `$text` vs 官方主推 `$search`**：传统 `$text` 每集合最多建 1 个且不支持细粒度中文分词（实测见 [示例数据操作 `11-text-search`](../sample-data-ops?example=11-text-search)）；复杂多语种全文、模糊纠错、高亮与分面检索，官方主推基于 Apache Lucene 的 **`$search`（MongoDB Search）**，目前已同时支持 Atlas 与自托管部署（跨库检索选型见 [模糊匹配与全文检索](/matrix/sql-dialects/text-search)）：
 
 ```javascript
 // 创建传统多字段文本索引（可配置 weights 指定字段权重）
