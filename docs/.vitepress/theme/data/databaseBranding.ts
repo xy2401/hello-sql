@@ -1,4 +1,17 @@
 export const databaseBrands = {
+  doris: { name: 'Apache Doris', assetId: 'doris' },
+  starrocks: { name: 'StarRocks', assetId: 'starrocks' },
+  oceanbase: { name: 'OceanBase', assetId: 'oceanbase' },
+  yugabytedb: { name: 'YugabyteDB', assetId: 'yugabytedb' },
+  h2: { name: 'H2', assetId: 'h2' },
+  hsqldb: { name: 'HSQLDB', assetId: 'hsqldb' },
+  firebird: { name: 'Firebird', assetId: 'firebird' },
+  milvus: { name: 'Milvus', assetId: 'milvus' },
+  qdrant: { name: 'Qdrant', assetId: 'qdrant' },
+  iotdb: { name: 'Apache IoTDB', assetId: 'iotdb' },
+  hbase: { name: 'Apache HBase', assetId: 'hbase' },
+  rocksdb: { name: 'RocksDB', assetId: 'rocksdb' },
+  leveldb: { name: 'LevelDB', assetId: 'leveldb' },
   postgresql: { name: 'PostgreSQL', assetId: 'postgresql' },
   mysql: { name: 'MySQL', assetId: 'mysql' },
   mariadb: { name: 'MariaDB', assetId: 'mariadb' },
@@ -20,20 +33,21 @@ export const databaseBrands = {
   neo4j: { name: 'Neo4j', assetId: 'neo4j' },
   influxdb: { name: 'InfluxDB', assetId: 'influxdb' },
   timescaledb: { name: 'TimescaleDB', assetId: 'timescaledb' },
-  browser: { name: 'Browser Database', assetId: 'browser' },
   pglite: { name: 'PGlite', assetId: 'postgresql' },
   surrealdb: { name: 'SurrealDB', assetId: 'surrealdb' },
   indexeddb: { name: 'IndexedDB', assetId: 'indexeddb' },
+  wasm: { name: 'WebAssembly', assetId: 'wasm' },
 } as const;
 
 export type DatabaseBrandId = keyof typeof databaseBrands;
 
 export const databaseProductBrandIds = [
+  'doris', 'starrocks', 'oceanbase', 'yugabytedb', 'h2', 'hsqldb', 'firebird', 'milvus', 'qdrant', 'iotdb', 'hbase', 'rocksdb', 'leveldb', 'surrealdb',
   'postgresql', 'mysql', 'mariadb', 'sqlite', 'sql-server', 'oracle',
   'duckdb', 'clickhouse', 'tidb', 'cockroachdb',
   'mongodb', 'couchdb', 'redis', 'valkey', 'cassandra',
   'scylladb', 'elasticsearch', 'opensearch', 'neo4j', 'influxdb', 'timescaledb',
-  'browser',
+  'indexeddb',
 ] as const satisfies readonly DatabaseBrandId[];
 
 export function databaseLogoPath(id: DatabaseBrandId) {

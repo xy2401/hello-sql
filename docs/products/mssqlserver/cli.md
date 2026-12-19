@@ -2,9 +2,9 @@
 
 `sqlcmd` 是 SQL Server 的官方命令行客户端。现代版本提供 Go 实现，参数与传统 ODBC 版本大体兼容，但加密默认值可能不同，应先确认本机使用的是哪一版。
 
-- [sqlcmd 工具](https://learn.microsoft.com/sql/tools/sqlcmd/sqlcmd-utility)
-- [使用 sqlcmd](https://learn.microsoft.com/sql/tools/sqlcmd/sqlcmd-use-utility)
-- [bcp 工具](https://learn.microsoft.com/sql/tools/bcp-utility)
+- [sqlcmd 工具](https://learn.microsoft.com/zh-cn/sql/tools/sqlcmd/sqlcmd-utility?view=sql-server-ver17)
+- [使用 sqlcmd](https://learn.microsoft.com/zh-cn/sql/tools/sqlcmd/sqlcmd-use-utility?view=sql-server-ver17)
+- [bcp 工具](https://learn.microsoft.com/zh-cn/sql/tools/bcp/bcp-utility?view=sql-server-ver17)
 
 ## 启动与状态
 

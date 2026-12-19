@@ -5,7 +5,7 @@ aside: false
 
 # SurrealDB WASM 工作台
 
-SurrealDB 是多模型数据库。本页使用官方 JavaScript SDK 和 WASM engine，临时模式连接 `mem://`，持久模式连接 `indxdb://`。
+在查询标签中选择「按课程列出章节」或「从报名记录读取姓名与课程」。先阅读 [SurrealDB 记录与关联](/reference/surrealdb)，再修改条件。本页使用 JavaScript SDK 与 WASM 引擎，临时模式连接 `mem://`，持久模式连接 `indxdb://`。
 
 <DatabaseWorkbench engine="surrealdb" title="SurrealQL 多模型工作台" />
 

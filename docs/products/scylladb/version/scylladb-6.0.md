@@ -1,6 +1,6 @@
 # ScyllaDB 6.0
 
-> **参考官方文档**：[ScyllaDB 官方发布说明](https://opensource.docs.scylladb.com/stable/upgrade/)  
+> **参考官方文档**：[ScyllaDB 官方升级指南](https://docs.scylladb.com/manual/stable/upgrade/)\
 > 本页依据正式 Release 与现有仓库版本证据，整理 ScyllaDB 6.0 的关键变化、兼容边界和升级检查。
 
 ## 版本定位
@@ -38,6 +38,6 @@ scylla --version
 
 ## 官方资料
 
-- [ScyllaDB 官方发布说明](https://opensource.docs.scylladb.com/stable/upgrade/)
+- [ScyllaDB 官方升级指南](https://docs.scylladb.com/manual/stable/upgrade/)
 
 资料核对日期：2026-08-27。

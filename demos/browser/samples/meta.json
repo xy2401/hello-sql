@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "browser-samples",
-  "title": "Browser Database (IndexedDB 3.0 & OPFS) 无头 Chrome 实测示例",
+  "title": "IndexedDB 实测示例与 OPFS 文件读写记录",
   "description": "使用真实无头 Google Chrome (Chromium V8 + IndexedDB + Dedicated Worker OPFS) 实测采集的 8 组浏览器本地数据库查询：覆盖复合数组索引 IDBKeyRange 开区间深分页、W3C 合法键类型与 null/undefined 稀疏二级索引行为、openKeyCursor 免反序列化 15 分钟分桶补零、跨 ObjectStore 单事务横向 Top-N、multiEntry 标签索引叠加单元素多条件校验、Unicode \\uffff 左前缀区间扫描、store.add() 捕获 ConstraintError 免中断外层事务以及 Web Worker 内 OPFS FileSystemSyncAccessHandle 同步持久化。",
   "runtime": "browser",
   "language": "javascript",

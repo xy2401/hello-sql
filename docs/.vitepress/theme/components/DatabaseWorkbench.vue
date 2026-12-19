@@ -20,7 +20,11 @@
             <button type="button" role="tab" :aria-selected="activeView === 'overview'" :class="{ active: activeView === 'overview' }" @click="showOverview">
               {{ selectedNode ? `对象 · ${selectedNode.name}` : '数据库概览' }}
             </button>
-            <button type="button" role="tab" :aria-selected="activeView === 'query'" :class="{ active: activeView === 'query' }" @click="openQuery()">查询 1</button>
+            <div v-for="tab in queries" :key="tab.id" class="query-tab">
+              <button type="button" role="tab" :aria-selected="activeView === 'query' && tab.id === query.id" :class="{ active: activeView === 'query' && tab.id === query.id }" @click="activateQuery(tab.id)">查询 {{ tab.id }}</button>
+              <button v-if="queries.length > 1" type="button" class="close-tab" :aria-label="`关闭查询 ${tab.id}`" :disabled="busy" @click="closeQuery(tab)">×</button>
+            </div>
+            <button type="button" aria-label="新建查询" title="新建查询" @click="newQuery()">＋</button>
             <span />
             <small>{{ metadata.editorLanguage === 'javascript' ? 'JavaScript API' : metadata.editorLanguage.toUpperCase() }}</small>
           </div>
@@ -33,6 +37,7 @@
               :status-text="statusText"
               :status-class="statusClass"
               :schema-count="schema.length"
+              :schema="schema"
               :editor-label="editorLabel"
               :persistence-label="persistenceLabel"
               :persist-locally="persistLocally"
@@ -52,11 +57,23 @@
 
             <section v-else class="query-pane">
               <div class="pane-toolbar">
-                <div><span>{{ editorLabel }}</span><small>Ctrl/⌘ + Enter 运行 · 最多展示 1,000 行</small></div>
+                <div>
+                  <select v-if="examples.length" :value="query.exampleId ?? ''" :disabled="busy" aria-label="载入示例" @change="chooseExample">
+                    <option value="">默认查询</option>
+                    <option v-for="example in examples" :key="example.id" :value="example.id">{{ example.title }}</option>
+                  </select>
+                  <span v-else>{{ editorLabel }}</span>
+                  <small>Ctrl/⌘ + Enter 运行{{ hasSelection ? '选区' : '全部' }} · 最多展示 1,000 行</small>
+                </div>
                 <div class="toolbar-actions">
+                  <a v-if="query.exampleId && selectedEngine === 'sqlite'" :href="withBase('/learn/' + query.exampleId)">查看教程</a>
+                  <a v-if="query.exampleId && selectedEngine === 'surrealdb'" :href="withBase('/reference/surrealdb')">查看教程</a>
+                  <button type="button" :disabled="!query.source.trim()" :aria-pressed="isSaved" @click="toggleSaved">{{ isSaved ? '★ 已收藏' : '☆ 收藏' }}</button>
+                  <button v-if="metadata.editorLanguage === 'sql'" type="button" title="按 SQL 主要子句换行" @click="formatQuery">格式化</button>
                   <button type="button" :disabled="busy" @click="restoreDefaultQuery">恢复示例</button>
-                  <button class="run-button" type="button" :disabled="busy || !ready" @click="runQuery">
-                    {{ busy ? '处理中…' : '▶ 运行' }}
+                  <button v-if="metadata.editorLanguage === 'sql'" type="button" title="Ctrl/⌘ + Shift + Enter" :disabled="busy || !ready" @click="runQuery('statement')">运行当前语句</button>
+                  <button class="run-button" type="button" :disabled="busy || !ready" @click="runQuery()">
+                    {{ busy ? '处理中…' : hasSelection ? '▶ 运行选区' : '▶ 运行' }}
                   </button>
                 </div>
               </div>
@@ -67,12 +84,17 @@
           <WorkbenchResultPanel
             :active-tab="activeResultTab"
             :active-result="activeResult"
-            :error-message="errorMessage"
+            :results="query.results"
+            :result-index="query.index"
+            :sqlite-batch="selectedEngine === 'sqlite'"
+            :error-message="query.error"
             :history="history"
+            :saved="saved"
             :capabilities="capabilityRows"
             :can-export-database="canExportDatabase && ready"
             :busy="busy"
             @select-tab="activeResultTab = $event"
+            @select-result="query.index = $event"
             @restore-history="restoreHistory"
             @download-csv="downloadCsv"
             @download-database="downloadDatabase"
@@ -86,16 +108,19 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue';
 import { Compartment, EditorState } from '@codemirror/state';
-import { EditorView, keymap } from '@codemirror/view';
-import { sql } from '@codemirror/lang-sql';
+import { autocompletion } from '@codemirror/autocomplete';
+import { EditorView, keymap, lineNumbers, highlightActiveLine } from '@codemirror/view';
+import { PostgreSQL, SQLite, sql } from '@codemirror/lang-sql';
 import { javascript } from '@codemirror/lang-javascript';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
-import { useData } from 'vitepress';
+import { useData, withBase } from 'vitepress';
 import { defaultSources, engineCatalog } from '../data/engineCatalog';
 import { EngineWorkerClient } from '../runtime/EngineWorkerClient';
 import { connectWorkbenchSidebar, workbenchSidebarState } from '../runtime/workbenchSidebar';
 import { buildObjectPreviewSource } from '../runtime/workbenchQueries';
+import { workbenchExample, workbenchExamples } from '../runtime/workbenchExamples';
+import { postgresStatementAt, sqlLineBreaks } from '../runtime/sqlStatement';
 import type { EngineId, EngineStatus, ExecutionResult, ResultTab, SchemaNode } from '../runtime/types';
 import WorkbenchOverview from './workbench/WorkbenchOverview.vue';
 import WorkbenchResultPanel from './workbench/WorkbenchResultPanel.vue';
@@ -121,28 +146,50 @@ const ready = ref(false);
 const connectionState = ref<'idle' | 'connecting' | 'ready' | 'failed'>('idle');
 const runtimeWarning = ref('');
 const explorerMessage = ref('');
-const errorMessage = ref('');
-const results = ref<ExecutionResult[]>([]);
+interface QueryTab {
+  id: number;
+  exampleId?: string;
+  source: string;
+  initial: string;
+  results: ExecutionResult[];
+  index: number;
+  error: string;
+}
+
+function createTab(id: number, initial: string, exampleId?: string): QueryTab {
+  return { id, initial, exampleId, source: initial, results: [], index: 0, error: '' };
+}
+function defaultSource(engine: EngineId) {
+  return engine === props.engine && props.initialSource ? props.initialSource : defaultSources[engine];
+}
+
+const sessions = new Map<EngineId, { queries: QueryTab[]; activeId: number }>();
+const queries = ref([createTab(1, defaultSource(props.engine))]);
+const activeId = ref(1);
+const query = computed(() => queries.value.find(tab => tab.id === activeId.value)!);
+const examples = computed(() => workbenchExamples(selectedEngine.value));
+const hasSelection = ref(false);
 const schema = ref<SchemaNode[]>([]);
 const sidebarBound = ref(false);
 const selectedNode = ref<SchemaNode>();
 const activeView = ref<'overview' | 'query'>('overview');
 const activeResultTab = ref<ResultTab>('result');
 const editorHost = ref<HTMLElement>();
-const currentSource = ref(props.initialSource || defaultSources[props.engine]);
-const drafts = ref<Record<EngineId, string>>({ ...defaultSources, [props.engine]: currentSource.value });
 const history = ref<Array<{ source: string; time: number }>>([]);
+const saved = ref<Array<{ source: string; time: number }>>([]);
+const isSaved = computed(() => saved.value.some(item => item.source === query.value.source));
 let editor: EditorView | undefined;
 let disconnectSidebar: (() => void) | undefined;
 let client: EngineWorkerClient | undefined;
 const editorTheme = new Compartment();
+const language = new Compartment();
 
 const metadata = computed(() => engineCatalog[selectedEngine.value]);
 const workbenchTitle = computed(() => props.title || `${metadata.value.label} 数据库工作台`);
 const editorLabel = computed(() => metadata.value.editorLanguage === 'javascript' ? 'JavaScript / IndexedDB' : metadata.value.editorLanguage === 'surrealql' ? 'SurrealQL' : 'SQL 查询');
 const statusText = computed(() => connectionState.value === 'failed' ? '连接失败' : connectionState.value === 'connecting' ? '连接中' : busy.value ? '运行中' : ready.value ? '已连接' : '等待初始化');
 const statusClass = computed(() => connectionState.value === 'failed' ? 'failed' : busy.value ? 'busy' : ready.value ? 'ready' : 'idle');
-const activeResult = computed(() => [...results.value].reverse().find((result) => result.rows.length) || results.value.at(-1));
+const activeResult = computed(() => query.value.results[query.value.index]);
 const canExportDatabase = computed(() => ['sqlite', 'pglite', 'indexeddb'].includes(selectedEngine.value));
 const persistenceLabel = computed(() => persistLocally.value ? metadata.value.capabilities.persistenceLabel : '内存工作区');
 const capabilityRows = computed(() => [
@@ -186,16 +233,36 @@ function createEditorTheme(dark: boolean) {
   ];
 }
 
+function queryLanguage() {
+  if (metadata.value.editorLanguage === 'javascript') return javascript();
+  if (metadata.value.editorLanguage !== 'sql') return sql();
+  return sql({
+    dialect: selectedEngine.value === 'sqlite' ? SQLite : PostgreSQL,
+    upperCaseKeywords: true,
+    schema: Object.fromEntries(schema.value.map(node => [node.name, node.children?.map(column => column.name) ?? []])),
+  });
+}
+
 function editorExtensions() {
   return [
-    metadata.value.editorLanguage === 'javascript' ? javascript() : sql(),
+    language.of(queryLanguage()),
+    lineNumbers(),
+    highlightActiveLine(),
+    EditorView.contentAttributes.of({ 'aria-label': editorLabel.value }),
     EditorView.lineWrapping,
     EditorView.updateListener.of((update) => {
-      if (!update.docChanged) return;
-      currentSource.value = update.state.doc.toString();
-      drafts.value[selectedEngine.value] = currentSource.value;
+      if (update.docChanged) query.value.source = update.state.doc.toString();
+      hasSelection.value = !update.state.selection.main.empty;
     }),
-    keymap.of([{ key: 'Mod-Enter', run: () => { void runQuery(); return true; } }]),
+    keymap.of([
+      { key: 'Mod-Enter', run: () => { void runQuery(); return true; } },
+      { key: 'Mod-Shift-Enter', run: () => {
+        if (metadata.value.editorLanguage !== 'sql') return false;
+        void runQuery('statement');
+        return true;
+      } },
+    ]),
+    metadata.value.editorLanguage === 'sql' ? autocompletion({ maxRenderedOptions: 10 }) : [],
     editorTheme.of(createEditorTheme(isDark.value)),
   ];
 }
@@ -203,6 +270,7 @@ function editorExtensions() {
 function createEditor(source: string) {
   editor?.destroy();
   editor = undefined;
+  hasSelection.value = false;
   if (!editorHost.value) return;
   editor = new EditorView({ state: EditorState.create({ doc: source, extensions: editorExtensions() }), parent: editorHost.value });
 }
@@ -214,7 +282,7 @@ async function initializeClient() {
   connectionState.value = 'connecting';
   runtimeWarning.value = '';
   explorerMessage.value = '';
-  errorMessage.value = '';
+  clearResults();
   schema.value = [];
   try {
     await client?.close();
@@ -244,12 +312,13 @@ async function selectEngine(id: EngineId) {
   selectedNode.value = undefined;
   showOverview();
   if (id === selectedEngine.value || busy.value) return;
-  drafts.value[selectedEngine.value] = currentSource.value;
+  sessions.set(selectedEngine.value, { queries: queries.value, activeId: activeId.value });
   selectedEngine.value = id;
   persistLocally.value = false;
   workspaceId.value = 'main';
-  currentSource.value = drafts.value[id];
-  results.value = [];
+  const session = sessions.get(id);
+  queries.value = session?.queries ?? [createTab(1, defaultSource(id))];
+  activeId.value = session?.activeId ?? 1;
   loadHistory();
   await initializeClient();
 }
@@ -265,14 +334,56 @@ function showOverview() {
   editor = undefined;
 }
 
-async function openQuery(source?: string) {
-  if (source !== undefined) {
-    currentSource.value = source;
-    drafts.value[selectedEngine.value] = source;
+function clearResults() {
+  for (const tab of queries.value) {
+    tab.results = [];
+    tab.index = 0;
+    tab.error = '';
   }
+}
+
+async function activateQuery(id: number) {
+  if (activeView.value === 'query' && activeId.value === id && editor) return;
+  activeId.value = id;
+  activeView.value = 'query';
+  activeResultTab.value = 'result';
+  await nextTick();
+  createEditor(query.value.source);
+}
+
+async function newQuery(initial = '', exampleId?: string) {
+  const id = queries.value.at(-1)!.id + 1;
+  queries.value.push(createTab(id, initial, exampleId));
+  await activateQuery(id);
+}
+
+function closeQuery(tab: QueryTab) {
+  if (tab.source !== tab.initial && !window.confirm('关闭查询后，未保存的修改会丢失。确认关闭？')) return;
+  const position = queries.value.indexOf(tab);
+  if (tab.id === activeId.value) void activateQuery(queries.value[position ? position - 1 : 1].id);
+  queries.value.splice(position, 1);
+}
+
+async function openQuery(source: string, exampleId?: string) {
+  // Keep modified drafts when previewing another object or loading a lesson.
+  if (query.value.source !== query.value.initial && query.value.source.trim()) return newQuery(source, exampleId);
+  Object.assign(query.value, createTab(activeId.value, source, exampleId));
+  activeResultTab.value = 'result';
   activeView.value = 'query';
   await nextTick();
-  createEditor(currentSource.value);
+  createEditor(source);
+}
+
+function chooseExample(event: Event) {
+  const id = (event.target as HTMLSelectElement).value;
+  const example = workbenchExample(selectedEngine.value, id);
+  void openQuery(example?.sql ?? defaultSource(selectedEngine.value), example?.id);
+}
+
+function formatQuery() {
+  if (!editor) return;
+  editor.dispatch({ changes: sqlLineBreaks(query.value.source, selectedEngine.value === 'sqlite') });
+  editor.focus();
 }
 
 async function insertObjectQuery(node: SchemaNode) {
@@ -294,17 +405,32 @@ async function setWorkspace(value: string) {
   await initializeClient();
 }
 
-async function runQuery() {
+async function runQuery(mode: 'selection' | 'statement' = 'selection') {
   if (!client || busy.value || !ready.value) return;
+  const tab = query.value;
+  const selection = editor?.state.selection.main;
   busy.value = true;
-  errorMessage.value = '';
+  tab.error = '';
+  tab.results = [];
   activeResultTab.value = 'result';
   try {
-    results.value = await client.execute(currentSource.value, 1000);
-    addHistory(currentSource.value);
+    let source = tab.source;
+    if (mode === 'statement') {
+      if (!selection) throw new Error('请在编辑器中定位到要运行的语句。');
+      source = selectedEngine.value === 'sqlite'
+        ? await client.sqliteStatementAt(source, selection.head)
+        : postgresStatementAt(source, selection.head);
+    } else if (selection && !selection.empty) {
+      source = source.slice(selection.from, selection.to);
+    }
+    if (!source.trim()) throw new Error('请将光标移到语句中，或选中要运行的代码。');
+    tab.results = await client.execute(source, 1000);
+    tab.index = Math.max(0, tab.results.length - 1);
+    while (tab.index > 0 && !tab.results[tab.index].columns.length) tab.index--;
+    addHistory(source);
     await refreshSchema(false);
   } catch (error) {
-    errorMessage.value = messageOf(error);
+    tab.error = messageOf(error);
   } finally {
     busy.value = false;
   }
@@ -313,13 +439,11 @@ async function runQuery() {
 async function resetWorkspace() {
   if (!client || busy.value) return;
   busy.value = true;
-  errorMessage.value = '';
+  query.value.error = '';
   try {
     const status = await client.reset('lessons');
     applyStatus(status);
-    currentSource.value = props.initialSource && selectedEngine.value === props.engine ? props.initialSource : defaultSources[selectedEngine.value];
-    drafts.value[selectedEngine.value] = currentSource.value;
-    results.value = [];
+    clearResults();
     selectedNode.value = undefined;
     await refreshSchema(false);
   } catch (error) {
@@ -352,7 +476,7 @@ async function importSelectedFile(file: File) {
     runtimeWarning.value = `${file.name} 已导入；请按当前引擎的文件函数进行查询。`;
     await refreshSchema(false);
   } catch (error) {
-    errorMessage.value = messageOf(error);
+    query.value.error = messageOf(error);
     activeResultTab.value = 'result';
   } finally {
     busy.value = false;
@@ -368,16 +492,16 @@ async function downloadDatabase() {
     const extension = selectedEngine.value === 'indexeddb' ? '.json' : selectedEngine.value === 'pglite' ? '.tar.gz' : '.sqlite3';
     downloadBlob(blob, `hello-sql-${selectedEngine.value}-${workspaceId.value}${extension}`);
   } catch (error) {
-    errorMessage.value = messageOf(error);
+    query.value.error = messageOf(error);
   } finally {
     busy.value = false;
   }
 }
 
-function downloadCsv() {
+function downloadCsv(rows: ExecutionResult['rows']) {
   if (!activeResult.value) return;
   const headers = activeResult.value.columns.map((column) => csvCell(column.name)).join(',');
-  const body = activeResult.value.rows.map((row) => activeResult.value!.columns.map((column) => csvCell(row[column.name])).join(',')).join('\n');
+  const body = rows.map((row) => activeResult.value!.columns.map((column) => csvCell(row[column.name])).join(',')).join('\n');
   downloadBlob(new Blob([`${headers}\n${body}`], { type: 'text/csv;charset=utf-8' }), `hello-sql-${selectedEngine.value}-result.csv`);
 }
 
@@ -391,16 +515,33 @@ function downloadBlob(blob: Blob, name: string) {
 }
 
 function restoreDefaultQuery() {
-  currentSource.value = props.initialSource && selectedEngine.value === props.engine ? props.initialSource : defaultSources[selectedEngine.value];
-  drafts.value[selectedEngine.value] = currentSource.value;
-  createEditor(currentSource.value);
+  const tab = query.value;
+  tab.source = tab.initial || defaultSource(selectedEngine.value);
+  createEditor(tab.source);
 }
 function addHistory(source: string) {
   history.value = [{ source, time: Date.now() }, ...history.value.filter((item) => item.source !== source)].slice(0, 20);
-  localStorage.setItem(historyKey(), JSON.stringify(history.value));
+  try { localStorage.setItem(historyKey(), JSON.stringify(history.value)); }
+  catch { runtimeWarning.value = '浏览器无法保存查询历史，本次执行结果仍可查看。'; }
 }
 function loadHistory() {
-  try { history.value = JSON.parse(localStorage.getItem(historyKey()) || '[]'); } catch { history.value = []; }
+  history.value = loadList(historyKey());
+  saved.value = loadList(savedKey());
+}
+function loadList(key: string) {
+  try {
+    const items = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(items) ? items.filter(item => typeof item?.source === 'string' && typeof item.time === 'number') : [];
+  } catch { return []; }
+}
+function savedKey() { return `hello-sql:v1:saved:${selectedEngine.value}`; }
+function toggleSaved() {
+  const source = query.value.source;
+  const updated = isSaved.value ? saved.value.filter(item => item.source !== source) : [{ source, time: Date.now() }, ...saved.value];
+  try {
+    localStorage.setItem(savedKey(), JSON.stringify(updated));
+    saved.value = updated;
+  } catch { runtimeWarning.value = '收藏失败，请检查浏览器的本地存储空间。'; }
 }
 async function restoreHistory(source: string) {
   activeResultTab.value = 'result';
@@ -430,10 +571,25 @@ watch(isDark, (dark) => {
   editor?.dispatch({ effects: editorTheme.reconfigure(createEditorTheme(dark)) });
 });
 
+watch(schema, () => {
+  editor?.dispatch({ effects: language.reconfigure(queryLanguage()) });
+});
+
+watch(() => query.value.exampleId, (id) => {
+  if (props.allowEngineSwitch) return;
+  const url = new URL(window.location.href);
+  if (url.searchParams.get('example') === (id ?? null)) return;
+  if (id) url.searchParams.set('example', id);
+  else url.searchParams.delete('example');
+  window.history.replaceState(window.history.state, '', url);
+});
+
 onMounted(async () => {
   disconnectSidebar = connectWorkbenchSidebar({ selectEngine, selectNode, refresh: refreshSchema });
   sidebarBound.value = true;
   loadHistory();
+  const example = workbenchExample(selectedEngine.value, new URLSearchParams(window.location.search).get('example'));
+  if (example) await openQuery(example.sql, example.id);
   await initializeClient();
 });
 onBeforeUnmount(() => {
@@ -464,7 +620,9 @@ onBeforeUnmount(() => {
 .runtime-warning button:active:not(:disabled) { background: var(--doc-action-active-bg); }
 .manager-shell { min-height: 650px; }
 .workbench-center { min-width: 0; }
-.main-tabs { display: flex; min-height: 3rem; align-items: end; gap: .15rem; padding: 0 .7rem; border-bottom: 1px solid var(--vp-c-divider); background: var(--sql-panel); }
+.main-tabs { display: flex; min-height: 3rem; align-items: end; gap: .15rem; padding: 0 .7rem; overflow-x: auto; white-space: nowrap; border-bottom: 1px solid var(--vp-c-divider); background: var(--sql-panel); }
+.query-tab { display: flex; align-items: center; }
+.query-tab .close-tab { min-height: 0; padding: .1rem .25rem; }
 .main-tabs > span { flex: 1; }
 .main-tabs small { align-self: center; color: var(--vp-c-text-3); font: .62rem/1 ui-monospace, monospace; }
 button { border: 1px solid var(--vp-c-divider); border-radius: .42rem; padding: .36rem .58rem; background: var(--vp-c-bg); color: var(--vp-c-text-2); cursor: pointer; font-size: .7rem; font-weight: 700; }
@@ -475,12 +633,15 @@ button:disabled { cursor: wait; opacity: .55; }
 .workbench-upper { height: 390px; min-height: 390px; overflow: hidden; }
 .workbench-upper :deep(.overview-pane) { box-sizing: border-box; height: 100%; min-height: 0; }
 .query-pane { display: grid; height: 100%; min-width: 0; grid-template-rows: auto minmax(0, 1fr); }
-.pane-toolbar { display: flex; min-height: 3rem; align-items: center; justify-content: space-between; gap: .6rem; padding: .45rem .7rem; border-bottom: 1px solid var(--vp-c-divider); background: var(--sql-editor-toolbar); color: var(--sql-editor-text); }
+.pane-toolbar { display: flex; flex-wrap: wrap; min-height: 3rem; align-items: center; justify-content: space-between; gap: .45rem; padding: .45rem .7rem; border-bottom: 1px solid var(--vp-c-divider); background: var(--sql-editor-toolbar); color: var(--sql-editor-text); }
 .pane-toolbar > div:first-child { display: grid; gap: .08rem; }
 .pane-toolbar span { font-size: .72rem; font-weight: 800; }
-.pane-toolbar small { color: var(--sql-editor-gutter-text); font-size: .59rem; }
-.toolbar-actions { display: flex; gap: .35rem; }
+.pane-toolbar small { color: var(--vp-c-text-2); font-size: .68rem; }
+.pane-toolbar select { max-width: 100%; padding: .1rem .35rem; border: 1px solid var(--sql-line); border-radius: .35rem; background: var(--sql-editor-toolbar-button); font-size: .8rem; font-weight: 650; cursor: pointer; appearance: auto; }
+.toolbar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
+.toolbar-actions a { margin: 0 .2rem; font-size: .74rem; }
 .toolbar-actions button { border-color: var(--sql-line); background: var(--sql-editor-toolbar-button); color: var(--sql-editor-text); }
+.toolbar-actions button[aria-pressed="true"] { border-color: var(--vp-c-brand-1); color: var(--vp-c-brand-1); }
 .run-button { border-color: var(--doc-action-bg) !important; background: var(--doc-action-bg) !important; color: var(--sql-on-accent) !important; }
 .run-button:hover:not(:disabled) { background: var(--doc-action-hover-bg) !important; }
 .run-button:active:not(:disabled) { background: var(--doc-action-active-bg) !important; }

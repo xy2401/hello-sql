@@ -2,8 +2,8 @@
 
 TimescaleDB 是 PostgreSQL 扩展，连接和脚本执行继续使用 `psql`。CLI 工作流的关键是先确认 PostgreSQL 服务、目标数据库以及 `timescaledb` 扩展是否已经启用。
 
-- [TimescaleDB 自托管文档](https://docs.timescale.com/self-hosted/latest/)
-- [创建 hypertable](https://docs.timescale.com/api/latest/hypertable/create_hypertable/)
+- [TimescaleDB 自托管文档](https://www.tigerdata.com/docs/deploy/self-hosted)
+- [创建 hypertable](https://www.tigerdata.com/docs/reference/timescaledb/hypertables/create_hypertable)
 - [psql](https://www.postgresql.org/docs/current/app-psql.html)
 
 ## 启动与检查

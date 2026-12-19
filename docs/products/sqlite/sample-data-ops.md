@@ -6,7 +6,7 @@ pageClass: sample-data-ops-page
 
 # SQLite 示例数据操作
 
-查看基于官方 `debian:bookworm-slim` 容器（SQLite 3.40.1 CLI）实测采集的常用查询结果、毫秒耗时与 `EXPLAIN QUERY PLAN` 索引检索树。对应语法解析与避坑守则见[常用查询语法](./syntax/)，也可前往 [SQLite WASM 浏览器实验台](/playground/sqlite) 交互练习。
+查看基于官方 `debian:bookworm-slim` 容器（SQLite 3.40.1 CLI）实测采集的常用查询结果、毫秒耗时与 `EXPLAIN QUERY PLAN` 索引检索树。对应语法解析与避坑守则见[常用查询语法](./syntax/)，也可前往 [SQLite WASM 工作台](/playground/sqlite) 交互练习。
 
 <SampleDataWorkbench dataset-url="/sample-data/sqlite.json" />
 

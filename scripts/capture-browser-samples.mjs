@@ -31,7 +31,7 @@ async function main() {
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Embedder-Policy': 'require-corp',
     });
-    res.end('<!doctype html><meta charset="utf-8"><title>Browser DB Capture</title>');
+    res.end('<!doctype html><meta charset="utf-8"><title>IndexedDB and OPFS Capture</title>');
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const addr = server.address();

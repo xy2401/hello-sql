@@ -1,23 +1,25 @@
 ---
-title: Docker、连接 CLI 与查询证据
-description: 对比 22 个可本地运行数据库产品的容器形态、客户端命令、结构查看、查询闭环和验证等级
+title: Docker 与 CLI
+description: 对照 22 份历史记录中的客户端命令、采集方式和验证状态，区分服务容器、嵌入式数据库与浏览器 API。
 ---
 
-# Docker、连接 CLI 与查询证据
+# Docker 与 CLI
 
-所有 22 个产品都有条目，只收录可自托管、嵌入式或浏览器本地运行的数据库。状态分为：可由无凭证 CI 实测、受限官方镜像、浏览器环境不适用。
+本页汇总 22 份历史记录，状态分为已验证、部分验证、仅有文档和不适用。查看已采集的查询结果可进入 [查询案例库](/examples/)。其他产品的安装说明和示例见 [数据库目录](/products/)。
 
 | 类别 | 产品 | 代表 CLI / 接口 | 采集方式 |
 | :--- | :--- | :--- | :--- |
-| 关系型 | PostgreSQL、MySQL、MariaDB、SQL Server、CockroachDB、TiDB、TimescaleDB | `psql`、`mysql`、`mariadb`、`sqlcmd`、`cockroach` | 服务容器 + 客户端闭环 |
-| 嵌入式 | SQLite、DuckDB | `sqlite3`、`duckdb` | 官方基础镜像安装锁定 CLI，查询文件数据库 |
-| 企业免费版 | Oracle（Database Free Lite） | `sqlplus`、`lsnrctl` | 官方 `container-registry.oracle.com/database/free` 免登录镜像 + `FREEPDB1` 实测闭环（Enterprise 版仍需登录） |
-| 分析/文档 | ClickHouse | `clickhouse-client` | 服务容器 + 原生 CLI |
-| 文档/搜索 | MongoDB、CouchDB、Elasticsearch、OpenSearch | `mongosh`、HTTP JSON API | 原生查询和 explain/status |
-| KV/流 | Redis、Valkey | `redis-cli`、`valkey-cli` | 固定数据写入、读取与结构复查 |
-| 宽列 | Cassandra、ScyllaDB | `cqlsh`、`nodetool` | CQL 会话与 tracing |
-| 图 | Neo4j | `cypher-shell` | Cypher + `SHOW INDEXES` + `PROFILE` |
-| 时序 | InfluxDB | `influx` / HTTP | 固定 points、查询与 bucket 状态 |
-| 浏览器 | Browser Database | IndexedDB / Storage API | Docker 不适用，链接浏览器实验台 |
+| 通用关系型 | PostgreSQL、MySQL、MariaDB、SQL Server | `psql`、`mysql`、`mariadb`、`sqlcmd` | 用客户端连接服务容器，建表并验证查询结果 |
+| 通用关系型 | Oracle Database | `sqlplus`、`lsnrctl` | 使用 Oracle AI Database Free Lite 镜像中的 `FREEPDB1` |
+| 嵌入式关系型 | SQLite | `sqlite3` | 安装指定版本的 CLI，查询数据库文件 |
+| 分布式 SQL | CockroachDB、TiDB | `cockroach sql`、`mysql` | 连接 SQL 节点，查看表结构和执行计划 |
+| 分析型数据库 | DuckDB、ClickHouse | `duckdb`、`clickhouse-client` | DuckDB 读取本地文件，ClickHouse 连接服务容器 |
+| 时序数据库 | InfluxDB、TimescaleDB | `influx`、HTTP、`psql` | InfluxDB 查询时间点与存储桶，TimescaleDB 检查扩展与执行计划 |
+| 全文搜索引擎 | Elasticsearch、OpenSearch | HTTP JSON API | 写入文档，执行搜索和索引检查 |
+| 键值存储 | Redis、Valkey | `redis-cli`、`valkey-cli` | 固定数据写入、读取与结构复查 |
+| 宽列数据库 | Apache Cassandra、ScyllaDB | `cqlsh`、`nodetool` | CQL 会话与 tracing |
+| 文档数据库 | MongoDB、Apache CouchDB | `mongosh`、HTTP JSON API | 执行原生查询并查看执行计划 |
+| 图数据库 | Neo4j | `cypher-shell` | Cypher、`SHOW INDEXES` 与 `PROFILE` |
+| 浏览器存储 | [IndexedDB](/products/indexeddb/) | 浏览器原生 API | 使用 [IndexedDB 工作台](/playground/indexeddb)，无独立服务容器 |
 
-每个产品页展示自己的连接命令、查询会话规格、快照状态和明确限制。非 SQL 产品使用真实原生接口，不强行包装成 SQL。
+需要复核版本、连接命令和执行状态时，查看对应产品的 Docker 验证记录。浏览器原生 API 的采集环境见 [IndexedDB 示例数据操作](/products/indexeddb/sample-data-ops)。

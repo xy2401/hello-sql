@@ -1,6 +1,6 @@
 <template>
   <article class="database-guide">
-    <p class="guide-kicker">RELEASES & UPGRADES · 核对日期 2026-08-11</p>
+    <p class="guide-kicker">版本与升级 · 精选版本线</p>
     <h1>{{ profile.name }} 版本演进</h1>
     <p class="guide-lead">{{ guide.versionModel }}</p>
 

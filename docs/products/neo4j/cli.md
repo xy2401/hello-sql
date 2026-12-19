@@ -2,8 +2,8 @@
 
 `cypher-shell` 是 Neo4j 官方命令行客户端，用于执行 Cypher、运行脚本和检查数据库。Bolt 连接默认使用 7687，浏览器管理界面的 7474 端口不能代替 Bolt。
 
-- [Cypher Shell](https://neo4j.com/docs/operations-manual/current/tools/cypher-shell/)
-- [Cypher 手册](https://neo4j.com/docs/cypher-manual/current/)
+- [Cypher Shell](https://neo4j.com/docs/operations-manual/current/cypher-shell/)
+- [Cypher 手册](https://neo4j.com/docs/cypher-manual/current/introduction/)
 - [LOAD CSV](https://neo4j.com/docs/cypher-manual/current/clauses/load-csv/)
 
 ## 启动与状态

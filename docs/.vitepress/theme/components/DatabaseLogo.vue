@@ -1,7 +1,7 @@
 <template>
   <span class="database-logo" :style="{ '--database-logo-size': sizeValue }">
     <img
-      :src="databaseLogoPath(id)"
+      :src="withBase(databaseLogoPath(id))"
       :alt="decorative ? '' : databaseBrands[id].name"
       :aria-hidden="decorative ? 'true' : undefined"
       decoding="async"
@@ -11,6 +11,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { withBase } from 'vitepress';
 import { databaseBrands, databaseLogoPath, type DatabaseBrandId } from '../data/databaseBranding';
 
 const props = withDefaults(defineProps<{

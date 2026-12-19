@@ -5,7 +5,7 @@
       <button type="button" :disabled="state.busy" aria-label="刷新数据库对象" @click="refreshSidebarSchema">↻</button>
     </div>
 
-    <section v-for="id in engineIds" :key="id" class="sidebar-database" :class="{ active: id === state.activeEngine }">
+    <section v-for="id in engineOrder" :key="id" class="sidebar-database" :class="{ active: id === state.activeEngine }">
       <div class="database-row">
         <a
           class="database-name"
@@ -34,29 +34,28 @@
       </div>
     </section>
 
-    <div class="sidebar-links"><a href="/playground/catalog">WASM 成熟度目录</a></div>
+    <div class="sidebar-links"><a :href="withBase('/playground/catalog')">WASM 成熟度目录</a></div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue';
-import { useRoute } from 'vitepress';
+import { useRoute, withBase } from 'vitepress';
 import { engineCatalog, engineOrder } from '../data/engineCatalog';
 import { refreshSidebarSchema, selectSidebarEngine, selectSidebarNode, workbenchSidebarState as state } from '../runtime/workbenchSidebar';
 import type { EngineId } from '../runtime/types';
 import DatabaseLogo from './DatabaseLogo.vue';
 
 const route = useRoute();
-const isPlayground = computed(() => route.path.startsWith('/playground/') && route.path !== '/playground/catalog');
-const engineIds = computed(() => engineOrder);
+const isPlayground = computed(() => route.path === withBase('/playground/') || engineOrder.some(isCurrentEnginePage));
 const expanded = reactive<Record<EngineId, boolean>>({ sqlite: true, duckdb: false, pglite: false, surrealdb: false, indexeddb: false });
 
 watch(() => state.activeEngine, (id) => { expanded[id] = true; });
 function engineHref(id: EngineId) {
-  return `/playground/${id}`;
+  return withBase(`/playground/${id}`);
 }
 function isCurrentEnginePage(id: EngineId) {
-  return route.path.replace(/\/$/, '') === engineHref(id);
+  return route.path === engineHref(id);
 }
 function activateEngine(event: MouseEvent, id: EngineId) {
   expanded[id] = true;

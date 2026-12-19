@@ -6,7 +6,7 @@ pageClass: sample-data-ops-page
 
 # DuckDB 示例数据操作
 
-查看基于官方 `debian:bookworm-slim` 容器与 SHA-256 校验锁定的官方 `duckdb` CLI（v2.0.1）实测采集的向量化分析查询结果、总耗时与 `EXPLAIN ANALYZE` 物理算子树。对应语法解析与避坑守则见[常用查询语法](./syntax/)，也可前往 [DuckDB WASM 浏览器实验台](/playground/duckdb) 交互练习。
+查看基于官方 `debian:bookworm-slim` 容器与 SHA-256 校验锁定的官方 `duckdb` CLI（v2.0.1）实测采集的向量化分析查询结果、总耗时与 `EXPLAIN ANALYZE` 物理算子树。对应语法解析与避坑守则见[常用查询语法](./syntax/)，也可前往 [DuckDB-Wasm 工作台](/playground/duckdb) 交互练习。
 
 <SampleDataWorkbench dataset-url="/sample-data/duckdb.json" />
 

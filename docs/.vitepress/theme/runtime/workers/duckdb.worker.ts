@@ -3,7 +3,8 @@ import duckdbMvpWasm from '@duckdb/duckdb-wasm/dist/duckdb-mvp.wasm?url';
 import duckdbEhWasm from '@duckdb/duckdb-wasm/dist/duckdb-eh.wasm?url';
 import duckdbMvpWorker from '@duckdb/duckdb-wasm/dist/duckdb-browser-mvp.worker.js?url';
 import duckdbEhWorker from '@duckdb/duckdb-wasm/dist/duckdb-browser-eh.worker.js?url';
-import { exposeWorker, normalizeRows } from '../workerHost';
+import { exposeWorker } from '../workerHost';
+import { duckdbResults, sampleOrders } from '../duckdbResults';
 
 let database: duckdb.AsyncDuckDB;
 let connection: duckdb.AsyncDuckDBConnection;
@@ -88,20 +89,20 @@ async function initialize() {
     moduleAsset.revoke();
   }
   connection = await database.connect();
+  await database.registerFileText('hello-sql-orders.csv', sampleOrders);
   await connection.query(seedSql);
   return {
     persistence: 'memory',
     persistenceAvailable: false,
-    warning: 'DuckDB-Wasm 在 GitHub Pages 兼容档使用单线程内存工作区；可导入本地数据文件。',
+    warning: 'DuckDB-Wasm 使用单线程内存工作区。刷新页面后，需要重新导入本地数据文件。',
   };
 }
 
 async function execute(payload: { source: string; maxRows: number }) {
   const started = performance.now();
   const table = await connection.query(payload.source);
-  const allRows = table.toArray().map((row: any) => typeof row.toJSON === 'function' ? row.toJSON() : row);
-  const normalized = normalizeRows(allRows, payload.maxRows);
-  return [{ ...normalized, elapsedMs: performance.now() - started, message: `${allRows.length} 行结果` }];
+  const normalized = duckdbResults(table, payload.maxRows);
+  return [{ ...normalized, elapsedMs: performance.now() - started, message: `${table.numRows} 行结果` }];
 }
 
 async function schema() {

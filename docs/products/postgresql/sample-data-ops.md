@@ -6,7 +6,7 @@ pageClass: sample-data-ops-page
 
 # PostgreSQL 示例数据操作
 
-查看 Docker 容器（PostgreSQL 18.6）实测采集的常用查询结果、毫秒耗时、`Shared Hit` 缓存块与 `EXPLAIN (ANALYZE, BUFFERS)` 执行计划。对应语法解析与避坑守则见[常用查询语法](./syntax/)，也可前往 [PGlite 浏览器实验台](/playground/pglite) 交互练习。
+查看 Docker 容器（PostgreSQL 18.6）实测采集的常用查询结果、毫秒耗时、`Shared Hit` 缓存块与 `EXPLAIN (ANALYZE, BUFFERS)` 执行计划。对应语法解析与避坑守则见[常用查询语法](./syntax/)，也可前往 [PGlite / PostgreSQL WASM 工作台](/playground/pglite) 交互练习。
 
 <SampleDataWorkbench dataset-url="/sample-data/postgresql.json" />
 

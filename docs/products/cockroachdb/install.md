@@ -2,9 +2,9 @@
 
 CockroachDB 单一二进制同时包含服务端、SQL CLI 和工作负载工具。官方提供平台二进制与容器；生产集群必须使用安全模式和受支持的升级路径。
 
-- [CockroachDB 安装](https://www.cockroachlabs.com/docs/stable/install-cockroachdb)
-- [本地单节点](https://www.cockroachlabs.com/docs/stable/start-a-local-cluster)
-- [升级 CockroachDB](https://www.cockroachlabs.com/docs/stable/upgrade-cockroach-version)
+- CockroachDB 安装指南　[Linux](https://docs.cockroachlabs.com/docs/stable/install-cockroachdb-linux) · [macOS](https://docs.cockroachlabs.com/docs/stable/install-cockroachdb-mac) · [Windows](https://docs.cockroachlabs.com/docs/stable/install-cockroachdb-windows)
+- [本地集群启动](https://docs.cockroachlabs.com/docs/stable/start-a-local-cluster)
+- [升级 CockroachDB](https://docs.cockroachlabs.com/docs/stable/upgrade-cockroach-version)
 
 ## 推荐方式
 
@@ -44,8 +44,8 @@ cockroach sql --insecure --host=localhost:26257 -e "SELECT version();"
 
 ## 官方资料
 
-- [CockroachDB 安装](https://www.cockroachlabs.com/docs/stable/install-cockroachdb)
-- [本地单节点](https://www.cockroachlabs.com/docs/stable/start-a-local-cluster)
-- [升级 CockroachDB](https://www.cockroachlabs.com/docs/stable/upgrade-cockroach-version)
+- CockroachDB 安装指南　[Linux](https://docs.cockroachlabs.com/docs/stable/install-cockroachdb-linux) · [macOS](https://docs.cockroachlabs.com/docs/stable/install-cockroachdb-mac) · [Windows](https://docs.cockroachlabs.com/docs/stable/install-cockroachdb-windows)
+- [本地集群启动](https://docs.cockroachlabs.com/docs/stable/start-a-local-cluster)
+- [升级 CockroachDB](https://docs.cockroachlabs.com/docs/stable/upgrade-cockroach-version)
 
 资料核对日期：2026-08-27。

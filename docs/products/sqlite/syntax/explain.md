@@ -1,6 +1,6 @@
 # 执行计划与调优红线
 
-本页整理 SQLite 排查索引命中与排序开销时的黄金命令 `EXPLAIN QUERY PLAN` 与核心诊断信号。跨库对照见 [执行计划与调优红线](/matrix/sql-dialects/explain)，实测计划与耗时见 [SQLite 示例数据操作](../sample-data-ops)，亦可直接在 [SQLite WASM 实验台](/playground/sqlite) 运行验证。
+本页整理 SQLite 排查索引命中与排序开销时的黄金命令 `EXPLAIN QUERY PLAN` 与核心诊断信号。跨库对照见 [执行计划与调优红线](/matrix/sql-dialects/explain)，实测计划与耗时见 [SQLite 示例数据操作](../sample-data-ops)，亦可直接在 [SQLite WASM 工作台](/playground/sqlite) 运行验证。
 
 ## 1. 黄金命令：`EXPLAIN QUERY PLAN`（非裸 `EXPLAIN`）{#explain}
 

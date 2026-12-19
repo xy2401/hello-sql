@@ -40,16 +40,16 @@ RETURNING cache_key, json(payload) AS payload_json;
 
 ---
 
-## 3. 幂等 Upsert（严禁误用 `INSERT OR REPLACE`）{#upsert}
+## 3. UPSERT 与重复请求 {#upsert}
 
 ::: warning 头号写入红线：严禁将 `INSERT OR REPLACE` 当作 Upsert
 `INSERT OR REPLACE` 在遇到唯一冲突时的语义是**先整行 `DELETE` 再重新 `INSERT`**：这不仅会把未在语句中列出的列重置为默认值、改变隐式 `rowid`，在开启 `PRAGMA foreign_keys = ON` 时**还会直接触发子表的 `ON DELETE CASCADE` 级联删除**！
 :::
 
-- **正确写法**：幂等局部更新必须写 `INSERT ... ON CONFLICT(key) DO UPDATE SET ... RETURNING *`。
+冲突时是覆盖还是累加，取决于业务目标。假设空的 `kv_cache` 表以 `cache_key` 为主键。下面用 SQLite 3.45+ 的 JSONB 保存值，每次访问都要计数。
 
 ```sql
--- 正确的幂等 Upsert + RETURNING（保留原 rowid、未提及字段及外键子记录）
+-- 计数器。相同请求重复到达时也会累加。
 INSERT INTO kv_cache (cache_key, payload, hit_count, updated_at)
 VALUES ('user:42', jsonb('{"role":"admin"}'), 1, unixepoch())
 ON CONFLICT(cache_key) DO UPDATE
@@ -58,6 +58,21 @@ SET payload = excluded.payload,
     updated_at = excluded.updated_at
 RETURNING cache_key, json(payload) AS payload_json, hit_count;
 ```
+
+**重复执行两次**，第一次返回 1，第二次返回 2。操作可以原子地完成，但重试会多记一次。若只同步权限快照，可以在临时表中比较这段写法。
+
+```sql
+CREATE TEMP TABLE IF NOT EXISTS role_snapshot (
+  user_id INTEGER PRIMARY KEY,
+  role TEXT NOT NULL
+);
+INSERT INTO role_snapshot (user_id, role) VALUES (42, 'admin')
+ON CONFLICT(user_id) DO UPDATE SET role = excluded.role
+WHERE role_snapshot.role IS NOT excluded.role;
+SELECT changes() AS changed_rows;
+```
+
+首次运行返回 1，再运行返回 0，表里一直只有同一条角色记录。若需要“每笔请求恰好计数一次”，为请求分配唯一 ID，在同一个事务中记录 ID，仅在首次插入成功时累加。只按用户 ID 去重会吞掉同一用户的下一次合法访问。
 
 ---
 

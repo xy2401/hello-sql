@@ -2,9 +2,9 @@
 
 SQL Server 数据库引擎、`sqlcmd`、SSMS 与 Azure Data Studio 是独立组件。Windows 安装最完整；Linux 仅支持 Microsoft 文档列出的发行版和版本组合。
 
-- [SQL Server 安装](https://learn.microsoft.com/sql/database-engine/install-windows/install-sql-server-database-engine)
-- [Linux 安装](https://learn.microsoft.com/sql/linux/sql-server-linux-setup)
-- [sqlcmd 安装](https://learn.microsoft.com/sql/tools/sqlcmd/sqlcmd-download-install)
+- [Windows 安装 SQL Server 数据库引擎](https://learn.microsoft.com/zh-cn/sql/database-engine/install-windows/install-sql-server-database-engine?view=sql-server-ver17)
+- [Linux 安装](https://learn.microsoft.com/zh-cn/sql/linux/install-upgrade/setup?view=sql-server-ver17)
+- [sqlcmd 安装](https://learn.microsoft.com/zh-cn/sql/tools/sqlcmd/sqlcmd-download-install?view=sql-server-ver17)
 
 ## 推荐方式
 
@@ -54,8 +54,8 @@ Test-NetConnection localhost -Port 1433
 
 ## 官方资料
 
-- [SQL Server 安装](https://learn.microsoft.com/sql/database-engine/install-windows/install-sql-server-database-engine)
-- [Linux 安装](https://learn.microsoft.com/sql/linux/sql-server-linux-setup)
-- [sqlcmd 安装](https://learn.microsoft.com/sql/tools/sqlcmd/sqlcmd-download-install)
+- [Windows 安装 SQL Server 数据库引擎](https://learn.microsoft.com/zh-cn/sql/database-engine/install-windows/install-sql-server-database-engine?view=sql-server-ver17)
+- [Linux 安装](https://learn.microsoft.com/zh-cn/sql/linux/install-upgrade/setup?view=sql-server-ver17)
+- [sqlcmd 安装](https://learn.microsoft.com/zh-cn/sql/tools/sqlcmd/sqlcmd-download-install?view=sql-server-ver17)
 
 资料核对日期：2026-08-27。

@@ -70,16 +70,16 @@ db.orders.aggregate([
 
 ## 版本阅读范围
 
-[完整版本目录](./version/)收录本仓库已有专题（如 mongodb-4.0、mongodb-4.2、mongodb-4.4）。这些是教学与兼容性对照入口；运行环境的具体版本以安装页、工作台或采集证据为准。
+[版本演进](./version/)收录本仓库已有专题（如 mongodb-4.0、mongodb-4.2、mongodb-4.4）。这些是教学与兼容性对照入口；运行环境的具体版本以安装页、工作台或采集证据为准。
 
 ## 推荐学习路线
 
-[安装与环境](./install) → [核心概念](./core-concepts) → [命令行工具](./cli) → [常用查询与聚合语法](./syntax/)（[常用查询](./syntax/queries) · [新增与更新](./syntax/writes) · [聚合管道](./syntax/analytics) · [执行计划](./syntax/explain)） → [示例数据](./sample-data) → [示例数据操作](./sample-data-ops) → [完整版本目录](./version/)。用官方样例完成筛选分页、数组匹配、聚合分桶与幂等写入练习，再结合 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects) 和版本目录核对选型差异。
+[安装与切换](./install) → [连接与执行](./cli) → [核心知识](./core-concepts) → [常用查询与聚合语法](./syntax/)（[常用查询](./syntax/queries) · [新增与更新](./syntax/writes) · [聚合管道](./syntax/analytics) · [执行计划](./syntax/explain)） → [示例数据](./sample-data) → [示例数据操作](./sample-data-ops) → [版本演进](./version/)。用官方样例完成筛选分页、数组匹配、聚合分桶与幂等写入练习，再结合 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects/) 和版本目录核对选型差异。
 
 ## 实验入口与范围
 
-[容器内命令](./docker-commands)提供 Ubuntu 26.04 / MongoDB 9.0.4 新打样的文件清单和命令归属；[命令示例与结果](./docker-command-ops)保留逐步骤输入、输出与退出码。待采集状态不代表已经运行。
+[容器内命令](./docker-commands)列出 Ubuntu 26.04 和 MongoDB 9.0.4 环境的文件清单与命令归属。[命令示例与结果](./docker-command-ops)按步骤展示输入、输出和退出码。请根据采集状态判断是否已有运行记录。
 
 [示例数据操作](./sample-data-ops)在上方展示 MongoDB 语句与备注，下方展示已采集结果、实测耗时与执行计划（`.explain('executionStats')`），支持表格、JSON 与执行计划视图切换；页面展示保存的记录，不连接 MongoDB 执行新语句。
 
-本产品没有对应的浏览器执行引擎；[🧪 实验台](/playground/)列出本站实际可运行的数据库。 [Docker 验证证据](./DockerTooling)列出本产品已采集结果与缺口；阅读证据不等同于启动服务或证明所有功能已验证。
+本产品没有对应的浏览器执行引擎；[🧪 实验台](/playground/)列出本站实际可运行的数据库。 [历史 Docker 证据](./docker-tooling)列出本产品已采集结果与缺口；阅读证据不等同于启动服务或证明所有功能已验证。

@@ -3,7 +3,7 @@ import type { DatabaseBrandId } from '../data/databaseBranding';
 export type EngineId = 'sqlite' | 'duckdb' | 'pglite' | 'surrealdb' | 'indexeddb';
 export type PersistenceMode = 'memory' | 'browser';
 export type EditorLanguage = 'sql' | 'javascript' | 'surrealql';
-export type ResultTab = 'result' | 'history' | 'capabilities';
+export type ResultTab = 'result' | 'history' | 'saved' | 'capabilities';
 
 export interface EngineCapabilities {
   persistence: boolean;
@@ -44,6 +44,7 @@ export interface ExecutionResult {
   message?: string;
   elapsedMs: number;
   truncated?: boolean;
+  sqlitePlan?: boolean;
 }
 
 export interface SchemaNode {
@@ -51,6 +52,7 @@ export interface SchemaNode {
   type: 'database' | 'table' | 'store' | 'index' | 'column';
   detail?: string;
   children?: SchemaNode[];
+  references?: Array<{ column: string; table: string; target: string }>;
 }
 
 export interface EngineStatus {
@@ -70,7 +72,7 @@ export interface DatabaseEngineAdapter {
   close(): Promise<void>;
 }
 
-export type WorkerRequestType = 'init' | 'execute' | 'schema' | 'reset' | 'import' | 'export' | 'close';
+export type WorkerRequestType = 'init' | 'execute' | 'statement' | 'schema' | 'reset' | 'import' | 'export' | 'close';
 
 export interface WorkerRequest {
   requestId: string;

@@ -2,9 +2,9 @@
 
 Elasticsearch 的正式外部接口是 REST API。命令行使用 `curl` 发送 HTTP 请求，不虚构专用 SQL 式 Shell；启用安全功能后必须正确处理 HTTPS、证书和账户。
 
-- [REST API](https://www.elastic.co/docs/api/doc/elasticsearch/)
-- [索引 API](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-indices-create)
-- [Bulk API](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-bulk)
+- [REST API](https://www.elastic.co/docs/api/elasticsearch)
+- [索引 API](https://www.elastic.co/docs/api/elasticsearch/operation/operation-indices-create)
+- [Bulk API](https://www.elastic.co/docs/api/elasticsearch/operation/operation-bulk)
 
 ## 启动与健康检查
 

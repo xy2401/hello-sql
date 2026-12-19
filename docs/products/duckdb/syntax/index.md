@@ -4,7 +4,7 @@
 
 - **跨库横向对照**：[SQL 方言与跨库常用查询对比](/matrix/sql-dialects/)
 - **实测向量化算子树与耗时**：[DuckDB 示例数据操作](../sample-data-ops)
-- **浏览器在线试跑**：[DuckDB-Wasm 浏览器实验台](/playground/duckdb)
+- **浏览器实验**　[DuckDB-Wasm 工作台](/playground/duckdb)
 
 ## 手册章节
 

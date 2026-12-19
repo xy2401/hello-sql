@@ -1,6 +1,6 @@
 # CockroachDB v26.1
 
-> **参考官方文档**：[CockroachDB v26.1 文档](https://www.cockroachlabs.com/docs/v26.1/) · [版本支持策略](https://www.cockroachlabs.com/docs/releases/release-support-policy)
+> **参考官方文档**：[CockroachDB v26.1 发布说明](https://docs.cockroachlabs.com/docs/releases/v26.1) · [版本支持策略](https://docs.cockroachlabs.com/docs/releases/release-support-policy)
 
 CockroachDB v26.1 于 2026 年 2 月面向云服务和自托管环境正式提供。本页只记录已发布能力，不包含 Preview 版本。
 
@@ -31,7 +31,7 @@ cockroach node status --certs-dir=certs --host=localhost:26257
 
 ## 官方资料
 
-- [CockroachDB v26.1 文档](https://www.cockroachlabs.com/docs/v26.1/)
-- [CockroachDB 发布与支持策略](https://www.cockroachlabs.com/docs/releases/)
+- [CockroachDB v26.1 发布说明](https://docs.cockroachlabs.com/docs/releases/v26.1)
+- [CockroachDB 发布与支持策略](https://docs.cockroachlabs.com/docs/releases/release-support-policy)
 
 资料核对日期：2026-08-27。

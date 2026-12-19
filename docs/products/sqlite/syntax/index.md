@@ -4,7 +4,7 @@
 
 - **跨库横向对照**：[SQL 方言与跨库常用查询对比](/matrix/sql-dialects/)
 - **容器实测计划与耗时**：[SQLite 示例数据操作](../sample-data-ops)
-- **浏览器在线试跑**：[SQLite WASM 浏览器实验台](/playground/sqlite)
+- **浏览器实验**　[SQLite WASM 工作台](/playground/sqlite)
 
 ## 手册章节
 

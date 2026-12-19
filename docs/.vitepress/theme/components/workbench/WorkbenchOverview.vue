@@ -55,20 +55,30 @@
         <button v-else class="danger-ghost" type="button" :disabled="busy || !ready" @click="resetArmed = true">重置样例库</button>
       </div>
     </template>
+    <details v-if="relations.length" class="relation-map">
+      <summary>外键关系图 · {{ relations.length }} 组字段映射</summary>
+      <div class="relation-head"><span>引用表 · 外键</span><span>目标表 · 引用列</span></div>
+      <div v-for="(edge, index) in relations" :key="index" class="relation-row">
+        <div><strong>{{ edge.source }}</strong><code>{{ edge.column }}</code></div>
+        <span aria-label="引用">→</span>
+        <div><strong>{{ edge.table }}</strong><code>{{ edge.target }}</code></div>
+      </div>
+    </details>
   </section>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { isQueryableObject } from '../../runtime/workbenchQueries';
 import type { EngineMetadata, SchemaNode } from '../../runtime/types';
 
-defineProps<{
+const props = defineProps<{
   metadata: EngineMetadata;
   selectedNode?: SchemaNode;
   statusText: string;
   statusClass: string;
   schemaCount: number;
+  schema: SchemaNode[];
   editorLabel: string;
   persistenceLabel: string;
   persistLocally: boolean;
@@ -77,6 +87,11 @@ defineProps<{
   busy: boolean;
   ready: boolean;
 }>();
+
+const relations = computed(() => props.schema.flatMap(node =>
+  (node.references ?? [])
+    .filter(edge => !props.selectedNode || props.selectedNode.name === node.name || props.selectedNode.name === edge.table)
+    .map(edge => ({ source: node.name, ...edge }))));
 
 const emit = defineEmits<{
   insertQuery: [node: SchemaNode];
@@ -145,6 +160,14 @@ button.danger-ghost { color: var(--sql-danger); }
 .object-layout table { width: 100%; margin: 0; font-size: .68rem; }
 .object-layout th, .object-layout td { padding: .4rem .45rem; }
 .object-layout code { font-size: .64rem; }
+.relation-map { margin-top: .8rem; border-top: 1px solid var(--sql-line); }
+.relation-map summary { padding-block: .55rem; color: var(--vp-c-brand-1); font-size: .8rem; font-weight: 700; cursor: pointer; }
+.relation-head, .relation-row { display: grid; grid-template-columns: minmax(0, 1fr) 2rem minmax(0, 1fr); gap: .35rem; align-items: center; margin-bottom: .4rem; }
+.relation-head { font-size: .7rem; color: var(--vp-c-text-2); }
+.relation-head span:last-child { grid-column: 3; }
+.relation-row div { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; padding: .45rem .55rem; border: 1px solid var(--sql-line); border-radius: .45rem; background: var(--sql-panel); font-size: .76rem; overflow-wrap: anywhere; }
+.relation-row > span { color: var(--vp-c-brand-1); text-align: center; }
+.relation-row code { font-size: .74rem; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (max-width: 700px) {
   .overview-heading { display: grid; }

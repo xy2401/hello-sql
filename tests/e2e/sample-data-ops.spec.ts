@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 
 const WORKBENCH_SAMPLES = [
   {
-    route: 'products/browser/sample-data-ops',
-    heading: 'Browser Database 示例数据操作',
+    route: 'products/indexeddb/sample-data-ops',
+    heading: 'IndexedDB 示例数据操作',
     languageBadge: 'JavaScript ·',
     planMarker: 'Headless Chrome',
   },

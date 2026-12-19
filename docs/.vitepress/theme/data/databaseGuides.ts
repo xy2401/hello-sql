@@ -1,3 +1,5 @@
+import { manualList } from './additions';
+
 export interface GuideConcept {
   title: string;
   summary: string;
@@ -32,7 +34,8 @@ const guide = (
   upgradeFocus: string[],
 ): DatabaseGuideData => ({ intro, goals, concepts, versionModel, versions, officialReleaseNotes, upgradeFocus });
 
-export const databaseGuides = {
+export const databaseGuides: Record<string, DatabaseGuideData> = {
+  ...Object.fromEntries(manualList.map(({ profile, guide }) => [profile.id, guide])),
   postgresql: guide(
     '学习 PostgreSQL 的重点不只是 SQL 语法，而是理解 MVCC、WAL、统计信息和扩展机制如何共同决定正确性与性能。',
     ['能解释一条查询如何生成并执行计划', '能判断 vacuum、锁与长事务问题', '能设计可回滚的主版本升级'],
@@ -200,7 +203,7 @@ export const databaseGuides = {
       version('CockroachDB v26.1 Innovation', ['更快获得新能力', '支持窗口更短'], '用于验证新功能，升级节奏要与支持策略匹配。'),
       version('CockroachDB v25.4 Regular', ['上一代稳定版本线', '跨代升级必须遵守相邻版本路径'], '不要跳过官方要求的中间版本。'),
     ],
-    'https://www.cockroachlabs.com/docs/releases',
+    'https://docs.cockroachlabs.com/docs/releases',
     ['检查 deprecation、cluster setting 与 license', '逐节点升级并观察 Range 可用性', '压测事务重试和跨区域延迟'],
   ),
   mongodb: guide(
@@ -251,7 +254,7 @@ export const databaseGuides = {
       version('Redis 7.4', ['Hash field TTL 等数据结构能力增强', 'Stack 模块组合与移除项需要检查'], '回归过期语义、RDB/AOF 和模块索引。'),
       version('Redis 7.2', ['稳定的 ACL、Functions 与 Cluster 基线', '较新客户端可能默认使用新协议能力'], '维护协议和客户端兼容矩阵。'),
     ],
-    'https://redis.io/docs/latest/operate/oss_and_stack/stack-with-enterprise/release-notes/',
+    'https://redis.io/docs/latest/operate/oss_and_stack/stack-with-enterprise/release-notes/redisce/',
     ['扫描大 key、过期分布和模块依赖', '在副本上验证 RDB/AOF 加载', '演练 Sentinel/Cluster 故障切换与客户端重连'],
   ),
   valkey: guide(
@@ -387,24 +390,24 @@ export const databaseGuides = {
       version('TimescaleDB 较早 2.x', ['分布式、压缩 API 和策略行为曾多次演进', '部分能力可能弃用或迁移'], '逐版阅读 release notes，不跨过要求的中间版本。'),
       version('TimescaleDB 1.x', ['早期 hypertable/continuous aggregate 基线', '迁往 2.x 涉及 API 与策略变化'], '先在副本完成扩展升级和作业验证。'),
     ],
-    'https://docs.timescale.com/about/latest/release-notes/',
+    'https://www.tigerdata.com/docs/get-started/news/release-notes',
     ['核对 PostgreSQL 与 TimescaleDB 兼容矩阵', '新会话首先执行 ALTER EXTENSION UPDATE', '验证 jobs、连续聚合、压缩和备份恢复'],
   ),
-  browser: guide(
-    'Browser Database 是浏览器原生数据库产品层：IndexedDB 提供事务对象仓库与索引，OPFS 提供文件持久化，Storage API 决定配额与持久化资格。',
-    ['能设计 IndexedDB 的事务与索引', '能区分 IndexedDB 与 OPFS 的职责', '能管理浏览器兼容、配额和数据迁移'],
+  indexeddb: guide(
+    '以离线图书目录为例，先用主键找到一本书，再用索引列出同一作者的作品，最后处理保存失败和多个标签页同时打开数据库的情况。',
+    ['能根据查询条件选择主键和索引', '能区分单次请求成功与整个事务提交', '能在保留已有记录的前提下升级数据库结构'],
     [
-      concept('对象仓库与索引', 'IndexedDB 以对象仓库保存结构化克隆记录，以主键和 IDBIndex 提供访问路径。', ['按访问模式设计 keyPath', '避免无索引全库游标', '升级事务中维护 Schema']),
-      concept('事务生命周期', '读写必须位于显式事务中；事务可能在当前任务结束且没有挂起请求时自动提交。', ['缩短读写事务', '统一处理 request/transaction 错误', '避免在事务中等待无关异步任务']),
-      concept('OPFS、配额与同步', 'OPFS 适合数据库文件，Storage Manager 提供配额与持久化请求；跨设备同步仍需要应用协议。', ['在 Worker 使用同步句柄', '检测 quota 与持久化状态', '为清理、迁移和冲突设计恢复路径']),
+      concept('对象仓库与索引', '在 books 仓库中以 isbn 为主键。一个作者可以有多本书，因此 author 字段适合建立非唯一索引。', ['用 get(isbn) 取单本书', '用索引的 getAll() 取同一作者的多本书', '结果较多时改用 openCursor() 逐条处理']),
+      concept('请求与事务', '一次 put() 请求成功后，后续写入仍可能让整个事务中止。页面应根据事务的最终结果显示保存状态。', ['在同一 readwrite 事务中安排相关写入', '先完成网络请求再创建事务，避免等待期间自动提交', '监听 complete 和 abort 事件，分别处理提交与回滚']),
+      concept('结构升级与多标签页', '提高 indexedDB.open() 的版本参数后，在 upgradeneeded 事件中创建或修改对象仓库和索引。旧连接可能阻塞升级。', ['根据 oldVersion 依次执行迁移', '旧连接收到 versionchange 时调用 close()', '新连接请求收到 blocked 时提示用户关闭旧页面']),
     ],
-    'Browser Database 随浏览器和 Web 标准演进，不采用独立服务器版本号；能力基线由 IndexedDB、File System、Storage 标准及目标浏览器版本共同决定。',
+    'IndexedDB 的规范版本描述浏览器提供的 API。indexedDB.open("library", 2) 中的 2 是应用管理的数据库结构版本，升级时由应用自行递增。',
     [
-      version('IndexedDB 3.0', ['现代 IndexedDB 规范基线', '覆盖数据库、事务、对象仓库、索引与游标语义'], '新应用应以 Promise 封装或成熟库改善 API 体验，但不能绕过事务语义。'),
-      version('OPFS 与 Storage API', ['提供来源私有文件系统和配额管理', '同步访问句柄主要面向 Dedicated Worker'], 'WASM 数据库持久化前必须验证浏览器、Worker 和并发限制。'),
-      version('localStorage 兼容基线', ['同步字符串键值 API', '缺少事务、索引和结构化数据能力'], '只适合极少量偏好设置，不应作为 Browser Database 的替代。'),
+      version('IndexedDB 3.0 工作草案', ['增加 commit()，可显式发起提交', '允许通过 durability 提示浏览器权衡持久性和性能'], '事务通常会自动提交。使用新接口前，先检查目标浏览器的支持情况。'),
+      version('IndexedDB 2.0 推荐标准', ['对象仓库和索引增加 getAll() 批量读取记录', 'getAllKeys() 可批量读取主键'], '小结果集可直接批量读取。处理大型目录时，限制返回数量或使用游标。'),
+      version('IndexedDB 第一版推荐标准', ['定义数据库、对象仓库、主键和索引', '定义异步请求、事务和版本升级流程'], '理解请求事件和事务作用域，是处理写入失败与结构迁移的基础。'),
     ],
     'https://www.w3.org/TR/IndexedDB/',
-    ['在目标浏览器执行升级与事务回归', '验证配额、隐私模式和站点数据清理行为', '演练 Schema 迁移、导入导出和同步冲突'],
+    ['用旧版图书目录升级，核对记录数和新增索引的查询结果', '同时打开两个标签页，验证阻塞提示与旧连接关闭流程', '模拟配额不足导致的写入失败，确认事务回滚且页面没有误报成功'],
   ),
 } satisfies Record<string, DatabaseGuideData>;

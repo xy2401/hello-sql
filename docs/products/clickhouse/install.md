@@ -2,7 +2,7 @@
 
 ClickHouse 提供 server、client 和单文件 local 模式。官方支持 Debian/RPM/TGZ 包及容器；正式支持的平台以 ClickHouse 安装文档为准。
 
-- [ClickHouse 安装](https://clickhouse.com/docs/en/getting-started/install/)
+- [ClickHouse 安装](https://clickhouse.com/docs/get-started/setup/install)
 - [ClickHouse 支持平台](https://clickhouse.com/support/platforms)
 - [ClickHouse 包仓库](https://packages.clickhouse.com/)
 
@@ -54,7 +54,7 @@ curl -fsS http://127.0.0.1:8123/ping
 
 ## 官方资料
 
-- [ClickHouse 安装](https://clickhouse.com/docs/en/getting-started/install/)
+- [ClickHouse 安装](https://clickhouse.com/docs/get-started/setup/install)
 - [ClickHouse 支持平台](https://clickhouse.com/support/platforms)
 - [ClickHouse 包仓库](https://packages.clickhouse.com/)
 

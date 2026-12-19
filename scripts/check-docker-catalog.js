@@ -11,25 +11,26 @@ const runnerSource = fs.readFileSync(path.join(root, 'scripts/run-database-sessi
 const collectorSource = fs.readFileSync(path.join(root, 'scripts/collect-docker-catalog.js'), 'utf8')
 const failures = []
 
-const databaseBlock = navigationSource.match(/export const allDatabases = \[([\s\S]*?)\] as const/)?.[1] || ''
-const expected = [...databaseBlock.matchAll(/\bid:\s*['"]([^'"]+)['"]/g)].map((match) => match[1])
+const databaseBlock = navigationSource.match(/export const recordedDatabases = \[([\s\S]*?)\] as const/)?.[1] || ''
+const expected = [...databaseBlock.matchAll(/\{\s*id:\s*['"]([^'"]+)['"]([^{}]*)\}/g)]
+  .map(([, id, fields]) => ({ id, directory: fields.match(/\bevidenceId:\s*['"]([^'"]+)['"]/)?.[1] ?? id }))
 const specBlock = catalogSource.match(/const specs = \{([\s\S]*?)\n\} satisfies Record/)?.[1] || ''
 
-if (expected.length !== 22) failures.push(`databaseNavigation must expose 22 products, got ${expected.length}`)
-if (!catalogSource.includes("import { allDatabases } from './databaseNavigation'")) failures.push('Docker catalog must reuse databaseNavigation/allDatabases')
-if (!catalogSource.includes('allDatabases.map((product)')) failures.push('Docker catalog must be derived from allDatabases')
-if (!catalogSource.includes('satisfies Record<DatabaseBrandId, DockerProductSpec>')) failures.push('Docker specs must be exhaustive for DatabaseBrandId')
+if (expected.length !== 22) failures.push(`databaseNavigation must retain 22 recorded products, got ${expected.length}`)
+if (!catalogSource.includes("import { recordedDatabases } from './databaseNavigation'")) failures.push('Docker catalog must reuse databaseNavigation/recordedDatabases')
+if (!catalogSource.includes('recordedDatabases.map((product)')) failures.push('Docker catalog must be derived from recordedDatabases')
+if (!catalogSource.includes('satisfies Record<RecordedProductId, DockerProductSpec>')) failures.push('Docker specs must be exhaustive for RecordedProductId')
 for (const declaration of ['DockerImageRef', 'DockerCatalogEntry', 'DockerEvidenceStatus']) {
   if (!catalogSource.includes(`interface ${declaration}`) && !catalogSource.includes(`type ${declaration}`)) failures.push(`missing unified type ${declaration}`)
 }
 
-for (const id of expected) {
+for (const { id, directory } of expected) {
   const key = id.includes('-') ? `['"]${id}['"]\\s*:` : `\\b${id}\\s*:`
   if (!new RegExp(key).test(specBlock)) failures.push(`Docker specs missing ${id}`)
   for (const kind of ['inventory', 'session', 'assert']) {
-    const file = path.join(root, 'demos', id, 'docker', `${kind}.out.txt`)
+    const file = path.join(root, 'demos', directory, 'docker', `${kind}.out.txt`)
     if (!fs.existsSync(file)) {
-      failures.push(`missing demos/${id}/docker/${kind}.out.txt`)
+      failures.push(`missing demos/${directory}/docker/${kind}.out.txt`)
       continue
     }
     const snapshot = fs.readFileSync(file, 'utf8')
@@ -50,7 +51,7 @@ for (const line of envSource.split(/\r?\n/)) {
   if (/(^|:)latest$|edge|nightly/i.test(value)) failures.push(`floating tag forbidden: ${line}`)
 }
 
-if (!/browser:\s*\{[\s\S]{0,160}mode:\s*'browser'[\s\S]{0,160}status:\s*'unsupported'/.test(catalogSource)) failures.push('Browser Database must remain explicit unsupported Docker exception')
+if (!/indexeddb:\s*\{[\s\S]{0,160}mode:\s*'browser'[\s\S]{0,160}status:\s*'unsupported'/.test(catalogSource)) failures.push('IndexedDB must remain an explicit unsupported Docker exception')
 const managedServiceSources = [navigationSource, catalogSource, envSource, runnerSource, collectorSource].join('\n')
 for (const managed of ['snowflake', 'bigquery', 'dynamodb']) {
   if (new RegExp(managed, 'i').test(managedServiceSources)) failures.push(`cloud-only managed service must not be collected as a product: ${managed}`)
@@ -74,4 +75,4 @@ if (failures.length) {
   console.error(failures.join('\n'))
   process.exit(1)
 }
-console.log('[docker-catalog] 22 self-hostable/local database products derived from databaseNavigation; evidence and explicit exceptions validated')
+console.log('[docker-catalog] 22 recorded database products derived from databaseNavigation; evidence and explicit exceptions validated')

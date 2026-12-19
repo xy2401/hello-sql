@@ -2,9 +2,9 @@
 
 ScyllaDB 对外使用 CQL 协议，常见交互工具是 `cqlsh`；节点状态与维护使用 `nodetool`。兼容 Cassandra 协议不代表所有系统表、扩展和运维行为完全相同。
 
-- [ScyllaDB CQL](https://opensource.docs.scylladb.com/stable/cql/index.html)
-- [cqlsh](https://opensource.docs.scylladb.com/stable/cql/cqlsh.html)
-- [nodetool status](https://opensource.docs.scylladb.com/stable/operating-scylla/nodetool-commands/status.html)
+- [ScyllaDB CQL](https://docs.scylladb.com/manual/stable/cql/index.html)
+- [cqlsh](https://docs.scylladb.com/manual/stable/cql/cqlsh.html)
+- [nodetool status](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/status.html)
 
 ## 启动与状态
 

@@ -2,9 +2,9 @@
 
 TimescaleDB 是 PostgreSQL 扩展，不是独立协议服务。必须同时匹配 PostgreSQL 主版本、TimescaleDB 扩展版本和可选 Toolkit。
 
-- [TimescaleDB 安装](https://docs.timescale.com/self-hosted/latest/install/)
-- [TimescaleDB Toolkit](https://docs.timescale.com/self-hosted/latest/tooling/install-toolkit/)
-- [升级 TimescaleDB](https://docs.timescale.com/self-hosted/latest/upgrades/)
+- [TimescaleDB 安装](https://www.tigerdata.com/docs/get-started/choose-your-path/install-timescaledb)
+- [TimescaleDB Toolkit](https://www.tigerdata.com/docs/deploy/self-hosted/tooling/install-toolkit)
+- [升级 TimescaleDB](https://www.tigerdata.com/docs/deploy/self-hosted/upgrades)
 
 ## 推荐方式
 
@@ -52,8 +52,8 @@ pg_config --version
 
 ## 官方资料
 
-- [TimescaleDB 安装](https://docs.timescale.com/self-hosted/latest/install/)
-- [TimescaleDB Toolkit](https://docs.timescale.com/self-hosted/latest/tooling/install-toolkit/)
-- [升级 TimescaleDB](https://docs.timescale.com/self-hosted/latest/upgrades/)
+- [TimescaleDB 安装](https://www.tigerdata.com/docs/get-started/choose-your-path/install-timescaledb)
+- [TimescaleDB Toolkit](https://www.tigerdata.com/docs/deploy/self-hosted/tooling/install-toolkit)
+- [升级 TimescaleDB](https://www.tigerdata.com/docs/deploy/self-hosted/upgrades)
 
 资料核对日期：2026-08-27。

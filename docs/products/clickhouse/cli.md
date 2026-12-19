@@ -2,9 +2,9 @@
 
 `clickhouse-client` 是连接 ClickHouse Server 的原生命令行客户端。它支持交互查询、批处理、多种数据格式和参数化查询；示例只面向本地测试实例。
 
-- [clickhouse-client](https://clickhouse.com/docs/interfaces/cli)
-- [命令行参数](https://clickhouse.com/docs/operations/utilities/clickhouse-local)
-- [输入输出格式](https://clickhouse.com/docs/interfaces/formats)
+- [clickhouse-client 与命令行参数](https://clickhouse.com/docs/concepts/features/connect-to-clickhouse/native-tools/clickhouse-client)
+- [clickhouse-local 本地文件查询](https://clickhouse.com/docs/concepts/features/tools-and-utilities/clickhouse-local)
+- [输入输出格式](https://clickhouse.com/docs/reference/formats)
 
 ## 启动与检查
 

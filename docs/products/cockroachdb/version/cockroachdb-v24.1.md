@@ -1,6 +1,6 @@
 # CockroachDB v24.1
 
-> **参考官方文档**：[CockroachDB 官方发布说明](https://www.cockroachlabs.com/docs/releases/)  
+> **参考官方文档**：[CockroachDB v24.1 官方发布说明](https://docs.cockroachlabs.com/docs/releases/v24.1)\
 > 本页依据正式 Release 与现有仓库版本证据，整理 CockroachDB v24.1 的关键变化、兼容边界和升级检查。
 
 ## 版本定位
@@ -38,6 +38,6 @@ cockroach version
 
 ## 官方资料
 
-- [CockroachDB 官方发布说明](https://www.cockroachlabs.com/docs/releases/)
+- [CockroachDB v24.1 官方发布说明](https://docs.cockroachlabs.com/docs/releases/v24.1)
 
 资料核对日期：2026-08-27。

@@ -1,6 +1,7 @@
 # ClickHouse 24.8 LTS
 
-> **参考官方文档**：[ClickHouse 官方发布说明](https://clickhouse.com/docs/whats-new/changelog/)  
+> [ClickHouse 24.8 官方发布说明](https://clickhouse.com/blog/clickhouse-release-24-08)
+>
 > 本页依据正式 Release 与现有仓库版本证据，整理 ClickHouse 24.8 LTS 的关键变化、兼容边界和升级检查。
 
 ## 版本定位
@@ -39,6 +40,6 @@ clickhouse-server --version
 
 ## 官方资料
 
-- [ClickHouse 官方发布说明](https://clickhouse.com/docs/whats-new/changelog/)
+- [ClickHouse 24.8 官方发布说明](https://clickhouse.com/blog/clickhouse-release-24-08)
 
 资料核对日期：2026-08-27。

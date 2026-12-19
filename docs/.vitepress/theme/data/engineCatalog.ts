@@ -107,7 +107,8 @@ WHERE c.published = 1
 GROUP BY c.id, c.title
 ORDER BY students DESC, c.title;`,
   duckdb: `SELECT c.title AS course,
-       COUNT(DISTINCT e.user_id) AS active_students,
+       COUNT(DISTINCT e.user_id) AS enrolled_students,
+       COUNT(DISTINCT e.user_id) FILTER (WHERE e.status = 'active') AS active_students,
        COUNT(DISTINCT cl.lesson_id) AS lesson_count,
        ROUND(AVG(COALESCE(lp.last_position, 0)), 1) AS average_progress
 FROM courses AS c

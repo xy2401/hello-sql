@@ -4,7 +4,7 @@ OpenSearch 与 OpenSearch Dashboards 分开安装。官方支持 Docker、tarbal
 
 - [OpenSearch 安装总览](https://docs.opensearch.org/latest/install-and-configure/)
 - [安装 OpenSearch](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/index/)
-- [下载 OpenSearch](https://opensearch.org/downloads.html)
+- [下载 OpenSearch](https://opensearch.org/downloads/)
 
 ## 推荐方式
 
@@ -54,6 +54,6 @@ curl -fsS http://127.0.0.1:9200/_cluster/health
 
 - [OpenSearch 安装总览](https://docs.opensearch.org/latest/install-and-configure/)
 - [安装 OpenSearch](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/index/)
-- [下载 OpenSearch](https://opensearch.org/downloads.html)
+- [下载 OpenSearch](https://opensearch.org/downloads/)
 
 资料核对日期：2026-08-27。

@@ -24,6 +24,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { withBase } from 'vitepress';
 import { connectionStringProfiles, type ConnectionStringProfile } from '../data/connectionStrings';
 import { allDatabases } from '../data/databaseNavigation';
 import { databaseProfiles } from '../data/databaseProfiles';
@@ -33,13 +34,13 @@ const filteredProfiles = computed(() => {
   const keyword = query.value.toLocaleLowerCase();
   if (!keyword) return connectionStringProfiles;
   return connectionStringProfiles.filter((item) => [
-    databaseProfiles[item.id].name, item.group, item.kind, item.protocol, item.example, item.note,
+    databaseProfiles[item.id].name, item.group, item.kind, item.protocol, item.defaultPort, item.example, item.note,
   ].join(' ').toLocaleLowerCase().includes(keyword));
 });
 
 function databaseLink(item: ConnectionStringProfile) {
   const product = allDatabases.find((database) => database.id === item.id);
-  return product ? `${product.link}/` : '/products/';
+  return withBase(product ? `${product.link}/` : '/products/');
 }
 </script>
 

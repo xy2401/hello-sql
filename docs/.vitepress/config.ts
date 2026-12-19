@@ -1,10 +1,20 @@
 import { sharedThemeLabels } from './shared-ui';
 import { defineConfig } from 'vitepress';
 import { splitDuckDbWasm } from './plugins/splitDuckDbWasm';
-import { allDatabases } from './theme/data/databaseNavigation';
+import { allDatabases, handbookEntries, productGroups } from './theme/data/databaseNavigation';
+import { findManual } from './theme/data/additions';
+import { lessons } from './theme/data/lessonExamples';
 
-const featuredDatabaseIds = new Set(['postgresql', 'mysql', 'duckdb', 'mongodb', 'redis']);
-const featuredDatabases = allDatabases.filter(database => featuredDatabaseIds.has(database.id));
+function databaseNavLink({ name, href }: typeof handbookEntries[number]) {
+  return { text: name, link: href, activeMatch: `^${href}` };
+}
+
+const featuredDatabaseIds = new Set(['postgresql', 'mongodb', 'redis']);
+const featuredDatabases = handbookEntries.filter(database => featuredDatabaseIds.has(database.id));
+const databaseNavGroups = productGroups.map(({ title, items }) => ({
+  text: title,
+  items: items.map(databaseNavLink),
+}));
 
 function markProductPage(pageData: any) {
   if (!pageData.relativePath.startsWith('products/')) return;
@@ -13,10 +23,9 @@ function markProductPage(pageData: any) {
 }
 
 const databaseVersionItems = {
-  'browser': [
-    { text: "OPFS + SyncAccessHandle 普及", link: '/products/browser/version/opfs-syncaccesshandle' },
-    { text: "IndexedDB 3.0 规范草案", link: '/products/browser/version/indexeddb-3.0' },
-    { text: "IndexedDB 2.0 W3C 推荐标准", link: '/products/browser/version/indexeddb-2.0-w3c' },
+  'indexeddb': [
+    { text: "IndexedDB 3.0 规范草案", link: '/products/indexeddb/version/indexeddb-3.0' },
+    { text: "IndexedDB 2.0 W3C 推荐标准", link: '/products/indexeddb/version/indexeddb-2.0-w3c' },
   ],
   'cassandra': [
     { text: "Cassandra 5.0", link: '/products/cassandra/version/cassandra-5.0' },
@@ -171,7 +180,6 @@ const databaseVersionItems = {
   ],
 };
 
-const moreDatabases = allDatabases.filter(database => !featuredDatabaseIds.has(database.id));
 function syntaxSidebarGroup(link: string) {
   return {
     text: '常用查询语法',
@@ -186,7 +194,6 @@ function syntaxSidebarGroup(link: string) {
   };
 }
 const sqlSampleOpsDatabaseIds = new Set([
-  'browser',
   'postgresql',
   'mysql',
   'mariadb',
@@ -210,6 +217,20 @@ const sqlSampleOpsDatabaseIds = new Set([
 ]);
 
 function databaseProductSidebar(id: string, name: string, link: string) {
+  const manual = findManual(id);
+  if (manual) return [{
+    text: name,
+    items: [
+      { text: '概览', link: `${link}/` },
+      { text: '安装与切换', link: `${link}/install` },
+      { text: '连接与执行', link: `${link}/cli` },
+      { text: '核心知识', link: `${link}/core-concepts` },
+      { text: '语法与示例', link: `${link}/syntax/` },
+      { text: '版本演进', link: `${link}/version/`, collapsed: false, items: [
+        { text: manual.release.title, link: `${link}/version/${manual.release.slug}` },
+      ] },
+    ],
+  }];
   const versionKey = (id === 'sql-server' ? 'mssqlserver' : id) as keyof typeof databaseVersionItems;
   return [
     {
@@ -230,14 +251,15 @@ function databaseProductSidebar(id: string, name: string, link: string) {
           { text: '命令示例与结果', link: `${link}/docker-command-ops` },
         ] : []),
         { text: '版本演进', link: `${link}/version/`, collapsed: false, items: databaseVersionItems[versionKey] },
-        { text: id === 'mongodb' ? '历史 Docker 证据' : 'Docker 验证', link: `${link}/DockerTooling` },
+        { text: id === 'mongodb' ? '历史 Docker 证据' : 'Docker 验证', link: `${link}/docker-tooling` },
       ],
     },
   ];
 }
 
 const databaseProductSidebars = Object.fromEntries(
-  allDatabases.map(({ id, name, link }) => [`${link}/`, databaseProductSidebar(id, name, link)]),
+  allDatabases.filter(db => db.id !== 'indexeddb')
+    .map(({ id, name, link }) => [`${link}/`, databaseProductSidebar(id, name, link)]),
 );
 
 const base = process.env.DOCS_BASE || '/';
@@ -247,7 +269,7 @@ export default defineConfig({
   base,
   title: 'Hello SQL',
   titleTemplate: ':title | SQL 与数据库手册',
-  description: '数据库学习与工程选型（22 款可本地运行数据库 · WASM 实验 · Docker 验证 · 选型指南）',
+  description: '在浏览器学习 SQL、练习业务查询，比较数据库能力与实测结果。',
   cleanUrls: true,
   lastUpdated: true,
   head: [
@@ -270,48 +292,97 @@ export default defineConfig({
     lastUpdated: { text: '最后更新' },
     docFooter: { prev: '上一篇', next: '下一篇' },
     nav: [
-      ...featuredDatabases.map(database => ({
-        text: database.name,
-        link: `${database.link}/`,
-      })),
+      ...featuredDatabases.map(databaseNavLink),
       {
-        text: '📦 更多',
-        items: [
-          ...moreDatabases.map(database => ({
-            text: database.name,
-            link: `${database.link}/`,
-          })),
-        ],
+        text: '📦 数据库分类',
+        items: databaseNavGroups,
+        activeMatch: '^/products/',
       },
-      { text: '🧪 实验台', link: '/playground/' },
-      { text: '⚖️ 对比矩阵', link: '/matrix/' },
-      { text: '📚 参考资料', link: '/reference/' },
+      { text: '🧪 实验台', link: '/playground/', activeMatch: '^/playground/' },
+      { text: '⚖️ 对比矩阵', link: '/matrix/', activeMatch: '^/matrix/' },
+      {
+        text: '📚 参考资料',
+        link: '/reference/',
+        activeMatch: '^/(?:reference|learn|exercises|examples|internals|datasets|projects|selection)/',
+      },
     ],
     sidebar: {
+      '/learn/': [
+        { text: '📘 SQL 教程', link: '/learn/' },
+        ...[
+          { text: '读懂一张表', start: 0, end: 7 },
+          { text: '连接与统计', start: 7, end: 13 },
+          { text: '把查询用到业务里', start: 13, end: lessons.length },
+        ].map(({ text, start, end }) => ({
+          text, collapsed: false,
+          items: lessons.slice(start, end).map(({ id, title }, index) => ({
+            text: `${String(start + index + 1).padStart(2, '0')}  ${title}`, link: `/learn/${id}`,
+          })),
+        })),
+      ],
+      '/internals/': [{ text: '🧩 数据库原理', items: [
+        { text: '查询执行过程', link: '/internals/' },
+        { text: '连接如何配对', link: '/internals/joins' },
+        { text: 'B+ 树与范围检索', link: '/internals/indexes' },
+        { text: '事务、MVCC 与行锁', link: '/internals/transactions' },
+      ] }],
+      '/datasets/': [{ text: '🗃️ 数据集', items: [
+        { text: '电商数据字典', link: '/datasets/' },
+        { text: '员工与仓储', link: '/datasets/operations' },
+        { text: '六个业务小案例', link: '/datasets/more' },
+      ] }],
       ...databaseProductSidebars,
       '/products/': [
         {
-          text: '数据库列表',
+          text: '🗂️ 全部数据库',
           items: [{ text: '总览', link: '/products/' }],
         },
       ],
-      '/products/browser/': [{
-        text: 'Browser Database',
+      '/products/indexeddb/': [{
+        text: 'IndexedDB',
         items: [
-          { text: '数据库总览', link: '/products/browser/' },
-          { text: '安装与切换', link: '/products/browser/install' },
-          { text: '调用与调试', link: '/products/browser/cli' },
-          { text: '核心知识', link: '/products/browser/core-concepts' },
-          syntaxSidebarGroup('/products/browser'),
-          { text: '示例数据操作', link: '/products/browser/sample-data-ops' },
-          { text: '版本演进', link: '/products/browser/version/', collapsed: false, items: databaseVersionItems.browser },
-          { text: 'IndexedDB 原理与实践', link: '/products/browser/indexeddb' },
-          { text: 'OPFS 与存储配额', link: '/products/browser/opfs' },
-          { text: '离线、本地优先与同步', link: '/products/browser/local-first' },
+          { text: '总览', link: '/products/indexeddb/' },
+          { text: '安装与切换', link: '/products/indexeddb/install' },
+          { text: '调用与调试', link: '/products/indexeddb/cli' },
+          { text: '核心知识', link: '/products/indexeddb/core-concepts' },
+          {
+            text: '索引与事务操作', link: '/products/indexeddb/syntax/', collapsed: false,
+            items: [
+              { text: '索引查询与游标分页', link: '/products/indexeddb/syntax/queries' },
+              { text: '事务写入与删除', link: '/products/indexeddb/syntax/writes' },
+              { text: '聚合、关联与排序', link: '/products/indexeddb/syntax/analytics' },
+              { text: '性能与配额诊断', link: '/products/indexeddb/syntax/explain' },
+            ],
+          },
+          { text: '示例数据操作', link: '/products/indexeddb/sample-data-ops' },
+          { text: '离线、本地优先与同步', link: '/products/indexeddb/local-first' },
+          { text: '规范演进', link: '/products/indexeddb/version/', collapsed: false, items: databaseVersionItems.indexeddb },
         ],
       }],
-      '/reference/': [{ text: '📚 参考资料', items: [
-        { text: '📚 参考资料', link: '/reference/' },
+      '/products/wasm/': [{
+        text: '*-WASM',
+        items: [
+          { text: '总览', link: '/products/wasm/' },
+          { text: 'SQLite WASM', link: '/products/wasm/sqlite' },
+          { text: 'DuckDB-Wasm', link: '/products/wasm/duckdb' },
+          { text: 'PGlite · PostgreSQL', link: '/products/wasm/pglite' },
+          { text: 'SurrealDB WASM', link: '/products/wasm/surrealdb' },
+          { text: 'OPFS 与存储配额', link: '/products/wasm/opfs' },
+          { text: '运行环境与版本', link: '/products/wasm/version/', collapsed: false, items: [
+            { text: 'OPFS 与同步访问句柄', link: '/products/wasm/version/opfs-syncaccesshandle' },
+          ] },
+        ],
+      }],
+      '/reference/': [{ text: '📚 参考资料', link: '/reference/', items: [
+        { text: '📘 SQL 教程', link: '/learn/' },
+        { text: '✍️ 在线练习', link: '/exercises/' },
+        { text: '🔎 查询案例库', link: '/examples/' },
+        { text: '🧩 数据库原理', link: '/internals/' },
+        { text: '🗃️ 数据集', link: '/datasets/' },
+        { text: '💼 业务实战', link: '/projects/' },
+        { text: '🧭 数据库选型', link: '/selection/' },
+        { text: '🗂️ 全部数据库', link: '/products/' },
+        { text: '🔗 SurrealDB 记录与关联', link: '/reference/surrealdb' },
       ] }],
       '/playground/': [{ text: '🧪 实验台', items: [
         { text: '🧪 实验台', link: '/playground/' },
@@ -324,6 +395,9 @@ export default defineConfig({
       ] }],
       '/matrix/': [{ text: '⚖️ 对比矩阵', items: [
         { text: '⚖️ 对比矩阵', link: '/matrix/' },
+        { text: '三种引擎实测', link: '/matrix/compare' },
+        { text: '向量检索与过滤', link: '/matrix/vector' },
+        { text: '分析与分布式 SQL', link: '/matrix/architecture' },
         {
           text: 'SQL 方言与查询能力',
           link: '/matrix/sql-dialects/',

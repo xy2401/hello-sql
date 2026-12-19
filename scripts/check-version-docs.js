@@ -1,14 +1,23 @@
+import { reviewDate } from './product-docs.js';
+import { loadConfigFromFile } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const productsRoot = path.join(root, 'docs', 'products');
-const sidebar = fs.readFileSync(path.join(root, 'docs', '.vitepress', 'config.ts'), 'utf8');
+const { config } = await loadConfigFromFile(
+  { command: 'serve', mode: 'development' }, path.join(root, 'docs', '.vitepress', 'config.ts'),
+);
+const sidebar = config.themeConfig.sidebar;
+function collectLinks(items) {
+  return items.flatMap(item => [item.link, ...collectLinks(item.items || [])]);
+}
 const failures = [];
 
 for (const entry of fs.readdirSync(productsRoot, { withFileTypes: true }).filter(entry => entry.isDirectory())) {
   const product = entry.name;
+  const routes = new Set(collectLinks(sidebar[`/products/${product}/`] || []));
   const legacyIndex = path.join(productsRoot, product, 'versions.md');
   if (fs.existsSync(legacyIndex)) failures.push(`${product}: 仍残留旧 versions.md`);
   const versionDir = path.join(productsRoot, product, 'version');
@@ -22,12 +31,12 @@ for (const entry of fs.readdirSync(productsRoot, { withFileTypes: true }).filter
     const route = `/products/${product}/version/${slug}`;
     const content = fs.readFileSync(path.join(versionDir, name), 'utf8').replace(/\r\n/g, '\n');
     if (!index.includes(`](./${slug})`)) failures.push(`${product}: 总览未引用 ${name}`);
-    if (!sidebar.includes(route)) failures.push(`${product}: 侧栏未引用 ${route}`);
+    if (!routes.has(route)) failures.push(`${product}: 侧栏未引用 ${route}`);
     if (!/官方/.test(content)) failures.push(`${product}/${name}: 缺少官方资料`);
     if (!/https:\/\//.test(content)) failures.push(`${product}/${name}: 缺少官方来源链接`);
     if (!/发布时间|发布日期|标准时间|标准状态|覆盖时期|发布信息/.test(content)) failures.push(`${product}/${name}: 缺少版本或发布时间信息`);
     if (!/迁移/.test(content)) failures.push(`${product}/${name}: 缺少迁移影响`);
-    if (!/资料核对日期：2026-08-27/.test(content)) failures.push(`${product}/${name}: 缺少统一核对日期`);
+    if (!reviewDate(content, product, '2026-08-27')) failures.push(`${product}/${name}: 缺少统一核对日期`);
   }
 }
 

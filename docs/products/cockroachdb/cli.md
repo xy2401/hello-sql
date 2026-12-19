@@ -2,9 +2,9 @@
 
 `cockroach sql` 是 CockroachDB 自带的 SQL 终端。它使用 PostgreSQL 线协议，但服务启动、证书和部分元命令属于 CockroachDB 自己的工具链。
 
-- [cockroach sql](https://www.cockroachlabs.com/docs/stable/cockroach-sql)
-- [本地集群启动](https://www.cockroachlabs.com/docs/stable/start-a-local-cluster)
-- [导入数据](https://www.cockroachlabs.com/docs/stable/import-into)
+- [cockroach sql](https://docs.cockroachlabs.com/docs/stable/cockroach-sql)
+- [本地集群启动](https://docs.cockroachlabs.com/docs/stable/start-a-local-cluster)
+- [导入数据](https://docs.cockroachlabs.com/docs/stable/import-into)
 
 ## 启动本地节点
 

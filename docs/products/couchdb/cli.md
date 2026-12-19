@@ -2,7 +2,7 @@
 
 CouchDB 的正式接口是 HTTP API，没有需要伪装出来的专用数据库 CLI。命令行操作使用 `curl`，请求与响应都是 HTTP 和 JSON。
 
-- [CouchDB API](https://docs.couchdb.org/en/stable/api/index.html)
+- [CouchDB API](https://docs.couchdb.org/en/stable/api/)
 - [数据库 API](https://docs.couchdb.org/en/stable/api/database/common.html)
 - [文档 API](https://docs.couchdb.org/en/stable/api/document/common.html)
 

@@ -1,6 +1,6 @@
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
-import { exposeWorker, normalizeRows } from '../workerHost';
-import { measureSqliteChanges } from '../sqliteChanges';
+import { exposeWorker } from '../workerHost';
+import { executeSqliteBatch, sqliteStatementAt } from '../sqliteBatch';
 import type { EngineInitOptions, EngineStatus, ExecutionResult } from '../types';
 
 let sqlite3: any;
@@ -85,7 +85,7 @@ INSERT OR IGNORE INTO lesson_progress(user_id, lesson_id, completed, last_positi
 
 async function initialize(next: EngineInitOptions): Promise<EngineStatus> {
   options = next;
-  sqlite3 ||= await sqlite3InitModule({ print: () => undefined, printErr: () => undefined });
+  sqlite3 ||= await sqlite3InitModule();
   db?.close();
   let warning: string | undefined;
   let persistenceAvailable = false;
@@ -101,10 +101,10 @@ async function initialize(next: EngineInitOptions): Promise<EngineStatus> {
       persistenceAvailable = true;
     } catch (error) {
       warning = `OPFS 不可用，已降级到内存模式：${messageOf(error)}`;
-      db = new sqlite3.oo1.DB(':memory:', 'ct');
+      db = new sqlite3.oo1.DB(':memory:', 'c');
     }
   } else {
-    db = new sqlite3.oo1.DB(':memory:', 'ct');
+    db = new sqlite3.oo1.DB(':memory:', 'c');
   }
 
   db.exec(schemaSql);
@@ -114,18 +114,7 @@ async function initialize(next: EngineInitOptions): Promise<EngineStatus> {
 }
 
 function execute(payload: { source: string; maxRows: number }): ExecutionResult[] {
-  const started = performance.now();
-  const rows: Record<string, unknown>[] = [];
-  const affectedRows = measureSqliteChanges(db, () => {
-    db.exec({ sql: payload.source, rowMode: 'object', resultRows: rows });
-  });
-  const normalized = normalizeRows(rows, payload.maxRows);
-  return [{
-    ...normalized,
-    affectedRows,
-    elapsedMs: performance.now() - started,
-    message: rows.length ? `${rows.length} 行结果` : '语句执行成功',
-  }];
+  return executeSqliteBatch(db, sqlite3.capi.sqlite3_complete, payload.source, payload.maxRows);
 }
 
 function schema() {
@@ -134,6 +123,11 @@ function schema() {
     name: String(table.name),
     type: 'table' as const,
     detail: String(table.sql || ''),
+    references: db.selectObjects(`PRAGMA foreign_key_list(${quoteIdentifier(String(table.name))})`).map((key: any) => ({
+      column: String(key.from),
+      table: String(key.table),
+      target: String(key.to ?? '主键'),
+    })),
     children: db.selectObjects(`PRAGMA table_info(${quoteIdentifier(String(table.name))})`).map((column: any) => ({
       name: String(column.name),
       type: 'column' as const,
@@ -176,6 +170,7 @@ function messageOf(error: unknown) {
 
 exposeWorker({
   init: initialize,
+  statement: ({ source, cursor }) => sqliteStatementAt(source, cursor, sqlite3.capi.sqlite3_complete),
   execute,
   schema,
   reset,

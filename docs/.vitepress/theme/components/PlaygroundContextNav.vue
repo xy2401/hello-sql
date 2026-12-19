@@ -1,6 +1,6 @@
 <template>
   <nav v-if="currentEngine" class="playground-context-nav" aria-label="当前位置">
-    <a href="/playground/">← 返回统一工作台</a>
+    <a :href="withBase('/playground/')">← 返回 🧪 实验台</a>
     <span aria-hidden="true">/</span>
     <strong>{{ engineCatalog[currentEngine].label }}</strong>
   </nav>
@@ -8,15 +8,11 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRoute } from 'vitepress';
-import { engineCatalog } from '../data/engineCatalog';
-import type { EngineId } from '../runtime/types';
+import { useRoute, withBase } from 'vitepress';
+import { engineCatalog, engineOrder } from '../data/engineCatalog';
 
 const route = useRoute();
-const currentEngine = computed<EngineId | undefined>(() => {
-  const match = route.path.match(/^\/playground\/(sqlite|duckdb|pglite|surrealdb|indexeddb)\/?$/);
-  return match?.[1] as EngineId | undefined;
-});
+const currentEngine = computed(() => engineOrder.find(id => route.path === withBase('/playground/' + id)));
 </script>
 
 <style scoped>

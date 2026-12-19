@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-const products = ['browser', 'cassandra', 'clickhouse', 'cockroachdb', 'couchdb', 'duckdb', 'elasticsearch', 'influxdb', 'mariadb', 'mongodb', 'mssqlserver', 'mysql', 'neo4j', 'opensearch', 'oracle', 'postgresql', 'redis', 'scylladb', 'sqlite', 'tidb', 'timescaledb', 'valkey']
+import { products, reviewDate } from './product-docs.js'
 const root = process.cwd()
 const sidebar = fs.readFileSync(path.join(root, 'docs/.vitepress/config.ts'), 'utf8')
 const failures = []
@@ -24,7 +24,7 @@ for (const product of products) {
   requireMatch(/^## 安装验证$/m.test(text), `${relative}: 缺少安装验证`)
   requireMatch(/^## Docker$/m.test(text), `${relative}: 缺少 Docker 示例或不适用说明`)
   requireMatch(/^## 版本切换$/m.test(text), `${relative}: 缺少版本切换说明`)
-  requireMatch(text.includes('资料核对日期：2026-08-27。'), `${relative}: 核对日期不正确`)
+  requireMatch(reviewDate(text, product, '2026-08-27。'), `${relative}: 核对日期不正确`)
   requireMatch(!/(TODO|TBD|待补充|<版本>|<候选>|<组件>|<version>|<name>|<path>)/i.test(text), `${relative}: 存在未替换占位符`)
   requireMatch(!/<script\b|<[A-Z][A-Za-z]+\b/.test(text), `${relative}: 不应嵌入动态组件`)
   requireMatch(!/docker run[^\n]*:(latest|edge|nightly)(?:\s|$)/i.test(text), `${relative}: Docker 示例使用浮动标签`)
@@ -32,7 +32,7 @@ for (const product of products) {
 }
 
 requireMatch(sidebar.includes("{ text: '安装与切换', link: `${link}/install` }"), '通用数据库侧栏未引用安装页')
-requireMatch(sidebar.includes("'/products/browser/install'"), 'Browser Database 侧栏未引用安装页')
+requireMatch(sidebar.includes("'/products/indexeddb/install'"), 'IndexedDB 侧栏未引用安装页')
 requireMatch(new Set([...contents.values()]).size === contents.size, '存在内容完全相同的安装页')
 if (failures.length) {
   console.error(failures.join('\n'))

@@ -1,6 +1,6 @@
 <template>
   <article class="database-guide">
-    <p class="guide-kicker">CORE CONCEPTS · {{ profile.family }}</p>
+    <p class="guide-kicker">{{ profile.family }}</p>
     <h1>{{ profile.name }} 核心知识</h1>
     <p class="guide-lead">{{ guide.intro }}</p>
 
@@ -9,7 +9,7 @@
       <ul><li v-for="goal in guide.goals" :key="goal">{{ goal }}</li></ul>
     </section>
 
-    <h2 id="mental-models">三个必须建立的心智模型</h2>
+      <h2 id="mental-models">三个核心概念</h2>
     <div class="concept-grid">
       <section v-for="(item, index) in guide.concepts" :key="item.title" class="concept-card">
         <span>0{{ index + 1 }}</span>

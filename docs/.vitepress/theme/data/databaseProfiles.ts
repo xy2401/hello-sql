@@ -1,4 +1,5 @@
 import type { DatabaseBrandId } from './databaseBranding';
+import { manualList } from './additions';
 
 export interface DatabaseProfileData {
   id: DatabaseBrandId;
@@ -19,6 +20,7 @@ export interface DatabaseProfileData {
 }
 
 export const databaseProfiles: Record<string, DatabaseProfileData> = {
+  ...Object.fromEntries(manualList.map(({ profile }) => [profile.id, profile])),
   postgresql: {
     id: 'postgresql', name: 'PostgreSQL', family: '关系型 · 通用 OLTP', license: 'PostgreSQL License',
     positioning: '以标准兼容、可扩展性和严谨事务语义见长的通用关系数据库。既能承担核心业务，也能通过扩展覆盖 GIS、向量、时序与全文检索。',
@@ -117,18 +119,18 @@ export const databaseProfiles: Record<string, DatabaseProfileData> = {
   neo4j: nosql('neo4j', 'Neo4j', '属性图数据库', 'GPL / Commercial', '围绕节点、关系和路径遍历优化的原生图数据库。', 'Cypher 图查询语言。', ['知识图谱', '欺诈检测和关系分析', '推荐与网络拓扑'], ['大规模全图分析需专门产品能力', '建模方式与关系数据库不同', '企业集群能力依许可']),
   influxdb: nosql('influxdb', 'InfluxDB', '时序数据库', 'MIT / Commercial by generation', '面向指标、传感器与时间窗口聚合的时序平台。', 'SQL、InfluxQL 或 Flux 能力取决于产品代际。', ['监控指标', 'IoT 时序数据', '时间窗口聚合和保留策略'], ['不同代际查询与存储架构差异大', '高基数标签需要治理', '不是通用事务数据库']),
   timescaledb: nosql('timescaledb', 'TimescaleDB', 'PostgreSQL 时序扩展', 'Apache 2.0 / Timescale License', '在 PostgreSQL 上增加 hypertable、压缩和连续聚合。', '完整 PostgreSQL SQL 加时序函数。', ['希望保留 SQL 与 JOIN 的时序业务', '监控和金融时间序列', 'PostgreSQL 生态整合'], ['分布式能力和许可边界需确认', '高写入仍需分区与索引治理', '不是独立浏览器 WASM 引擎']),
-  browser: {
-    id: 'browser', name: 'Browser Database', family: 'NoSQL · 浏览器原生', license: 'Web Standard',
-    positioning: '运行在浏览器安全沙箱内的原生数据库，以 IndexedDB 的事务对象仓库存储结构化数据，并与 OPFS 等持久化能力共同构成本地数据层。',
-    model: 'IndexedDB 使用数据库、对象仓库、记录、主键和二级索引；OPFS 为 SQLite、PGlite 等浏览器数据库提供文件持久化。',
-    query: 'IndexedDB JavaScript API；通过 IDBRequest、事务、Object Store 与 Index 访问数据。',
-    transactions: ['IndexedDB 提供只读与读写事务', '事务作用域由对象仓库集合确定', '事件循环中的异步边界会影响事务存活时间'],
-    indexes: ['对象仓库按 keyPath 或显式键组织记录', 'IDBIndex 提供派生键查询', '查询能力围绕键、索引和游标，不支持通用 SQL'],
-    scaling: ['数据隔离在同源范围内', '容量受浏览器配额和存储回收策略约束', '跨设备同步需要应用协议，不能直接复制内部存储'],
-    deployment: ['浏览器内置，无独立服务器', 'Worker 可承载数据库与 OPFS 文件 I/O', '站点数据清理、隐私模式和浏览器兼容性会影响持久化'],
-    useCases: ['离线与本地优先 Web 应用', '结构化客户端状态和 Blob', '浏览器内数据库与 WASM 数据库持久化'],
-    limitations: ['没有统一 SQL 查询接口', '配额与持久化策略由浏览器控制', '多设备同步、身份和冲突处理由应用负责'],
-    recommendation: 'Web 应用需要可靠的本地结构化数据、事务和索引时，应把 Browser Database 作为正式数据库层设计，而不是退化为 localStorage。',
+  indexeddb: {
+    id: 'indexeddb', name: 'IndexedDB', family: '浏览器原生存储 · 对象数据库', license: 'Web Standard',
+    positioning: '浏览器内置的异步数据库。Web 应用可以离线保存结构化记录和 Blob，按主键或索引查询，并用事务一起更新多条记录。',
+    model: '一个数据库包含多个对象仓库。每条记录由主键和结构化克隆的值组成，索引从记录字段中提取查询键。',
+    query: '通过 JavaScript 调用 indexedDB.open()，在事务中用 get() 按键读取，用 IDBKeyRange 和游标遍历指定范围。',
+    transactions: ['只读查询使用 readonly，写入使用 readwrite', '需要一起提交的对象仓库放入同一事务', '收到事务的 complete 事件后再确认保存成功'],
+    indexes: ['用 keyPath 指定主键字段，也可以单独提供键', '用 createIndex() 建立普通或唯一索引', '组合索引按字段顺序排列，适合按作者和日期查找图书'],
+    scaling: ['大结果集用游标分批读取', '限制事务覆盖的对象仓库，减少写入等待', '容量受浏览器存储配额和回收策略约束'],
+    deployment: ['浏览器内置，无需安装服务', '页面和 Web Worker 都能调用', '浏览器按来源隔离数据，第三方上下文还可能受存储分区限制'],
+    useCases: ['离线表单与本地草稿', '可按作者或日期检索的图书目录', '断网期间待同步的操作队列'],
+    limitations: ['没有原生 SQL 查询接口', '清理站点数据会删除本地记录', '跨设备同步和冲突处理由应用负责'],
+    recommendation: '需要离线保存结构化数据、按字段查询或原子更新多条记录时，可优先使用 IndexedDB。重要数据还应提供导出或同步功能。',
     liveEngine: 'indexeddb',
   },
 };

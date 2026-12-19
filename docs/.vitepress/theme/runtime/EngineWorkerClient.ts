@@ -97,6 +97,10 @@ export class EngineWorkerClient implements DatabaseEngineAdapter {
     return this.request<ExecutionResult[]>('execute', { source, maxRows });
   }
 
+  sqliteStatementAt(source: string, cursor: number) {
+    return this.request<string>('statement', { source, cursor });
+  }
+
   listSchema() {
     return this.request<SchemaNode[]>('schema');
   }

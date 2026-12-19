@@ -4,7 +4,7 @@ Cassandra 服务端、`cqlsh` 与应用驱动依赖不同组件。官方支持 D
 
 - [Cassandra 安装](https://cassandra.apache.org/doc/stable/cassandra/installing/installing.html)
 - [Cassandra 下载](https://cassandra.apache.org/_/download.html)
-- [升级文档](https://cassandra.apache.org/doc/stable/cassandra/managing/operating/upgrade.html)
+- [Cassandra 5.0 升级注意事项](https://github.com/apache/cassandra/blob/cassandra-5.0/NEWS.txt)
 
 ## 推荐方式
 
@@ -56,6 +56,6 @@ cqlsh 127.0.0.1 9042 -e "SELECT release_version FROM system.local;"
 
 - [Cassandra 安装](https://cassandra.apache.org/doc/stable/cassandra/installing/installing.html)
 - [Cassandra 下载](https://cassandra.apache.org/_/download.html)
-- [升级文档](https://cassandra.apache.org/doc/stable/cassandra/managing/operating/upgrade.html)
+- [Cassandra 5.0 升级注意事项](https://github.com/apache/cassandra/blob/cassandra-5.0/NEWS.txt)
 
 资料核对日期：2026-08-27。

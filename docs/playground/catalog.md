@@ -1,20 +1,21 @@
-# 数据库 WASM 成熟度目录
+# WASM 成熟度目录
 
-“可以编译成 WASM”不等于“适合在浏览器作为数据库使用”。本站按上游维护、Worker 支持、持久化、包发布和跨浏览器验证分级。
+[🧪 实验台](/playground/) 提供四种 WebAssembly 数据库引擎。下表按上游维护、Worker 支持、持久化和本站接入情况区分可运行的引擎与仅供参考的项目。
 
-| 项目 | 对应数据库 | 级别 | 持久化 | 本站策略 |
+| 项目 | 对应数据库 | 级别 | 存储方式 | 实验入口或收录范围 |
 | :--- | :--- | :--- | :--- | :--- |
-| SQLite WASM | SQLite | 核心 | OPFS / 内存 | 正式 Live |
-| DuckDB-Wasm | DuckDB | 核心 | 内存与文件导入 | 正式 Live |
-| PGlite | PostgreSQL | 核心 | IndexedDB / 内存 | 正式 Live |
-| `@surrealdb/wasm` | SurrealDB | 核心 | IndexedDB / 内存 | 正式 Live |
-| IndexedDB | Browser API | 原生 | 浏览器存储 | 正式 Live，JavaScript API |
+| [SQLite WASM](/products/wasm/sqlite) | SQLite | 核心 | OPFS / 内存 | [运行事务示例](./sqlite?example=transaction-rollback) |
+| [DuckDB-Wasm](/products/wasm/duckdb) | DuckDB | 核心 | 内存与文件导入 | [汇总 CSV 订单](./duckdb?example=csv-analysis) |
+| [PGlite](/products/wasm/pglite) | PostgreSQL | 核心 | IndexedDB / 内存 | [查询 JSONB](./pglite?example=jsonb-query) |
+| [SurrealDB WASM](/products/wasm/surrealdb) | SurrealDB | 核心 | IndexedDB / 内存 | [读取关联记录](./surrealdb?example=record-links) |
 | sql.js | SQLite | 社区成熟 | 内存，应用自行保存 | 目录收录，不重复提供内核 |
 | wa-sqlite | SQLite | 社区成熟 | 多种 VFS | 目录收录，适合研究 VFS |
 | absurd-sql | SQLite | 历史实验 | IndexedDB | 只保留架构参考 |
-| MySQL / MariaDB 浏览器移植 | MySQL 系 | 实验 | 不统一 | 不提供伪 Live |
-| Redis / Valkey 浏览器移植 | Redis 系 | 实验 | 不统一 | 不提供伪 Live |
+| MySQL / MariaDB 浏览器移植 | MySQL 系 | 实验 | 不统一 | 仅收录，本站未接入 |
+| Redis / Valkey 浏览器移植 | Redis 系 | 实验 | 不统一 | 仅收录，本站未接入 |
 
-## 收录字段
+## 浏览器原生存储
 
-每次升级记录包版本、上游地址、许可证、Worker 模型、持久化方式、最后验证日期和已知限制。只有核心级项目进入自动化浏览器测试。
+[IndexedDB](/products/indexeddb/) 是浏览器内置的对象数据库。可以直接用 JavaScript [按作者索引找书](./indexeddb?example=author-books)。PGlite 和 SurrealDB WASM 在持久模式下也会用 IndexedDB 保存数据。
+
+各引擎的包版本见 [运行环境与版本](/products/wasm/version/)，导入、导出和存储限制见 [浏览器与 WASM 能力矩阵](/matrix/browser-wasm)。

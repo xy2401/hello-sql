@@ -1,3 +1,5 @@
+import { manualList } from './additions';
+
 export type ConnectionKind = 'URI' | 'JDBC' | 'HTTP' | 'SDK 参数' | '嵌入式' | '浏览器 API';
 
 export interface ConnectionStringProfile {
@@ -14,6 +16,7 @@ export interface ConnectionStringProfile {
 }
 
 export const connectionStringProfiles: ConnectionStringProfile[] = [
+  ...manualList.map(({ connection }) => connection),
   {
     id: 'postgresql', group: '关系型', kind: 'URI', protocol: 'PostgreSQL wire / libpq', defaultPort: '5432',
     example: 'postgresql://USER@db.example:5432/app?sslmode=verify-full', namespace: '路径是 database；schema 在会话内选择',
@@ -72,7 +75,7 @@ export const connectionStringProfiles: ConnectionStringProfile[] = [
     id: 'cockroachdb', group: '分析与分布式', kind: 'URI', protocol: 'PostgreSQL wire', defaultPort: '26257',
     example: 'postgresql://USER@cluster.example:26257/app?sslmode=verify-full', namespace: '路径是 database；schema 与 PostgreSQL 相近',
     tls: 'sslmode=verify-full + CA/客户端证书', note: '协议兼容 PostgreSQL，但驱动/ORM 仍需验证事务重试和 CockroachDB 适配。',
-    docs: 'https://www.cockroachlabs.com/docs/stable/connect-to-the-database',
+    docs: 'https://docs.cockroachlabs.com/docs/stable/connect-to-the-database',
   },
   {
     id: 'mongodb', group: 'NoSQL', kind: 'URI', protocol: 'MongoDB wire / DNS SRV', defaultPort: '27017',
@@ -108,7 +111,7 @@ export const connectionStringProfiles: ConnectionStringProfile[] = [
     id: 'scylladb', group: 'NoSQL', kind: 'SDK 参数', protocol: 'CQL native protocol', defaultPort: '9042',
     example: 'contactPoints=db1:9042,db2:9042; localDatacenter=dc1; keyspace=app', namespace: 'cluster → keyspace → table',
     tls: '驱动 SSL context + 节点证书', note: '使用兼容 CQL 驱动；token-aware、DC-aware 负载均衡比把所有节点拼成 URL 更重要。',
-    docs: 'https://docs.scylladb.com/stable/developers/drivers/',
+    docs: 'https://docs.scylladb.com/stable/drivers/cql-drivers',
   },
   {
     id: 'elasticsearch', group: 'NoSQL', kind: 'HTTP', protocol: 'HTTPS/JSON', defaultPort: '9200',
@@ -138,12 +141,12 @@ export const connectionStringProfiles: ConnectionStringProfile[] = [
     id: 'timescaledb', group: 'NoSQL', kind: 'URI', protocol: 'PostgreSQL wire', defaultPort: '5432',
     example: 'postgresql://USER@ts.example:5432/app?sslmode=verify-full', namespace: 'database → schema；TimescaleDB 是扩展',
     tls: 'sslmode=verify-full', note: '连接方式与 PostgreSQL 相同；连接成功后仍需确认目标 database 已安装正确版本的 timescaledb 扩展。',
-    docs: 'https://docs.timescale.com/integrations/latest/',
+    docs: 'https://www.tigerdata.com/docs/integrate/find-connection-details',
   },
   {
-    id: 'browser', group: 'NoSQL', kind: '浏览器 API', protocol: 'IndexedDB / Storage API', defaultPort: '—',
-    example: 'indexedDB.open("app", 1)', namespace: 'origin → database → object store',
-    tls: '由 HTTPS 安全上下文与同源策略保护', note: '没有网络连接串；数据库由浏览器按 origin 隔离，OPFS 和持久化资格由 Storage API 管理。',
+    id: 'indexeddb', group: 'NoSQL', kind: '浏览器 API', protocol: 'IndexedDB', defaultPort: '—',
+    example: 'indexedDB.open("library", 2)', namespace: '来源 → 数据库名 → 对象仓库',
+    tls: '本地 API，无网络连接', note: 'open() 返回异步请求。首次创建或提高数据库版本时，在 upgradeneeded 中建立对象仓库和索引。请求成功后通过 result 取得连接。',
     docs: 'https://www.w3.org/TR/IndexedDB/',
   },
 ];

@@ -32,6 +32,6 @@ WHERE extname = 'timescaledb';
 ## 官方资料
 
 - [TimescaleDB Releases](https://github.com/timescale/timescaledb/releases)
-- [Timescale Release Notes](https://docs.timescale.com/about/latest/release-notes/)
+- [Timescale Release Notes](https://www.tigerdata.com/docs/get-started/news/release-notes)
 
 资料核对日期：2026-08-27。

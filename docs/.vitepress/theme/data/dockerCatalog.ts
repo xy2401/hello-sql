@@ -1,5 +1,5 @@
-import { allDatabases } from './databaseNavigation'
-import type { DatabaseBrandId } from './databaseBranding'
+import { recordedDatabases } from './databaseNavigation'
+type RecordedProductId = typeof recordedDatabases[number]['id']
 
 export type DockerEvidenceStatus = 'verified' | 'partial' | 'documented' | 'unsupported'
 export type DockerRunMode = 'container' | 'custom-image' | 'browser' | 'restricted-image'
@@ -13,7 +13,7 @@ export interface DockerImageRef {
 }
 
 export interface DockerCatalogEntry {
-  id: DatabaseBrandId
+  id: RecordedProductId
   name: string
   mode: DockerRunMode
   status: DockerEvidenceStatus
@@ -63,13 +63,13 @@ const specs = {
   neo4j: local('NEO4J_IMAGE', ['neo4j', 'neo4j-admin', 'cypher-shell'], 'cypher-shell -a neo4j://neo4j -u neo4j -p "$NEO4J_PASSWORD"', 'CREATE nodes → MATCH/ORDER BY → SHOW INDEXES → PROFILE'),
   influxdb: local('INFLUXDB_IMAGE', ['influxd', 'influx'], 'influx ping --host http://influxdb:8086', 'write fixed points → query → bucket list → query plan/status'),
   timescaledb: local('TIMESCALEDB_IMAGE', ['postgres', 'psql', 'timescaledb-tune'], 'psql postgresql://postgres@timescaledb:5432/postgres', 'CREATE EXTENSION/hypertable → INSERT → SELECT → \\dt → EXPLAIN'),
-  browser: { mode: 'browser', status: 'unsupported', images: [], toolRoots: [], keyTools: ['IndexedDB', 'Storage API'], connectCommand: '浏览器页面内 API', queryCommand: '使用 /playground/ 的浏览器工作台', note: '浏览器数据库依赖浏览器存储上下文，不适用 Docker 服务与 CLI；保留为明确例外。' },
-} satisfies Record<DatabaseBrandId, DockerProductSpec>
+  indexeddb: { mode: 'browser', status: 'unsupported', images: [], toolRoots: [], keyTools: ['IndexedDB', 'Storage API'], connectCommand: 'indexedDB.open("library", 2)', queryCommand: '在 IndexedDB 工作台运行 JavaScript', note: 'IndexedDB 由浏览器提供，无独立的 Docker 服务或命令行客户端。' },
+} satisfies Record<RecordedProductId, DockerProductSpec>
 
-export const dockerCatalog: DockerCatalogEntry[] = allDatabases.map((product) => ({
+export const dockerCatalog: DockerCatalogEntry[] = recordedDatabases.map((product) => ({
   id: product.id,
   name: product.name,
   ...specs[product.id],
 }))
 
-export const dockerCatalogById = Object.fromEntries(dockerCatalog.map((entry) => [entry.id, entry])) as Record<DatabaseBrandId, DockerCatalogEntry>
+export const dockerCatalogById: Record<string, DockerCatalogEntry | undefined> = Object.fromEntries(dockerCatalog.map((entry) => [entry.id, entry]))

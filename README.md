@@ -1,14 +1,15 @@
 # Hello SQL
 
-> **数据库概念、SQL 方言与工程选型大典 (Database Concept Explorer & Selection Matrix)**
+> **SQL 与数据库手册**
 
-`hello-sql` 是一个浏览器优先、纯静态的数据库学习与工程选型项目，属于 `hello-*` 七站开源学习矩阵（涵盖 `hello-shell`、`hello-sql`、`hello-lang`、`hello-mq`、`hello-wasm`、`hello-docker`、`hello-office`）。用统一语义骨架讲解各类数据库，用浏览器内可运行的 WASM 实验验证关键结论，用横向矩阵说明能力边界与选型依据。
+`hello-sql` 是一个用 VitePress 构建的静态学习站。可以在浏览器中学习 SQL、运行查询、查看采集结果，也可以按业务需求比较数据库。
 
 ## 核心特色
 
-- **三类产品，22 个数据库**：SQL（MySQL、PostgreSQL、Oracle、SQL Server、MariaDB、SQLite）、分析型（DuckDB、ClickHouse、TiDB、CockroachDB）、NoSQL 与浏览器数据库（MongoDB、Redis、Elasticsearch、Cassandra、Neo4j、Browser Database 等 12 个）。只收录可自托管、嵌入式或浏览器本地运行的产品。
+- **[数据库手册](docs/products/index.md)** 按 13 个分类收录 37 个入口。「浏览器存储」中的 [IndexedDB](docs/products/indexeddb/index.md) 与 [\*-WASM](docs/products/wasm/index.md) 各有独立目录和侧栏。
 - **4 种 WASM 浏览器实验**：SQLite、PostgreSQL（PGlite）、DuckDB、SurrealDB 直接在浏览器 Worker 中运行，无需安装、无需后端。
-- **6 大横向选型矩阵**（`docs/matrix/`）：SQL 方言、事务、索引与 JSON、连接串、扩展与分片、浏览器 WASM 能力对比。
+- **SQL 课程与练习**覆盖 20 节 [SQL 教程](docs/learn/index.md)、100 道 [电商练习](docs/exercises/index.md) 与 [订单对账项目](docs/projects/index.md)。SQLite 在新建的内存库中分别核对样例和扩展数据。
+- **数据库原理与对照**包括 [JOIN、B+ 树与双会话图解](docs/internals/index.md)、[三种引擎实测](docs/matrix/compare.md)、[查询案例库](docs/examples/index.md) 和 [选型助手](docs/selection/index.md)。
 - **纯静态无后端**：文档站由 VitePress 构建，所有实验代码只在浏览器本地执行。
 
 ## 目录结构
@@ -16,10 +17,17 @@
 ```text
 hello-sql/
 ├── docs/                   # VitePress 文档站（唯一文档入口）
-│   ├── index.md            # 首页与 SQL 基础
-│   ├── products/           # 22 款数据库产品
-│   ├── playground/         # 浏览器内交互实验（SQLite / PGlite / DuckDB / SurrealDB）
-│   ├── matrix/             # 6 大横向选型矩阵
+│   ├── index.md            # 首页与可运行的第一条 SQL
+│   ├── learn/              # 课程正文，SQL 从 theme/data/lessonExamples.ts 读取
+│   ├── exercises/          # 练习题与浏览器内判题
+│   ├── datasets/           # 电商数据字典及其他可运行场景
+│   ├── projects/           # 电商综合实战
+│   ├── internals/          # 数据库原理图解
+│   ├── examples/           # 从 public/sample-data 生成的案例索引
+│   ├── selection/          # 按用途和部署方式筛选候选产品
+│   ├── products/           # 数据库手册与 WebAssembly 引擎专题
+│   ├── playground/         # 浏览器内交互实验（四种 WASM 引擎与原生 IndexedDB）
+│   ├── matrix/             # 横向对照与三引擎实验
 │   ├── reference/          # 浏览器数据层与实践参考
 │   └── public/             # 静态资源（含 WASM 分片）
 ├── scripts/                # check-content.js 内容静态检查
@@ -35,6 +43,30 @@ hello-sql/
 npm install
 npm run docs:dev      # 本地打开文档站
 npm run check         # 内容检查 + typecheck + vitest + docs:build
+```
+
+## 产品手册与实测范围
+
+`recordedDatabases` 注册了 22 款产品，记录 190 个案例的采集状态和各自的验证范围。另有 14 款产品提供手册示例，覆盖安装、连接、核心知识、业务示例及版本演进。
+
+- [分析与分布式 SQL](docs/matrix/architecture.md) 包含 Apache Doris、StarRocks、OceanBase、YugabyteDB。
+- [向量检索与过滤](docs/matrix/vector.md) 对照 Milvus、Qdrant 的示例。同一组输入由本地 TypeScript 计算余弦分数，不启动服务。
+- Java 与嵌入式产品包括 H2、HSQLDB、Firebird、RocksDB、LevelDB。其他手册包括 Apache HBase、Apache IoTDB 与 SurrealDB。
+
+手册示例的结构化资料在 [产品数据目录](docs/.vitepress/theme/data/additions/)，供产品导航、版本时间线、选型助手、案例搜索和连接串矩阵使用。未采集的示例只提供输入与可推导的预期结果。图标均为本地资源，来源见[数据库图标说明](docs/public/logos/databases/README.md)。
+
+## 维护课程和题目
+
+- 在 `docs/.vitepress/theme/data/lessonExamples.ts` 为课程添加稳定 ID、标题和 SQL。页面由 `SqlLesson` 加载同一份 SQL，工作台只接受本地注册的 `?example=<id>`，手动运行。临时表应在脚本末尾清理。
+- 练习由 `docs/.vitepress/theme/data/exercise*.ts` 定义，样例与扩展数据来自 [ecommerce.ts](docs/.vitepress/theme/data/ecommerce.ts)。题号仅用于展示。更换题目 ID 会影响进度和 `/exercises/?id=<id>` 链接。查询题按列名、顺序要求和结果值核对，写入题仅开放指定表，按写入后整表判定。
+- 新增数据集时用实际数据检查预期值，尤其是边界、并列、空值及重复行。演示脚本和练习不共用持久数据库。练习进度、查询历史与收藏保存在当前浏览器的站点存储中。
+- `docs/examples/catalog.data.ts` 在开发和构建时从现有 JSON 提取搜索信息。结果和计划仍从原产品页读取。保留未采集项及状态。
+
+在模块根目录运行针对教学内容的验证：
+
+```bash
+npm run check:content
+npm test -- tests/unit/lessons.test.ts tests/unit/exerciseJudge.test.ts tests/unit/scenarios.test.ts tests/unit/learningNavigation.test.ts tests/unit/workbenchExecution.test.ts
 ```
 
 ## 部署
@@ -68,16 +100,16 @@ npm run sync:mongodb-samples -- D:/path/to/hello-docker/compose/mongo-samples
 
 组件入口是 `docs/.vitepress/theme/components/SampleDataWorkbench.vue`，通过 `dataset-url` 传入本站 JSON 地址。其他数据库可按 `docs/.vitepress/theme/data/sampleData.ts` 的 `SampleDataset` 协议提供数据：
 
-- `language` 配置为 `javascript` 或 `sql`，分别选择对应语法高亮。
+- `language` 支持 `javascript`、`sql`、`json`、`cql`、`redis`、`cypher` 和 `flux`，对应[示例数据格式](docs/.vitepress/theme/data/sampleData.ts)。
 - `examples` 为每项提供 `id`、`title`、`category`、`query`、`notes` 和采集 `status`。
 - `passed` 项包含 `result`，支持文档、数组、字符串、数字和 `null`；其他状态不包含成功结果。
 - `source` 保存来源地址、引擎和采集时间，SQL 及其他适配器可独立生成同一格式。
 
 ## 容器命令与完整文件数据
 
-MongoDB 新入口：[容器内命令](docs/products/mongodb/docker-commands.md)、[命令示例与结果](docs/products/mongodb/docker-command-ops.md)。新采集固定 Ubuntu 26.04 / MongoDB 9.0.4，和现有 7/8 版本证据及 MFlix 样例分开。
+MongoDB 的[容器内命令](docs/products/mongodb/docker-commands.md)和[命令示例与结果](docs/products/mongodb/docker-command-ops.md)使用 Ubuntu 26.04 与 MongoDB 9.0.4 的采集记录。MongoDB 7/8 的历史证据和 MFlix 样例各自保留原版本。
 
-完整文件清单、安装锁和采集历史归 [Hello Docker](https://github.com/xy2401/hello-docker/blob/main/docs/support/software-capture.md) 管理。本站只保存导入并校验过的 `docs/public/docker-data/mongodb/` 展示包，构建不读取相邻仓库。初始 `pending` 包只有计划命令及案例，不代表已经运行。
+本仓库维护 [MongoDB 采集配方和操作说明](support/capture/mongodb/README.md)。Hello Docker 提供公共 Ubuntu 基线和采集工具。站点构建直接读取[本地展示包](docs/public/docker-data/mongodb/)，具体版本和执行状态见[采集版本目录](docs/public/docker-data/mongodb/versions.json)。
 
 ## License
 

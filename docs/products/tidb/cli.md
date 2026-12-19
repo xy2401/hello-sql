@@ -2,7 +2,7 @@
 
 TiDB 兼容 MySQL 客户端协议，日常交互通常直接使用 `mysql`。`tiup playground` 适合本机临时学习，不代表生产集群部署方式。
 
-- [连接 TiDB](https://docs.pingcap.com/tidb/stable/connect-to-tidb/)
+- [使用 MySQL 客户端连接 TiDB](https://docs.pingcap.com/developer/dev-guide-mysql-tools/)
 - [TiUP Playground](https://docs.pingcap.com/tidb/stable/tiup-playground/)
 - [MySQL 兼容性](https://docs.pingcap.com/tidb/stable/mysql-compatibility/)
 
