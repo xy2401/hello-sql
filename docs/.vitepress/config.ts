@@ -172,8 +172,22 @@ const databaseVersionItems = {
 };
 
 const moreDatabases = allDatabases.filter(database => !featuredDatabaseIds.has(database.id));
+const singlePageSyntaxDatabaseIds = new Set([
+  'postgresql',
+  'mysql',
+  'mariadb',
+  'sqlite',
+  'sql-server',
+  'oracle',
+  'duckdb',
+  'clickhouse',
+  'timescaledb',
+  'elasticsearch',
+]);
+const sqlSampleOpsDatabaseIds = new Set(['postgresql', 'mysql', 'clickhouse']);
 
 function databaseProductSidebar(id: string, name: string, link: string) {
+  const versionKey = (id === 'sql-server' ? 'mssqlserver' : id) as keyof typeof databaseVersionItems;
   return [
     {
       text: name,
@@ -182,13 +196,28 @@ function databaseProductSidebar(id: string, name: string, link: string) {
         { text: '安装与切换', link: `${link}/install` },
         { text: '连接与执行', link: `${link}/cli` },
         { text: '核心知识', link: `${link}/core-concepts` },
+        ...(singlePageSyntaxDatabaseIds.has(id) ? [
+          { text: '常用查询语法', link: `${link}/syntax/` },
+        ] : []),
+        ...(sqlSampleOpsDatabaseIds.has(id) ? [
+          { text: '示例数据操作', link: `${link}/sample-data-ops` },
+        ] : []),
         ...(id === 'mongodb' ? [
+          {
+            text: '语法',
+            link: `${link}/syntax/`,
+            collapsed: false,
+            items: [
+              { text: 'MQL 查询语法', link: `${link}/syntax/mql` },
+              { text: '聚合管道', link: `${link}/syntax/aggregation` },
+            ],
+          },
           { text: '示例数据', link: `${link}/sample-data` },
           { text: '示例数据操作', link: `${link}/sample-data-ops` },
           { text: '容器内命令', link: `${link}/docker-commands` },
           { text: '命令示例与结果', link: `${link}/docker-command-ops` },
         ] : []),
-        { text: '版本演进', link: `${link}/version/`, collapsed: false, items: databaseVersionItems[id] },
+        { text: '版本演进', link: `${link}/version/`, collapsed: false, items: databaseVersionItems[versionKey] },
         { text: id === 'mongodb' ? '历史 Docker 证据' : 'Docker 验证', link: `${link}/DockerTooling` },
       ],
     },

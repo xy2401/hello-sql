@@ -1,0 +1,615 @@
+{
+  "schemaVersion": 1,
+  "id": "clickhouse-samples",
+  "title": "ClickHouse 25.8 列式查询与索引剪枝示例",
+  "description": "覆盖稀疏主键 Granules 剪枝游标翻页、countIf + uniq HLL 近似去重与 WITH FILL 空桶补零、intDiv 数值直方图、ASOF LEFT JOIN 时序对齐、LIMIT n BY 分组 Top-N、QUALIFY 窗口过滤、arrayExists 同元素匹配及 ReplacingMergeTree argMax 去重的实测结果与 EXPLAIN PLAN indexes = 1 计划。",
+  "language": "sql",
+  "defaultExampleId": "01-sparse-pk-keyset-pagination",
+  "source": {
+    "label": "Hello Docker · ClickHouse 25.8 列式查询与索引剪枝示例",
+    "url": "https://github.com/xy2401/hello-docker/tree/main/compose/clickhouse-samples",
+    "recordedAt": "2026-12-19T03:12:55.387Z",
+    "engine": "ClickHouse 25.8.32.4 · clickhouse-client",
+    "runId": "20261219T031242Z-789",
+    "license": "MIT",
+    "manifestSha256": "26a52d4ece2b4b0137c49733eeec83d233ca486d4559b612626d870d641da7b5",
+    "recordedManifestSha256": "26a52d4ece2b4b0137c49733eeec83d233ca486d4559b612626d870d641da7b5",
+    "note": "所有 SQL 输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。"
+  },
+  "examples": [
+    {
+      "id": "01-sparse-pk-keyset-pagination",
+      "title": "稀疏主键前缀剪枝与元组游标分页",
+      "category": "筛选与分页",
+      "notes": [
+        "过滤条件命中 MergeTree 物理排序键前缀 service = 'payment'，并使用元组比较 (ts, span_id) < (...) 实现有序游标翻页。",
+        "在执行计划视图中可观察到 PrimaryKey 将扫描颗粒（Granules）大幅裁剪。"
+      ],
+      "query": "-- 命中 MergeTree 稀疏主键前缀 service = 'payment' 并按元组游标翻页\nSELECT\n  span_id,\n  service,\n  endpoint,\n  http_status,\n  duration_ms,\n  ts\nFROM span_logs\nWHERE service = 'payment'\n  AND (ts, span_id) < (toDateTime('2026-10-01 01:00:00', 'UTC'), 12000)\nORDER BY ts DESC, span_id DESC\nLIMIT 6;\n",
+      "status": "passed",
+      "operation": "MergeTree · Keyset",
+      "namespace": "analytics_lab.span_logs",
+      "inputSha256": "50a25d755c6f0cb6cff9b893588bda01b933184ae6b4fa61c64314294a9c2394",
+      "result": [
+        {
+          "span_id": 11347,
+          "service": "payment",
+          "endpoint": "/v1/verify",
+          "http_status": 200,
+          "duration_ms": 426,
+          "ts": "2026-10-01 00:44:54"
+        },
+        {
+          "span_id": 11343,
+          "service": "payment",
+          "endpoint": "/v1/verify",
+          "http_status": 200,
+          "duration_ms": 134,
+          "ts": "2026-10-01 00:44:46"
+        },
+        {
+          "span_id": 11339,
+          "service": "payment",
+          "endpoint": "/v1/verify",
+          "http_status": 200,
+          "duration_ms": 322,
+          "ts": "2026-10-01 00:44:38"
+        },
+        {
+          "span_id": 11335,
+          "service": "payment",
+          "endpoint": "/v1/verify",
+          "http_status": 200,
+          "duration_ms": 30,
+          "ts": "2026-10-01 00:44:30"
+        },
+        {
+          "span_id": 11331,
+          "service": "payment",
+          "endpoint": "/v1/verify",
+          "http_status": 200,
+          "duration_ms": 218,
+          "ts": "2026-10-01 00:44:22"
+        },
+        {
+          "span_id": 11327,
+          "service": "payment",
+          "endpoint": "/v1/verify",
+          "http_status": 200,
+          "duration_ms": 406,
+          "ts": "2026-10-01 00:44:14"
+        }
+      ],
+      "outputSha256": "7c7a1e5996621ba6e2f08aeb282440e14c0a5628541d7132a177b5dcfd791176",
+      "execution": {
+        "durationMs": 4.43,
+        "summary": "Expression (Project names) ← LazilyRead (Lazily Read) ← Limit (preliminary LIMIT (without OFFSET) · Granules 4/15",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "扫描行数",
+            "value": 1918,
+            "unit": "rows"
+          },
+          {
+            "label": "读取字节",
+            "value": 27663,
+            "unit": "B"
+          },
+          {
+            "label": "颗粒剪枝",
+            "value": "4/15",
+            "unit": "granules"
+          }
+        ],
+        "plan": "Expression (Project names)\n  LazilyRead (Lazily Read)\n    Limit (preliminary LIMIT (without OFFSET))\n      Sorting (Sorting for ORDER BY)\n        Expression ((Before ORDER BY + Projection))\n          Expression ((WHERE + Change column names to column identifiers))\n            ReadFromMergeTree (analytics_lab.span_logs)\n            Indexes:\n              PrimaryKey\n                Keys:\n                  service\n                Condition: (service in [\\'payment\\', \\'payment\\'])\n                Parts: 1/1\n                Granules: 4/15\n                Search Algorithm: binary search\n                Ranges: 1"
+      }
+    },
+    {
+      "id": "02-combinators-hll-with-fill",
+      "title": "countIf 组合子、uniq HLL 去重与 WITH FILL 补零",
+      "category": "聚合与分桶",
+      "notes": [
+        "使用 -If 后缀组合子与自适应近似去重函数 uniq(user_id) 在单趟列扫描中统计请求量、错误数与近似 UV。",
+        "通过 ORDER BY bucket WITH FILL ... STEP ... INTERPOLATE 原生补齐无流量的空白 15 分钟刻度，无需手写时间维表 LEFT JOIN。"
+      ],
+      "query": "-- countIf 组合子 + uniq HLL 近似去重 + WITH FILL 原生空桶补 0\nSELECT\n  toStartOfInterval(ts, INTERVAL 15 MINUTE, 'UTC') AS bucket,\n  count() AS total_requests,\n  countIf(http_status >= 500) AS error_5xx,\n  uniq(user_id) AS approx_uv\nFROM span_logs\nWHERE service = 'payment'\n  AND ts >= toDateTime('2026-10-01 00:00:00', 'UTC')\n  AND ts <  toDateTime('2026-10-01 02:00:00', 'UTC')\nGROUP BY bucket\nORDER BY bucket ASC\n  WITH FILL\n  FROM toDateTime('2026-10-01 00:00:00', 'UTC')\n  TO   toDateTime('2026-10-01 02:00:00', 'UTC')\n  STEP toIntervalMinute(15)\n  INTERPOLATE (total_requests AS 0, error_5xx AS 0, approx_uv AS 0);\n",
+      "status": "passed",
+      "operation": "countIf · uniq · WITH FILL",
+      "namespace": "analytics_lab.span_logs",
+      "inputSha256": "8a199fb00a524c9af3ad64f322035093a318014f6518e3d812a69b8a6e044574",
+      "result": [
+        {
+          "bucket": "2026-10-01 00:00:00",
+          "total_requests": 112,
+          "error_5xx": 9,
+          "approx_uv": 105
+        },
+        {
+          "bucket": "2026-10-01 00:15:00",
+          "total_requests": 113,
+          "error_5xx": 9,
+          "approx_uv": 105
+        },
+        {
+          "bucket": "2026-10-01 00:30:00",
+          "total_requests": 112,
+          "error_5xx": 8,
+          "approx_uv": 105
+        },
+        {
+          "bucket": "2026-10-01 00:45:00",
+          "total_requests": 0,
+          "error_5xx": 0,
+          "approx_uv": 0
+        },
+        {
+          "bucket": "2026-10-01 01:00:00",
+          "total_requests": 112,
+          "error_5xx": 7,
+          "approx_uv": 105
+        },
+        {
+          "bucket": "2026-10-01 01:15:00",
+          "total_requests": 113,
+          "error_5xx": 9,
+          "approx_uv": 105
+        },
+        {
+          "bucket": "2026-10-01 01:30:00",
+          "total_requests": 112,
+          "error_5xx": 8,
+          "approx_uv": 105
+        },
+        {
+          "bucket": "2026-10-01 01:45:00",
+          "total_requests": 113,
+          "error_5xx": 8,
+          "approx_uv": 105
+        }
+      ],
+      "outputSha256": "aab1ed8ae5b44efcb803f7cfa1ebc3c73e5d81336555230840cb3c59e0917586",
+      "execution": {
+        "durationMs": 4.81,
+        "summary": "Expression (Project names) ← Filling ← Sorting (Sorting for ORDER BY) · Granules 2/15",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 8,
+            "unit": "rows"
+          },
+          {
+            "label": "扫描行数",
+            "value": 1024,
+            "unit": "rows"
+          },
+          {
+            "label": "读取字节",
+            "value": 15399,
+            "unit": "B"
+          },
+          {
+            "label": "颗粒剪枝",
+            "value": "2/15",
+            "unit": "granules"
+          }
+        ],
+        "plan": "Expression (Project names)\n  Filling\n    Sorting (Sorting for ORDER BY)\n      Expression ((Before ORDER BY + Projection))\n        Aggregating\n          Expression (Before GROUP BY)\n            Expression ((WHERE + Change column names to column identifiers))\n              ReadFromMergeTree (analytics_lab.span_logs)\n              Indexes:\n                PrimaryKey\n                  Keys:\n                    service\n                    ts\n                  Condition: and((ts in (-Inf, 1790819999]), and((ts in [1790812800, +Inf)), (service in [\\'payment\\', \\'payment\\'])))\n                  Parts: 1/1\n                  Granules: 2/15\n                  Search Algorithm: binary search\n                  Ranges: 1"
+      }
+    },
+    {
+      "id": "03-numeric-bucket-histogram",
+      "title": "intDiv 延迟分桶与 P95 分位数统计",
+      "category": "聚合与分桶",
+      "notes": [
+        "利用整数整除 intDiv(duration_ms, 100) * 100 将请求耗时按 100ms 等宽分桶，并结合 quantileTDigest 计算桶内 P95 耗时。"
+      ],
+      "query": "-- intDiv 耗时等宽分桶直方图与桶内 P95 延迟统计\nSELECT\n  intDiv(duration_ms, 100) * 100 AS latency_bucket_ms,\n  count() AS span_count,\n  round(avg(duration_ms), 1) AS avg_ms,\n  round(quantile(0.95)(duration_ms), 1) AS p95_ms\nFROM span_logs\nWHERE service = 'checkout'\nGROUP BY latency_bucket_ms\nORDER BY latency_bucket_ms ASC;\n",
+      "status": "passed",
+      "operation": "intDiv · quantile",
+      "namespace": "analytics_lab.span_logs",
+      "inputSha256": "08ae8784feb346a06951228c116437a685a483427bc0c227d67e65c793398106",
+      "result": [
+        {
+          "latency_bucket_ms": 0,
+          "span_count": 331,
+          "avg_ms": 57.2,
+          "p95_ms": 93
+        },
+        {
+          "latency_bucket_ms": 100,
+          "span_count": 393,
+          "avg_ms": 149.3,
+          "p95_ms": 193
+        },
+        {
+          "latency_bucket_ms": 200,
+          "span_count": 392,
+          "avg_ms": 249.1,
+          "p95_ms": 293
+        },
+        {
+          "latency_bucket_ms": 300,
+          "span_count": 393,
+          "avg_ms": 348.9,
+          "p95_ms": 393
+        },
+        {
+          "latency_bucket_ms": 400,
+          "span_count": 378,
+          "avg_ms": 447,
+          "p95_ms": 489
+        }
+      ],
+      "outputSha256": "49cee38b558c974ed8776a1b4086eda88fdd8ba72358bb5a31badb75065e9e7e",
+      "execution": {
+        "durationMs": 4.48,
+        "summary": "Expression ((Project names + (Before ORDER BY + Projection) ← Sorting (Sorting for ORDER BY) ← Expression ((Before ORDER BY + Projection) · Granules 5/15",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 5,
+            "unit": "rows"
+          },
+          {
+            "label": "扫描行数",
+            "value": 2560,
+            "unit": "rows"
+          },
+          {
+            "label": "读取字节",
+            "value": 12854,
+            "unit": "B"
+          },
+          {
+            "label": "颗粒剪枝",
+            "value": "5/15",
+            "unit": "granules"
+          }
+        ],
+        "plan": "Expression ((Project names + (Before ORDER BY + Projection) [lifted up part]))\n  Sorting (Sorting for ORDER BY)\n    Expression ((Before ORDER BY + Projection))\n      Aggregating\n        Expression (Before GROUP BY)\n          Expression ((WHERE + Change column names to column identifiers))\n            ReadFromMergeTree (analytics_lab.span_logs)\n            Indexes:\n              PrimaryKey\n                Keys:\n                  service\n                Condition: (service in [\\'checkout\\', \\'checkout\\'])\n                Parts: 1/1\n                Granules: 5/15\n                Search Algorithm: binary search\n                Ranges: 1"
+      }
+    },
+    {
+      "id": "04-asof-join-fx-rates",
+      "title": "ASOF LEFT JOIN 时序最近邻汇率对齐",
+      "category": "关联与窗口",
+      "notes": [
+        "严格遵循“大事实表在左、小维表在右”原则，使用 ASOF LEFT JOIN 为每笔外币成交自动匹配不晚于成交时刻的最新一条汇率报价。"
+      ],
+      "query": "-- 大表在左、小汇率表在右：ASOF LEFT JOIN 匹配每笔交易时刻或之前最新的一条汇率\nSELECT\n  t.trade_id,\n  t.currency,\n  t.trade_ts,\n  t.amount,\n  fx.quote_ts,\n  fx.rate_to_usd,\n  round(t.amount * fx.rate_to_usd, 2) AS usd_notional\nFROM trades AS t\nASOF LEFT JOIN fx_rates AS fx\n  ON t.currency = fx.currency AND t.trade_ts >= fx.quote_ts\nORDER BY t.trade_id ASC;\n",
+      "status": "passed",
+      "operation": "ASOF LEFT JOIN",
+      "namespace": "analytics_lab.trades",
+      "inputSha256": "ebb15b711fa15789d170affdc52938e53c431a4e968cf61fc1645c029a5e3435",
+      "result": [
+        {
+          "trade_id": 1,
+          "currency": "EUR",
+          "trade_ts": "2026-10-01 08:15:00",
+          "amount": 1200,
+          "quote_ts": "2026-10-01 08:00:00",
+          "rate_to_usd": 1.085,
+          "usd_notional": 1302
+        },
+        {
+          "trade_id": 2,
+          "currency": "EUR",
+          "trade_ts": "2026-10-01 09:40:00",
+          "amount": 2500,
+          "quote_ts": "2026-10-01 09:00:00",
+          "rate_to_usd": 1.089,
+          "usd_notional": 2722.5
+        },
+        {
+          "trade_id": 3,
+          "currency": "JPY",
+          "trade_ts": "2026-10-01 09:10:00",
+          "amount": 150000,
+          "quote_ts": "2026-10-01 08:00:00",
+          "rate_to_usd": 0.0068,
+          "usd_notional": 1020
+        },
+        {
+          "trade_id": 4,
+          "currency": "JPY",
+          "trade_ts": "2026-10-01 09:50:00",
+          "amount": 200000,
+          "quote_ts": "2026-10-01 09:30:00",
+          "rate_to_usd": 0.0069,
+          "usd_notional": 1380
+        }
+      ],
+      "outputSha256": "73bea124e8a51a77a8667124ecb73743d33526b0367d25ce4713199ab0183157",
+      "execution": {
+        "durationMs": 3,
+        "summary": "Expression ((Project names + (Before ORDER BY + Projection) ← Sorting (Sorting for ORDER BY) ← Expression ((Before ORDER BY + Projection) · Granules 1/1",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "扫描行数",
+            "value": 9,
+            "unit": "rows"
+          },
+          {
+            "label": "读取字节",
+            "value": 193,
+            "unit": "B"
+          },
+          {
+            "label": "颗粒剪枝",
+            "value": "1/1",
+            "unit": "granules"
+          }
+        ],
+        "plan": "Expression ((Project names + (Before ORDER BY + Projection) [lifted up part]))\n  Sorting (Sorting for ORDER BY)\n    Expression ((Before ORDER BY + Projection))\n      Expression\n        Join\n          Expression (Change column names to column identifiers)\n            ReadFromMergeTree (analytics_lab.trades)\n            Indexes:\n              PrimaryKey\n                Condition: true\n                Parts: 1/1\n                Granules: 1/1\n                Ranges: 1\n          Expression (Change column names to column identifiers)\n            ReadFromMergeTree (analytics_lab.fx_rates)\n            Indexes:\n              PrimaryKey\n                Condition: true\n                Parts: 1/1\n                Granules: 1/1\n                Ranges: 1"
+      }
+    },
+    {
+      "id": "05-limit-by-topn",
+      "title": "LIMIT n BY 专有零子查询分组 Top-N",
+      "category": "关联与窗口",
+      "notes": [
+        "使用 ClickHouse 专有子句 ORDER BY revenue_cents DESC LIMIT 2 BY category 直接取每个品类的前 2 名，免去窗口派生表包装。"
+      ],
+      "query": "-- LIMIT 2 BY category 零子查询求每个品类营收前 2 的商品\nSELECT\n  category,\n  sku,\n  product_name,\n  revenue_cents\nFROM product_metrics\nORDER BY category ASC, revenue_cents DESC, sku ASC\nLIMIT 2 BY category;\n",
+      "status": "passed",
+      "operation": "LIMIT n BY",
+      "namespace": "analytics_lab.product_metrics",
+      "inputSha256": "f797b9537e088ef10c4f5b7208c900f5f3c140ba555833c737f1bd360be4d3c4",
+      "result": [
+        {
+          "category": "云存储",
+          "sku": "CBS-ESSD",
+          "product_name": "极速型 SSD 云硬盘",
+          "revenue_cents": 2190000
+        },
+        {
+          "category": "云存储",
+          "sku": "COS-STD",
+          "product_name": "标准对象存储包",
+          "revenue_cents": 1320000
+        },
+        {
+          "category": "计算实例",
+          "sku": "CVM-16C32G",
+          "product_name": "内存增强型 16 核实例",
+          "revenue_cents": 2420000
+        },
+        {
+          "category": "计算实例",
+          "sku": "CVM-8C16G",
+          "product_name": "通用计算型 8 核实例",
+          "revenue_cents": 1850000
+        }
+      ],
+      "outputSha256": "e53f57f94cffcfa43467fcc029c27d5b608923fedeebf0f69e3b6e7574e24f81",
+      "execution": {
+        "durationMs": 2.48,
+        "summary": "Expression (Project names) ← LimitBy ← Expression (Before LIMIT BY) · Granules 1/1",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "扫描行数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "读取字节",
+            "value": 388,
+            "unit": "B"
+          },
+          {
+            "label": "颗粒剪枝",
+            "value": "1/1",
+            "unit": "granules"
+          }
+        ],
+        "plan": "Expression (Project names)\n  LimitBy\n    Expression (Before LIMIT BY)\n      Sorting (Sorting for ORDER BY)\n        Expression ((Before ORDER BY + (Projection + Change column names to column identifiers)))\n          ReadFromMergeTree (analytics_lab.product_metrics)\n          Indexes:\n            PrimaryKey\n              Condition: true\n              Parts: 1/1\n              Granules: 1/1\n              Ranges: 1"
+      }
+    },
+    {
+      "id": "06-qualify-window-share",
+      "title": "QUALIFY 窗口排名过滤与品类占比",
+      "category": "关联与窗口",
+      "notes": [
+        "在同一层 SELECT 中计算商品占所属品类总营收的百分比，并用 QUALIFY ROW_NUMBER() OVER (...) <= 2 过滤窗口结果。"
+      ],
+      "query": "-- 计算窗口品类营收占比并用 QUALIFY 直接筛选各品类前 2 名\nSELECT\n  category,\n  sku,\n  revenue_cents,\n  round(revenue_cents * 100.0 / sum(revenue_cents) OVER (PARTITION BY category), 2) AS category_share_pct\nFROM product_metrics\nQUALIFY ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue_cents DESC, sku ASC) <= 2\nORDER BY category ASC, revenue_cents DESC;\n",
+      "status": "passed",
+      "operation": "QUALIFY · OVER",
+      "namespace": "analytics_lab.product_metrics",
+      "inputSha256": "4fe76aa0d9d7bdd5710f91f52a0fb146e4bd2d96581a8cceb641cd67e3a05eae",
+      "result": [
+        {
+          "category": "云存储",
+          "sku": "CBS-ESSD",
+          "revenue_cents": 2190000,
+          "category_share_pct": 54.07
+        },
+        {
+          "category": "云存储",
+          "sku": "COS-STD",
+          "revenue_cents": 1320000,
+          "category_share_pct": 32.59
+        },
+        {
+          "category": "计算实例",
+          "sku": "CVM-16C32G",
+          "revenue_cents": 2420000,
+          "category_share_pct": 46.27
+        },
+        {
+          "category": "计算实例",
+          "sku": "CVM-8C16G",
+          "revenue_cents": 1850000,
+          "category_share_pct": 35.37
+        }
+      ],
+      "outputSha256": "c7d7f85c8488419d0028707dffed1e7ad4fdfcf6431c61d3e3388937acdbaaec",
+      "execution": {
+        "durationMs": 2.94,
+        "summary": "Expression ((Project names + (Before ORDER BY + Projection) ← Sorting (Sorting for ORDER BY) ← Expression ((Before ORDER BY + Projection) · Granules 1/1",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "扫描行数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "读取字节",
+            "value": 196,
+            "unit": "B"
+          },
+          {
+            "label": "颗粒剪枝",
+            "value": "1/1",
+            "unit": "granules"
+          }
+        ],
+        "plan": "Expression ((Project names + (Before ORDER BY + Projection) [lifted up part]))\n  Sorting (Sorting for ORDER BY)\n    Expression ((Before ORDER BY + Projection))\n      Filter (QUALIFY)\n        Window (Window step for window \\'PARTITION BY __table1.category\\')\n          Window (Window step for window \\'PARTITION BY __table1.category ORDER BY __table1.revenue_cents DESC, __table1.sku ASC\\')\n            Sorting (Sorting for window \\'PARTITION BY __table1.category ORDER BY __table1.revenue_cents DESC, __table1.sku ASC\\')\n              Expression ((Before WINDOW + Change column names to column identifiers))\n                ReadFromMergeTree (analytics_lab.product_metrics)\n                Indexes:\n                  PrimaryKey\n                    Condition: true\n                    Parts: 1/1\n                    Granules: 1/1\n                    Ranges: 1"
+      }
+    },
+    {
+      "id": "07-array-exists-same-element",
+      "title": "arrayExists 数组同元素多条件向量化匹配",
+      "category": "JSON 与数组",
+      "notes": [
+        "使用高阶函数 arrayExists((g, s) -> g = 'A' AND s <= 8, grades_grade, grades_score) 在平行列式数组上确保多个过滤条件命中同一次检查记录。"
+      ],
+      "query": "-- arrayExists 高阶函数约束平行数组的同一索引位置同时满足 grade = 'A' 且 score <= 8\nSELECT\n  store_id,\n  store_name,\n  city,\n  grades_grade,\n  grades_score\nFROM store_inspections\nWHERE arrayExists((g, s) -> g = 'A' AND s <= 8, grades_grade, grades_score)\nORDER BY store_id ASC;\n",
+      "status": "passed",
+      "operation": "arrayExists · Nested",
+      "namespace": "analytics_lab.store_inspections",
+      "inputSha256": "9be2b57f9ffad42743f2d77abf50a46ff2ac09e10a841ed62e9fc90abd298dfe",
+      "result": [
+        {
+          "store_id": 101,
+          "store_name": "静安中心店",
+          "city": "上海",
+          "grades_grade": [
+            "B",
+            "A"
+          ],
+          "grades_score": [
+            14,
+            6
+          ]
+        },
+        {
+          "store_id": 103,
+          "store_name": "南山科技店",
+          "city": "深圳",
+          "grades_grade": [
+            "A",
+            "A"
+          ],
+          "grades_score": [
+            8,
+            12
+          ]
+        }
+      ],
+      "outputSha256": "166fafbd1f1b7959cac13419c6cd624aef705cd8c966bcaecfc0c1ffa6589ecb",
+      "execution": {
+        "durationMs": 3.44,
+        "summary": "Expression (Project names) ← Sorting (Sorting for ORDER BY) ← Expression ((Before ORDER BY + Projection) · Granules 1/1",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 2,
+            "unit": "rows"
+          },
+          {
+            "label": "扫描行数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "读取字节",
+            "value": 296,
+            "unit": "B"
+          },
+          {
+            "label": "颗粒剪枝",
+            "value": "1/1",
+            "unit": "granules"
+          }
+        ],
+        "plan": "Expression (Project names)\n  Sorting (Sorting for ORDER BY)\n    Expression ((Before ORDER BY + Projection))\n      Expression ((WHERE + Change column names to column identifiers))\n        ReadFromMergeTree (analytics_lab.store_inspections)\n        Indexes:\n          PrimaryKey\n            Condition: true\n            Parts: 1/1\n            Granules: 1/1\n            Ranges: 1"
+      }
+    },
+    {
+      "id": "08-replacing-mergetree-argmax",
+      "title": "ReplacingMergeTree 单趟 argMax 强一致去重读",
+      "category": "幂等去重",
+      "notes": [
+        "后台异步合并尚未触发时，按业务主键分组并用 argMax(col, ver) 取最高版本字段值、过滤 is_deleted = 1 的软删除记录，无需阻塞等待后台 Merge。"
+      ],
+      "query": "-- ReplacingMergeTree 未合并分片下通过 argMax 按最新版本号强一致去重并排除软删除行\nSELECT\n  doc_id,\n  argMax(title, ver) AS latest_title,\n  argMax(status, ver) AS latest_status,\n  max(ver) AS latest_ver\nFROM doc_changelog\nWHERE tenant_id = 101\nGROUP BY doc_id\nHAVING argMax(is_deleted, ver) = 0\nORDER BY doc_id ASC;\n",
+      "status": "passed",
+      "operation": "ReplacingMergeTree · argMax",
+      "namespace": "analytics_lab.doc_changelog",
+      "inputSha256": "0620496aa2823ba65b3569f5a5ac5278353545f38fc3e919ab48b875326d9adb",
+      "result": [
+        {
+          "doc_id": "doc-1",
+          "latest_title": "ClickHouse 索引设计终版",
+          "latest_status": "PUBLISHED",
+          "latest_ver": 2
+        },
+        {
+          "doc_id": "doc-3",
+          "latest_title": "列式压缩基准报告",
+          "latest_status": "PUBLISHED",
+          "latest_ver": 1
+        }
+      ],
+      "outputSha256": "3881b8170ecf7366d82c68cea64d607f23c53e7f369f75b8ed2a713b29012b5c",
+      "execution": {
+        "durationMs": 5.49,
+        "summary": "Expression (Project names) ← Sorting (Sorting for ORDER BY) ← Expression ((Before ORDER BY + Projection) · Granules 2/2",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 2,
+            "unit": "rows"
+          },
+          {
+            "label": "扫描行数",
+            "value": 5,
+            "unit": "rows"
+          },
+          {
+            "label": "读取字节",
+            "value": 377,
+            "unit": "B"
+          },
+          {
+            "label": "颗粒剪枝",
+            "value": "2/2",
+            "unit": "granules"
+          }
+        ],
+        "plan": "Expression (Project names)\n  Sorting (Sorting for ORDER BY)\n    Expression ((Before ORDER BY + Projection))\n      Filter (HAVING)\n        Aggregating\n          Expression (Before GROUP BY)\n            Expression ((WHERE + Change column names to column identifiers))\n              ReadFromMergeTree (analytics_lab.doc_changelog)\n              Indexes:\n                PrimaryKey\n                  Keys:\n                    tenant_id\n                  Condition: (tenant_id in [101, 101])\n                  Parts: 2/2\n                  Granules: 2/2\n                  Search Algorithm: binary search\n                  Ranges: 2"
+      }
+    }
+  ]
+}

@@ -8,16 +8,16 @@
   "source": {
     "label": "Hello Docker · MongoDB MFlix",
     "url": "https://github.com/xy2401/hello-docker/tree/main/compose/mongo-samples",
-    "recordedAt": "2026-10-07T14:42:39.157Z",
-    "engine": "MongoDB 7.0.43 · mongosh 2.12.0",
-    "runId": "20261007T144227Z-4564",
+    "recordedAt": "2026-12-19T02:05:30.811Z",
+    "engine": "MongoDB 8.0.29 · mongosh 2.10.0",
+    "runId": "20261219T020512Z-3748",
     "repository": "https://github.com/mongodb/sample-app-nodejs-mflix",
     "commit": "1f7dcdba04f6212a5fd4842135973e28a0a2d741",
     "license": "Apache-2.0",
     "licenseUrl": "/sample-data/mongodb.LICENSE",
     "manifestSha256": "d894b180d14972435e1ab77fd4d84ca4729101f12442982abe788b856b1aff55",
-    "recordedManifestSha256": "8f19a98cd53a7045ed2671a4c70d453c7ebc5b35c0312e1b688cb57c812d9394",
-    "note": "案例清单已更名；历史记录保留原清单哈希。所有输入、已有结果和运行脚本均已按原始记录核对。"
+    "recordedManifestSha256": "d894b180d14972435e1ab77fd4d84ca4729101f12442982abe788b856b1aff55",
+    "note": "所有输入语句、查询结果、执行计划与运行脚本均已按本次采集记录核对 SHA-256。"
   },
   "examples": [
     {
@@ -394,7 +394,202 @@
           }
         }
       ],
-      "outputSha256": "2d40630ebb5c4cfe1808f1e1de6d9c0908e547c526280d2b60e64038f2c375f9"
+      "outputSha256": "2d40630ebb5c4cfe1808f1e1de6d9c0908e547c526280d2b60e64038f2c375f9",
+      "execution": {
+        "durationMs": 13,
+        "summary": "COLLSCAN → SORT · 扫描 0 键 / 21,349 文档",
+        "metrics": [
+          {
+            "label": "扫描索引键",
+            "value": 0,
+            "unit": "keys"
+          },
+          {
+            "label": "扫描文档",
+            "value": 21349,
+            "unit": "docs"
+          },
+          {
+            "label": "返回记录",
+            "value": 5,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "explainVersion": "1",
+          "queryPlanner": {
+            "namespace": "sample_mflix.movies",
+            "parsedQuery": {
+              "$and": [
+                {
+                  "year": {
+                    "$eq": 2000
+                  }
+                },
+                {
+                  "imdb.rating": {
+                    "$lte": 9
+                  }
+                },
+                {
+                  "imdb.rating": {
+                    "$gte": 7
+                  }
+                },
+                {
+                  "genres": {
+                    "$regex": "Drama",
+                    "$options": "i"
+                  }
+                }
+              ]
+            },
+            "indexFilterSet": false,
+            "queryHash": "600B8953",
+            "planCacheShapeHash": "600B8953",
+            "planCacheKey": "64F09BAF",
+            "optimizationTimeMillis": 0,
+            "maxIndexedOrSolutionsReached": false,
+            "maxIndexedAndSolutionsReached": false,
+            "maxScansToExplodeReached": false,
+            "prunedSimilarIndexes": false,
+            "winningPlan": {
+              "isCached": false,
+              "stage": "SORT",
+              "sortPattern": {
+                "title": 1
+              },
+              "memLimit": 104857600,
+              "limitAmount": 5,
+              "type": "simple",
+              "inputStage": {
+                "stage": "COLLSCAN",
+                "filter": {
+                  "$and": [
+                    {
+                      "year": {
+                        "$eq": 2000
+                      }
+                    },
+                    {
+                      "imdb.rating": {
+                        "$lte": 9
+                      }
+                    },
+                    {
+                      "imdb.rating": {
+                        "$gte": 7
+                      }
+                    },
+                    {
+                      "genres": {
+                        "$regex": "Drama",
+                        "$options": "i"
+                      }
+                    }
+                  ]
+                },
+                "direction": "forward"
+              }
+            },
+            "rejectedPlans": []
+          },
+          "executionStats": {
+            "executionSuccess": true,
+            "nReturned": 5,
+            "executionTimeMillis": 13,
+            "totalKeysExamined": 0,
+            "totalDocsExamined": 21349,
+            "executionStages": {
+              "isCached": false,
+              "stage": "SORT",
+              "nReturned": 5,
+              "executionTimeMillisEstimate": 10,
+              "works": 21356,
+              "advanced": 5,
+              "needTime": 21350,
+              "needYield": 0,
+              "saveState": 0,
+              "restoreState": 0,
+              "isEOF": 1,
+              "sortPattern": {
+                "title": 1
+              },
+              "memLimit": 104857600,
+              "limitAmount": 5,
+              "type": "simple",
+              "totalDataSizeSorted": 7705,
+              "usedDisk": false,
+              "spills": 0,
+              "spilledDataStorageSize": 0,
+              "inputStage": {
+                "stage": "COLLSCAN",
+                "filter": {
+                  "$and": [
+                    {
+                      "year": {
+                        "$eq": 2000
+                      }
+                    },
+                    {
+                      "imdb.rating": {
+                        "$lte": 9
+                      }
+                    },
+                    {
+                      "imdb.rating": {
+                        "$gte": 7
+                      }
+                    },
+                    {
+                      "genres": {
+                        "$regex": "Drama",
+                        "$options": "i"
+                      }
+                    }
+                  ]
+                },
+                "nReturned": 154,
+                "executionTimeMillisEstimate": 10,
+                "works": 21350,
+                "advanced": 154,
+                "needTime": 21195,
+                "needYield": 0,
+                "saveState": 0,
+                "restoreState": 0,
+                "isEOF": 1,
+                "direction": "forward",
+                "docsExamined": 21349
+              }
+            }
+          },
+          "command": {
+            "find": "movies",
+            "filter": {
+              "genres": {
+                "$regex": {
+                  "$regularExpression": {
+                    "pattern": "Drama",
+                    "options": "i"
+                  }
+                }
+              },
+              "year": 2000,
+              "imdb.rating": {
+                "$gte": 7,
+                "$lte": 9
+              }
+            },
+            "sort": {
+              "title": 1
+            },
+            "skip": 0,
+            "limit": 5,
+            "$db": "sample_mflix"
+          },
+          "ok": 1
+        }
+      }
     },
     {
       "id": "02-distinct-genres",
@@ -435,7 +630,79 @@
         "War",
         "Western"
       ],
-      "outputSha256": "004a61b3947c069ffc33f9aed4a65c5a56bee25b34805510bc648a17b3354e91"
+      "outputSha256": "004a61b3947c069ffc33f9aed4a65c5a56bee25b34805510bc648a17b3354e91",
+      "execution": {
+        "durationMs": 8,
+        "summary": "COLLSCAN · 扫描 0 键 / 21,349 文档",
+        "metrics": [
+          {
+            "label": "扫描索引键",
+            "value": 0,
+            "unit": "keys"
+          },
+          {
+            "label": "扫描文档",
+            "value": 21349,
+            "unit": "docs"
+          },
+          {
+            "label": "返回记录",
+            "value": 21349,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "explainVersion": "1",
+          "queryPlanner": {
+            "namespace": "sample_mflix.movies",
+            "parsedQuery": {},
+            "indexFilterSet": false,
+            "queryHash": "8F2383EE",
+            "planCacheShapeHash": "8F2383EE",
+            "planCacheKey": "7DF350EE",
+            "optimizationTimeMillis": 0,
+            "maxIndexedOrSolutionsReached": false,
+            "maxIndexedAndSolutionsReached": false,
+            "maxScansToExplodeReached": false,
+            "prunedSimilarIndexes": false,
+            "winningPlan": {
+              "isCached": false,
+              "stage": "COLLSCAN",
+              "direction": "forward"
+            },
+            "rejectedPlans": []
+          },
+          "executionStats": {
+            "executionSuccess": true,
+            "nReturned": 21349,
+            "executionTimeMillis": 8,
+            "totalKeysExamined": 0,
+            "totalDocsExamined": 21349,
+            "executionStages": {
+              "isCached": false,
+              "stage": "COLLSCAN",
+              "nReturned": 21349,
+              "executionTimeMillisEstimate": 2,
+              "works": 21350,
+              "advanced": 21349,
+              "needTime": 0,
+              "needYield": 0,
+              "saveState": 0,
+              "restoreState": 0,
+              "isEOF": 1,
+              "direction": "forward",
+              "docsExamined": 21349
+            }
+          },
+          "command": {
+            "distinct": "movies",
+            "key": "genres",
+            "query": {},
+            "$db": "sample_mflix"
+          },
+          "ok": 1
+        }
+      }
     },
     {
       "id": "03-find-movie",
@@ -515,7 +782,84 @@
         },
         "num_mflix_comments": 0
       },
-      "outputSha256": "3e73c864a77937d02bf7b5409eb0384d111bc8a32a1118628421ff2254148e3a"
+      "outputSha256": "3e73c864a77937d02bf7b5409eb0384d111bc8a32a1118628421ff2254148e3a",
+      "execution": {
+        "durationMs": 0,
+        "summary": "EXPRESS_IXSCAN(_id_) · 扫描 1 键 / 1 文档",
+        "metrics": [
+          {
+            "label": "扫描索引键",
+            "value": 1,
+            "unit": "keys"
+          },
+          {
+            "label": "扫描文档",
+            "value": 1,
+            "unit": "docs"
+          },
+          {
+            "label": "返回记录",
+            "value": 1,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "explainVersion": "1",
+          "queryPlanner": {
+            "namespace": "sample_mflix.movies",
+            "parsedQuery": {
+              "_id": {
+                "$eq": {
+                  "$oid": "573a1390f29313caabcd42e8"
+                }
+              }
+            },
+            "indexFilterSet": false,
+            "queryHash": "9B5DE45B",
+            "planCacheShapeHash": "9B5DE45B",
+            "planCacheKey": "B4738D99",
+            "optimizationTimeMillis": 0,
+            "maxIndexedOrSolutionsReached": false,
+            "maxIndexedAndSolutionsReached": false,
+            "maxScansToExplodeReached": false,
+            "prunedSimilarIndexes": false,
+            "winningPlan": {
+              "isCached": false,
+              "stage": "EXPRESS_IXSCAN",
+              "keyPattern": "{ _id: 1 }",
+              "indexName": "_id_"
+            },
+            "rejectedPlans": []
+          },
+          "executionStats": {
+            "executionSuccess": true,
+            "nReturned": 1,
+            "executionTimeMillis": 0,
+            "totalKeysExamined": 1,
+            "totalDocsExamined": 1,
+            "executionStages": {
+              "isCached": false,
+              "stage": "EXPRESS_IXSCAN",
+              "keyPattern": "{ _id: 1 }",
+              "indexName": "_id_",
+              "keysExamined": 1,
+              "docsExamined": 1,
+              "nReturned": 1
+            }
+          },
+          "command": {
+            "find": "movies",
+            "filter": {
+              "_id": {
+                "$oid": "573a1390f29313caabcd42e8"
+              }
+            },
+            "limit": 1,
+            "$db": "sample_mflix"
+          },
+          "ok": 1
+        }
+      }
     },
     {
       "id": "04-insert-one",
@@ -801,7 +1145,205 @@
           "num_mflix_comments": 0
         }
       ],
-      "outputSha256": "89326afc08df8a74dcf90d31d0c4e4fe985cfe472d59f89e8cd7f454829d5330"
+      "outputSha256": "89326afc08df8a74dcf90d31d0c4e4fe985cfe472d59f89e8cd7f454829d5330",
+      "execution": {
+        "durationMs": 0,
+        "summary": "IXSCAN(text_search_index) → FETCH → TEXT_MATCH(text_search_index) → SORT · 扫描 1 键 / 1 文档",
+        "metrics": [
+          {
+            "label": "扫描索引键",
+            "value": 1,
+            "unit": "keys"
+          },
+          {
+            "label": "扫描文档",
+            "value": 1,
+            "unit": "docs"
+          },
+          {
+            "label": "返回记录",
+            "value": 1,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "explainVersion": "1",
+          "queryPlanner": {
+            "namespace": "hello_case_validation_6b25e66200d52dc10fdc4683.movies",
+            "parsedQuery": {
+              "$text": {
+                "$search": "spaceship",
+                "$language": "english",
+                "$caseSensitive": false,
+                "$diacriticSensitive": false
+              }
+            },
+            "indexFilterSet": false,
+            "queryHash": "5925CAD2",
+            "planCacheShapeHash": "5925CAD2",
+            "planCacheKey": "A66A758F",
+            "optimizationTimeMillis": 0,
+            "maxIndexedOrSolutionsReached": false,
+            "maxIndexedAndSolutionsReached": false,
+            "maxScansToExplodeReached": false,
+            "prunedSimilarIndexes": false,
+            "winningPlan": {
+              "isCached": false,
+              "stage": "SORT",
+              "sortPattern": {
+                "title": 1
+              },
+              "memLimit": 104857600,
+              "limitAmount": 20,
+              "type": "simple",
+              "inputStage": {
+                "stage": "TEXT_MATCH",
+                "indexPrefix": {},
+                "indexName": "text_search_index",
+                "parsedTextQuery": {
+                  "terms": [
+                    "spaceship"
+                  ],
+                  "negatedTerms": [],
+                  "phrases": [],
+                  "negatedPhrases": []
+                },
+                "textIndexVersion": 3,
+                "inputStage": {
+                  "stage": "FETCH",
+                  "inputStage": {
+                    "stage": "IXSCAN",
+                    "keyPattern": {
+                      "_fts": "text",
+                      "_ftsx": 1
+                    },
+                    "indexName": "text_search_index",
+                    "isMultiKey": true,
+                    "isUnique": false,
+                    "isSparse": false,
+                    "isPartial": false,
+                    "indexVersion": 2,
+                    "direction": "backward",
+                    "indexBounds": {}
+                  }
+                }
+              }
+            },
+            "rejectedPlans": []
+          },
+          "executionStats": {
+            "executionSuccess": true,
+            "nReturned": 1,
+            "executionTimeMillis": 0,
+            "totalKeysExamined": 1,
+            "totalDocsExamined": 1,
+            "executionStages": {
+              "isCached": false,
+              "stage": "SORT",
+              "nReturned": 1,
+              "executionTimeMillisEstimate": 0,
+              "works": 4,
+              "advanced": 1,
+              "needTime": 2,
+              "needYield": 0,
+              "saveState": 0,
+              "restoreState": 0,
+              "isEOF": 1,
+              "sortPattern": {
+                "title": 1
+              },
+              "memLimit": 104857600,
+              "limitAmount": 20,
+              "type": "simple",
+              "totalDataSizeSorted": 1044,
+              "usedDisk": false,
+              "spills": 0,
+              "spilledDataStorageSize": 0,
+              "inputStage": {
+                "stage": "TEXT_MATCH",
+                "nReturned": 1,
+                "executionTimeMillisEstimate": 0,
+                "works": 2,
+                "advanced": 1,
+                "needTime": 0,
+                "needYield": 0,
+                "saveState": 0,
+                "restoreState": 0,
+                "isEOF": 1,
+                "indexPrefix": {},
+                "indexName": "text_search_index",
+                "parsedTextQuery": {
+                  "terms": [
+                    "spaceship"
+                  ],
+                  "negatedTerms": [],
+                  "phrases": [],
+                  "negatedPhrases": []
+                },
+                "textIndexVersion": 3,
+                "docsRejected": 0,
+                "inputStage": {
+                  "stage": "FETCH",
+                  "nReturned": 1,
+                  "executionTimeMillisEstimate": 0,
+                  "works": 2,
+                  "advanced": 1,
+                  "needTime": 0,
+                  "needYield": 0,
+                  "saveState": 0,
+                  "restoreState": 0,
+                  "isEOF": 1,
+                  "docsExamined": 1,
+                  "alreadyHasObj": 0,
+                  "inputStage": {
+                    "stage": "IXSCAN",
+                    "nReturned": 1,
+                    "executionTimeMillisEstimate": 0,
+                    "works": 2,
+                    "advanced": 1,
+                    "needTime": 0,
+                    "needYield": 0,
+                    "saveState": 0,
+                    "restoreState": 0,
+                    "isEOF": 1,
+                    "keyPattern": {
+                      "_fts": "text",
+                      "_ftsx": 1
+                    },
+                    "indexName": "text_search_index",
+                    "isMultiKey": true,
+                    "isUnique": false,
+                    "isSparse": false,
+                    "isPartial": false,
+                    "indexVersion": 2,
+                    "direction": "backward",
+                    "indexBounds": {},
+                    "keysExamined": 1,
+                    "seeks": 1,
+                    "dupsTested": 1,
+                    "dupsDropped": 0
+                  }
+                }
+              }
+            }
+          },
+          "command": {
+            "find": "movies",
+            "filter": {
+              "$text": {
+                "$search": "spaceship"
+              }
+            },
+            "sort": {
+              "title": 1
+            },
+            "skip": 0,
+            "limit": 20,
+            "$db": "hello_case_validation_6b25e66200d52dc10fdc4683"
+          },
+          "ok": 1
+        }
+      }
     },
     {
       "id": "12-comments-report",
@@ -843,7 +1385,728 @@
           "totalComments": 1
         }
       ],
-      "outputSha256": "4aa9e8e30cf3cabbe7f09eb5d28e93eaa740163169c2d8fd6f29aa50c69b071f"
+      "outputSha256": "4aa9e8e30cf3cabbe7f09eb5d28e93eaa740163169c2d8fd6f29aa50c69b071f",
+      "execution": {
+        "durationMs": 8,
+        "summary": "IXSCAN(_id_) → FETCH → PROJECTION_DEFAULT → EQ_LOOKUP → $match → $addFields → $sort → $project · 扫描 1 键 / 41,080 文档",
+        "metrics": [
+          {
+            "label": "扫描索引键",
+            "value": 1,
+            "unit": "keys"
+          },
+          {
+            "label": "扫描文档",
+            "value": 41080,
+            "unit": "docs"
+          },
+          {
+            "label": "返回记录",
+            "value": 1,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "explainVersion": "2",
+          "stages": [
+            {
+              "$cursor": {
+                "queryPlanner": {
+                  "namespace": "sample_mflix.movies",
+                  "parsedQuery": {
+                    "$and": [
+                      {
+                        "_id": {
+                          "$eq": {
+                            "$oid": "573a1390f29313caabcd446f"
+                          }
+                        }
+                      },
+                      {
+                        "year": {
+                          "$type": [
+                            "number"
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "indexFilterSet": false,
+                  "queryHash": "99E7857F",
+                  "planCacheShapeHash": "99E7857F",
+                  "planCacheKey": "3D7A730B",
+                  "optimizationTimeMillis": 0,
+                  "maxIndexedOrSolutionsReached": false,
+                  "maxIndexedAndSolutionsReached": false,
+                  "maxScansToExplodeReached": false,
+                  "prunedSimilarIndexes": false,
+                  "winningPlan": {
+                    "isCached": false,
+                    "queryPlan": {
+                      "stage": "EQ_LOOKUP",
+                      "planNodeId": 4,
+                      "foreignCollection": "sample_mflix.comments",
+                      "localField": "_id",
+                      "foreignField": "movie_id",
+                      "asField": "comments",
+                      "strategy": "NestedLoopJoin",
+                      "scanDirection": "forward",
+                      "inputStage": {
+                        "stage": "PROJECTION_DEFAULT",
+                        "planNodeId": 3,
+                        "transformBy": {
+                          "_id": true,
+                          "genres": true,
+                          "imdb": {
+                            "rating": true
+                          },
+                          "title": true,
+                          "year": true
+                        },
+                        "inputStage": {
+                          "stage": "FETCH",
+                          "planNodeId": 2,
+                          "filter": {
+                            "year": {
+                              "$type": [
+                                "number"
+                              ]
+                            }
+                          },
+                          "inputStage": {
+                            "stage": "IXSCAN",
+                            "planNodeId": 1,
+                            "keyPattern": {
+                              "_id": 1
+                            },
+                            "indexName": "_id_",
+                            "isMultiKey": false,
+                            "isUnique": true,
+                            "isSparse": false,
+                            "isPartial": false,
+                            "indexVersion": 2,
+                            "direction": "forward",
+                            "indexBounds": {
+                              "_id": [
+                                "[ObjectId('573a1390f29313caabcd446f'), ObjectId('573a1390f29313caabcd446f')]"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "slotBasedPlan": {
+                      "slots": "$$RESULT=s23 env: { s5 = {\"_id\" : 1} }",
+                      "stages": "[4] mkobj s23 s9 [] drop [comments = s22] true false \n[4] nlj inner [s9] [s17] \n    left \n        [4] nlj inner [s9] [s9] \n            left \n                [3] project [s9 = makeBsonObj(MakeObjSpec([_id, genres, imdb = MakeObj([rating], Closed, RetNothing), title, year], Closed, RetNothing), s6, false)] \n                [2] filter {traverseF(s8, lambda(l2.0) { (typeMatch(move(l2.0), 851970) ?: false) }, false)} \n                [2] nlj inner [] [s1, s2, s3, s4, s5] \n                    left \n                        [1] ixseek KS(64573A1390F29313CAABCD446F0104) KS(64573A1390F29313CAABCD446FFE04) s4 s1 s2 s3 [] @\"a20a9dda-0292-4b6d-af97-ae4a1e0e4748\" @\"_id_\" true \n                    right \n                        [2] limit 1ll \n                        [2] seek s1 s6 s7 s2 s3 s4 s5 none none [s8 = year] @\"a20a9dda-0292-4b6d-af97-ae4a1e0e4748\" true false \n            right \n                [4] project [s17 = \n                    if isArrayEmpty(s15) \n                    then [null] \n                    else s15 \n               ] \n                [4] group [] [s15 = addToSet(s13)] spillSlots[s16] mergingExprs[aggSetUnion(s16)] \n                [4] unwind s13 s14 s12 true \n                [4] project [s12 = getField(s9, \"_id\")] \n                [4] limit 1ll \n                [4] coscan \n    right \n        [4] limit 1ll \n        [4] union [s22] \n            branch0 [s20] \n                [4] project [s20 = getElement(s18, 0)] \n                [4] group [] [s18 = addToArrayCapped(s10, 104857600)] spillSlots[s19] mergingExprs[aggConcatArraysCapped(s19, 104857600)] \n                [4] filter {traverseF((getField(s10, \"movie_id\") ?: null), lambda(l3.0) { isMember(l3.0, s17) }, true)} \n                [4] scan s10 s11 none none none none none none [] @\"f6b8c7b1-bf0d-4487-9703-3add20b67b92\" true false \n            branch1 [s21] \n                [4] project [s21 = []] \n                [4] limit 1ll \n                [4] coscan \n"
+                    }
+                  },
+                  "rejectedPlans": []
+                },
+                "executionStats": {
+                  "executionSuccess": true,
+                  "nReturned": 1,
+                  "executionTimeMillis": 8,
+                  "totalKeysExamined": 1,
+                  "totalDocsExamined": 41080,
+                  "executionStages": {
+                    "stage": "mkobj",
+                    "planNodeId": 4,
+                    "nReturned": 1,
+                    "executionTimeMillisEstimate": 0,
+                    "opens": 1,
+                    "closes": 1,
+                    "saveState": 1,
+                    "restoreState": 1,
+                    "isEOF": 1,
+                    "objSlot": 23,
+                    "rootSlot": 9,
+                    "fieldBehavior": "drop",
+                    "fields": [],
+                    "projectFields": [
+                      "comments"
+                    ],
+                    "projectSlots": [
+                      22
+                    ],
+                    "forceNewObject": true,
+                    "returnOldObject": false,
+                    "inputStage": {
+                      "stage": "nlj",
+                      "planNodeId": 4,
+                      "nReturned": 1,
+                      "executionTimeMillisEstimate": 0,
+                      "opens": 1,
+                      "closes": 1,
+                      "saveState": 1,
+                      "restoreState": 1,
+                      "isEOF": 1,
+                      "totalDocsExamined": 41080,
+                      "totalKeysExamined": 1,
+                      "collectionScans": 1,
+                      "collectionSeeks": 1,
+                      "indexScans": 0,
+                      "indexSeeks": 1,
+                      "indexesUsed": [
+                        "_id_"
+                      ],
+                      "innerOpens": 1,
+                      "innerCloses": 1,
+                      "outerProjects": [
+                        9
+                      ],
+                      "outerCorrelated": [
+                        17
+                      ],
+                      "outerStage": {
+                        "stage": "nlj",
+                        "planNodeId": 4,
+                        "nReturned": 1,
+                        "executionTimeMillisEstimate": 0,
+                        "opens": 1,
+                        "closes": 1,
+                        "saveState": 1,
+                        "restoreState": 1,
+                        "isEOF": 1,
+                        "totalDocsExamined": 1,
+                        "totalKeysExamined": 1,
+                        "collectionScans": 0,
+                        "collectionSeeks": 1,
+                        "indexScans": 0,
+                        "indexSeeks": 1,
+                        "indexesUsed": [
+                          "_id_"
+                        ],
+                        "innerOpens": 1,
+                        "innerCloses": 1,
+                        "outerProjects": [
+                          9
+                        ],
+                        "outerCorrelated": [
+                          9
+                        ],
+                        "outerStage": {
+                          "stage": "project",
+                          "planNodeId": 3,
+                          "nReturned": 1,
+                          "executionTimeMillisEstimate": 0,
+                          "opens": 1,
+                          "closes": 1,
+                          "saveState": 1,
+                          "restoreState": 1,
+                          "isEOF": 1,
+                          "projections": {
+                            "9": "makeBsonObj(MakeObjSpec([_id, genres, imdb = MakeObj([rating], Closed, RetNothing), title, year], Closed, RetNothing), s6, false) "
+                          },
+                          "inputStage": {
+                            "stage": "filter",
+                            "planNodeId": 2,
+                            "nReturned": 1,
+                            "executionTimeMillisEstimate": 0,
+                            "opens": 1,
+                            "closes": 1,
+                            "saveState": 1,
+                            "restoreState": 1,
+                            "isEOF": 1,
+                            "numTested": 1,
+                            "filter": "traverseF(s8, lambda(l2.0) { (typeMatch(move(l2.0), 851970) ?: false) }, false) ",
+                            "inputStage": {
+                              "stage": "nlj",
+                              "planNodeId": 2,
+                              "nReturned": 1,
+                              "executionTimeMillisEstimate": 0,
+                              "opens": 1,
+                              "closes": 1,
+                              "saveState": 1,
+                              "restoreState": 1,
+                              "isEOF": 1,
+                              "totalDocsExamined": 1,
+                              "totalKeysExamined": 1,
+                              "collectionScans": 0,
+                              "collectionSeeks": 1,
+                              "indexScans": 0,
+                              "indexSeeks": 1,
+                              "indexesUsed": [
+                                "_id_"
+                              ],
+                              "innerOpens": 1,
+                              "innerCloses": 1,
+                              "outerProjects": [],
+                              "outerCorrelated": [
+                                1,
+                                2,
+                                3,
+                                4,
+                                5
+                              ],
+                              "outerStage": {
+                                "stage": "ixseek",
+                                "planNodeId": 1,
+                                "nReturned": 1,
+                                "executionTimeMillisEstimate": 0,
+                                "opens": 1,
+                                "closes": 1,
+                                "saveState": 1,
+                                "restoreState": 1,
+                                "isEOF": 1,
+                                "indexName": "_id_",
+                                "keysExamined": 1,
+                                "seeks": 1,
+                                "numReads": 1,
+                                "indexKeySlot": 4,
+                                "recordIdSlot": 1,
+                                "snapshotIdSlot": 2,
+                                "indexIdentSlot": 3,
+                                "outputSlots": [],
+                                "indexKeysToInclude": "00000000000000000000000000000000",
+                                "seekKeyLow": "KS(64573A1390F29313CAABCD446F0104) ",
+                                "seekKeyHigh": "KS(64573A1390F29313CAABCD446FFE04) "
+                              },
+                              "innerStage": {
+                                "stage": "limit",
+                                "planNodeId": 2,
+                                "nReturned": 1,
+                                "executionTimeMillisEstimate": 0,
+                                "opens": 1,
+                                "closes": 1,
+                                "saveState": 1,
+                                "restoreState": 1,
+                                "isEOF": 1,
+                                "limit": 1,
+                                "inputStage": {
+                                  "stage": "seek",
+                                  "planNodeId": 2,
+                                  "nReturned": 1,
+                                  "executionTimeMillisEstimate": 0,
+                                  "opens": 1,
+                                  "closes": 1,
+                                  "saveState": 1,
+                                  "restoreState": 1,
+                                  "isEOF": 0,
+                                  "numReads": 1,
+                                  "recordSlot": 6,
+                                  "recordIdSlot": 7,
+                                  "seekRecordIdSlot": 1,
+                                  "snapshotIdSlot": 2,
+                                  "indexIdentSlot": 3,
+                                  "indexKeySlot": 4,
+                                  "indexKeyPatternSlot": 5,
+                                  "scanFieldNames": [
+                                    "year"
+                                  ],
+                                  "scanFieldSlots": [
+                                    8
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "innerStage": {
+                          "stage": "project",
+                          "planNodeId": 4,
+                          "nReturned": 1,
+                          "executionTimeMillisEstimate": 0,
+                          "opens": 1,
+                          "closes": 1,
+                          "saveState": 1,
+                          "restoreState": 1,
+                          "isEOF": 1,
+                          "projections": {
+                            "17": "\n    if isArrayEmpty(s15) \n    then [null] \n    else s15 \n"
+                          },
+                          "inputStage": {
+                            "stage": "group",
+                            "planNodeId": 4,
+                            "nReturned": 1,
+                            "executionTimeMillisEstimate": 0,
+                            "opens": 1,
+                            "closes": 1,
+                            "saveState": 1,
+                            "restoreState": 1,
+                            "isEOF": 1,
+                            "groupBySlots": [],
+                            "expressions": {
+                              "15": "addToSet(s13) ",
+                              "initExprs": {
+                                "15": null
+                              }
+                            },
+                            "mergingExprs": {
+                              "16": "aggSetUnion(s16) "
+                            },
+                            "usedDisk": false,
+                            "spills": 0,
+                            "spilledBytes": 0,
+                            "spilledRecords": 0,
+                            "spilledDataStorageSize": 0,
+                            "inputStage": {
+                              "stage": "unwind",
+                              "planNodeId": 4,
+                              "nReturned": 1,
+                              "executionTimeMillisEstimate": 0,
+                              "opens": 1,
+                              "closes": 1,
+                              "saveState": 1,
+                              "restoreState": 1,
+                              "isEOF": 1,
+                              "inputSlot": 12,
+                              "outSlot": 13,
+                              "outIndexSlot": 14,
+                              "preserveNullAndEmptyArrays": 1,
+                              "inputStage": {
+                                "stage": "project",
+                                "planNodeId": 4,
+                                "nReturned": 1,
+                                "executionTimeMillisEstimate": 0,
+                                "opens": 1,
+                                "closes": 1,
+                                "saveState": 1,
+                                "restoreState": 1,
+                                "isEOF": 1,
+                                "projections": {
+                                  "12": "getField(s9, \"_id\") "
+                                },
+                                "inputStage": {
+                                  "stage": "limit",
+                                  "planNodeId": 4,
+                                  "nReturned": 1,
+                                  "executionTimeMillisEstimate": 0,
+                                  "opens": 1,
+                                  "closes": 1,
+                                  "saveState": 1,
+                                  "restoreState": 1,
+                                  "isEOF": 1,
+                                  "limit": 1,
+                                  "inputStage": {
+                                    "stage": "coscan",
+                                    "planNodeId": 4,
+                                    "nReturned": 1,
+                                    "executionTimeMillisEstimate": 0,
+                                    "opens": 1,
+                                    "closes": 1,
+                                    "saveState": 1,
+                                    "restoreState": 1,
+                                    "isEOF": 0
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "innerStage": {
+                        "stage": "limit",
+                        "planNodeId": 4,
+                        "nReturned": 1,
+                        "executionTimeMillisEstimate": 0,
+                        "opens": 1,
+                        "closes": 1,
+                        "saveState": 1,
+                        "restoreState": 1,
+                        "isEOF": 1,
+                        "limit": 1,
+                        "inputStage": {
+                          "stage": "union",
+                          "planNodeId": 4,
+                          "nReturned": 1,
+                          "executionTimeMillisEstimate": 0,
+                          "opens": 1,
+                          "closes": 1,
+                          "saveState": 1,
+                          "restoreState": 1,
+                          "isEOF": 0,
+                          "inputSlots": [
+                            20,
+                            21
+                          ],
+                          "outputSlots": [
+                            22
+                          ],
+                          "inputStages": [
+                            {
+                              "stage": "project",
+                              "planNodeId": 4,
+                              "nReturned": 1,
+                              "executionTimeMillisEstimate": 0,
+                              "opens": 1,
+                              "closes": 1,
+                              "saveState": 1,
+                              "restoreState": 1,
+                              "isEOF": 0,
+                              "projections": {
+                                "20": "getElement(s18, 0) "
+                              },
+                              "inputStage": {
+                                "stage": "group",
+                                "planNodeId": 4,
+                                "nReturned": 1,
+                                "executionTimeMillisEstimate": 0,
+                                "opens": 1,
+                                "closes": 1,
+                                "saveState": 1,
+                                "restoreState": 1,
+                                "isEOF": 0,
+                                "groupBySlots": [],
+                                "expressions": {
+                                  "18": "addToArrayCapped(s10, 104857600) ",
+                                  "initExprs": {
+                                    "18": null
+                                  }
+                                },
+                                "mergingExprs": {
+                                  "19": "aggConcatArraysCapped(s19, 104857600) "
+                                },
+                                "usedDisk": false,
+                                "spills": 0,
+                                "spilledBytes": 0,
+                                "spilledRecords": 0,
+                                "spilledDataStorageSize": 0,
+                                "inputStage": {
+                                  "stage": "filter",
+                                  "planNodeId": 4,
+                                  "nReturned": 1,
+                                  "executionTimeMillisEstimate": 0,
+                                  "opens": 1,
+                                  "closes": 1,
+                                  "saveState": 1,
+                                  "restoreState": 1,
+                                  "isEOF": 1,
+                                  "numTested": 41079,
+                                  "filter": "traverseF((getField(s10, \"movie_id\") ?: null), lambda(l3.0) { isMember(l3.0, s17) }, true) ",
+                                  "inputStage": {
+                                    "stage": "scan",
+                                    "planNodeId": 4,
+                                    "nReturned": 41079,
+                                    "executionTimeMillisEstimate": 0,
+                                    "opens": 1,
+                                    "closes": 1,
+                                    "saveState": 1,
+                                    "restoreState": 1,
+                                    "isEOF": 1,
+                                    "numReads": 41079,
+                                    "recordSlot": 10,
+                                    "recordIdSlot": 11,
+                                    "scanFieldNames": [],
+                                    "scanFieldSlots": []
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "stage": "project",
+                              "planNodeId": 4,
+                              "nReturned": 0,
+                              "executionTimeMillisEstimate": 0,
+                              "opens": 0,
+                              "closes": 0,
+                              "saveState": 1,
+                              "restoreState": 1,
+                              "isEOF": 0,
+                              "projections": {
+                                "21": "[] "
+                              },
+                              "inputStage": {
+                                "stage": "limit",
+                                "planNodeId": 4,
+                                "nReturned": 0,
+                                "executionTimeMillisEstimate": 0,
+                                "opens": 0,
+                                "closes": 0,
+                                "saveState": 1,
+                                "restoreState": 1,
+                                "isEOF": 0,
+                                "inputStage": {
+                                  "stage": "coscan",
+                                  "planNodeId": 4,
+                                  "nReturned": 0,
+                                  "executionTimeMillisEstimate": 0,
+                                  "opens": 0,
+                                  "closes": 0,
+                                  "saveState": 1,
+                                  "restoreState": 1,
+                                  "isEOF": 0
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "nReturned": 1,
+              "executionTimeMillisEstimate": 1
+            },
+            {
+              "$match": {
+                "comments": {
+                  "$not": {
+                    "$eq": []
+                  }
+                }
+              },
+              "nReturned": 1,
+              "executionTimeMillisEstimate": 1
+            },
+            {
+              "$addFields": {
+                "recentComments": {
+                  "$slice": [
+                    {
+                      "$sortArray": {
+                        "input": "$comments",
+                        "sortBy": {
+                          "date": -1
+                        }
+                      }
+                    },
+                    {
+                      "$const": 3
+                    }
+                  ]
+                },
+                "mostRecentCommentDate": {
+                  "$max": [
+                    "$comments.date"
+                  ]
+                }
+              },
+              "nReturned": 1,
+              "executionTimeMillisEstimate": 1
+            },
+            {
+              "$sort": {
+                "sortKey": {
+                  "mostRecentCommentDate": -1
+                },
+                "limit": 50
+              },
+              "totalDataSizeSortedBytesEstimate": 1843,
+              "usedDisk": false,
+              "spills": 0,
+              "spilledDataStorageSize": 0,
+              "nReturned": 1,
+              "executionTimeMillisEstimate": 1
+            },
+            {
+              "$project": {
+                "_id": true,
+                "title": true,
+                "year": true,
+                "genres": true,
+                "imdbRating": "$imdb.rating",
+                "recentComments": {
+                  "$map": {
+                    "input": "$recentComments",
+                    "as": "comment",
+                    "in": {
+                      "_id": "$$comment._id",
+                      "userName": "$$comment.name",
+                      "userEmail": "$$comment.email",
+                      "text": "$$comment.text",
+                      "date": "$$comment.date"
+                    }
+                  }
+                },
+                "totalComments": {
+                  "$size": [
+                    "$comments"
+                  ]
+                }
+              },
+              "nReturned": 1,
+              "executionTimeMillisEstimate": 1
+            }
+          ],
+          "command": {
+            "aggregate": "movies",
+            "pipeline": [
+              {
+                "$match": {
+                  "year": {
+                    "$type": "number"
+                  },
+                  "_id": {
+                    "$oid": "573a1390f29313caabcd446f"
+                  }
+                }
+              },
+              {
+                "$lookup": {
+                  "from": "comments",
+                  "localField": "_id",
+                  "foreignField": "movie_id",
+                  "as": "comments"
+                }
+              },
+              {
+                "$match": {
+                  "comments": {
+                    "$ne": []
+                  }
+                }
+              },
+              {
+                "$addFields": {
+                  "recentComments": {
+                    "$slice": [
+                      {
+                        "$sortArray": {
+                          "input": "$comments",
+                          "sortBy": {
+                            "date": -1
+                          }
+                        }
+                      },
+                      3
+                    ]
+                  },
+                  "mostRecentCommentDate": {
+                    "$max": "$comments.date"
+                  }
+                }
+              },
+              {
+                "$sort": {
+                  "mostRecentCommentDate": -1
+                }
+              },
+              {
+                "$limit": 50
+              },
+              {
+                "$project": {
+                  "title": 1,
+                  "year": 1,
+                  "genres": 1,
+                  "_id": 1,
+                  "imdbRating": "$imdb.rating",
+                  "recentComments": {
+                    "$map": {
+                      "input": "$recentComments",
+                      "as": "comment",
+                      "in": {
+                        "_id": "$$comment._id",
+                        "userName": "$$comment.name",
+                        "userEmail": "$$comment.email",
+                        "text": "$$comment.text",
+                        "date": "$$comment.date"
+                      }
+                    }
+                  },
+                  "totalComments": {
+                    "$size": "$comments"
+                  }
+                }
+              }
+            ],
+            "cursor": {},
+            "$db": "sample_mflix"
+          },
+          "ok": 1
+        }
+      }
     },
     {
       "id": "13-year-report",
@@ -1724,7 +2987,451 @@
           "averageRating": 5.9
         }
       ],
-      "outputSha256": "3d10cd56afafaead11e9bbc1401c68d5045503c5d140026573a6cf2f0acaad8b"
+      "outputSha256": "3d10cd56afafaead11e9bbc1401c68d5045503c5d140026573a6cf2f0acaad8b",
+      "execution": {
+        "durationMs": 54,
+        "summary": "COLLSCAN → PROJECTION_DEFAULT → $group → $project → $sort · 扫描 0 键 / 21,349 文档",
+        "metrics": [
+          {
+            "label": "扫描索引键",
+            "value": 0,
+            "unit": "keys"
+          },
+          {
+            "label": "扫描文档",
+            "value": 21349,
+            "unit": "docs"
+          },
+          {
+            "label": "返回记录",
+            "value": 108,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "explainVersion": "1",
+          "stages": [
+            {
+              "$cursor": {
+                "queryPlanner": {
+                  "namespace": "sample_mflix.movies",
+                  "parsedQuery": {
+                    "year": {
+                      "$type": [
+                        "number"
+                      ]
+                    }
+                  },
+                  "indexFilterSet": false,
+                  "queryHash": "873F02C7",
+                  "planCacheShapeHash": "873F02C7",
+                  "planCacheKey": "02DA698B",
+                  "optimizationTimeMillis": 0,
+                  "maxIndexedOrSolutionsReached": false,
+                  "maxIndexedAndSolutionsReached": false,
+                  "maxScansToExplodeReached": false,
+                  "prunedSimilarIndexes": false,
+                  "winningPlan": {
+                    "isCached": false,
+                    "stage": "PROJECTION_DEFAULT",
+                    "transformBy": {
+                      "imdb.rating": 1,
+                      "imdb.votes": 1,
+                      "year": 1,
+                      "_id": 0
+                    },
+                    "inputStage": {
+                      "stage": "COLLSCAN",
+                      "filter": {
+                        "year": {
+                          "$type": [
+                            "number"
+                          ]
+                        }
+                      },
+                      "direction": "forward"
+                    }
+                  },
+                  "rejectedPlans": []
+                },
+                "executionStats": {
+                  "executionSuccess": true,
+                  "nReturned": 21314,
+                  "executionTimeMillis": 54,
+                  "totalKeysExamined": 0,
+                  "totalDocsExamined": 21349,
+                  "executionStages": {
+                    "isCached": false,
+                    "stage": "PROJECTION_DEFAULT",
+                    "nReturned": 21314,
+                    "executionTimeMillisEstimate": 2,
+                    "works": 21350,
+                    "advanced": 21314,
+                    "needTime": 35,
+                    "needYield": 0,
+                    "saveState": 11,
+                    "restoreState": 11,
+                    "isEOF": 1,
+                    "transformBy": {
+                      "imdb.rating": 1,
+                      "imdb.votes": 1,
+                      "year": 1,
+                      "_id": 0
+                    },
+                    "inputStage": {
+                      "stage": "COLLSCAN",
+                      "filter": {
+                        "year": {
+                          "$type": [
+                            "number"
+                          ]
+                        }
+                      },
+                      "nReturned": 21314,
+                      "executionTimeMillisEstimate": 2,
+                      "works": 21350,
+                      "advanced": 21314,
+                      "needTime": 35,
+                      "needYield": 0,
+                      "saveState": 11,
+                      "restoreState": 11,
+                      "isEOF": 1,
+                      "direction": "forward",
+                      "docsExamined": 21349
+                    }
+                  }
+                }
+              },
+              "nReturned": 21314,
+              "executionTimeMillisEstimate": 9
+            },
+            {
+              "$group": {
+                "_id": "$year",
+                "movieCount": {
+                  "$sum": {
+                    "$const": 1
+                  }
+                },
+                "averageRating": {
+                  "$avg": {
+                    "$cond": [
+                      {
+                        "$and": [
+                          {
+                            "$ne": [
+                              "$imdb.rating",
+                              {
+                                "$const": null
+                              }
+                            ]
+                          },
+                          {
+                            "$ne": [
+                              "$imdb.rating",
+                              {
+                                "$const": ""
+                              }
+                            ]
+                          },
+                          {
+                            "$eq": [
+                              {
+                                "$type": [
+                                  "$imdb.rating"
+                                ]
+                              },
+                              {
+                                "$const": "double"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      "$imdb.rating",
+                      "$$REMOVE"
+                    ]
+                  }
+                },
+                "highestRating": {
+                  "$max": {
+                    "$cond": [
+                      {
+                        "$and": [
+                          {
+                            "$ne": [
+                              "$imdb.rating",
+                              {
+                                "$const": null
+                              }
+                            ]
+                          },
+                          {
+                            "$ne": [
+                              "$imdb.rating",
+                              {
+                                "$const": ""
+                              }
+                            ]
+                          },
+                          {
+                            "$eq": [
+                              {
+                                "$type": [
+                                  "$imdb.rating"
+                                ]
+                              },
+                              {
+                                "$const": "double"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      "$imdb.rating",
+                      "$$REMOVE"
+                    ]
+                  }
+                },
+                "lowestRating": {
+                  "$min": {
+                    "$cond": [
+                      {
+                        "$and": [
+                          {
+                            "$ne": [
+                              "$imdb.rating",
+                              {
+                                "$const": null
+                              }
+                            ]
+                          },
+                          {
+                            "$ne": [
+                              "$imdb.rating",
+                              {
+                                "$const": ""
+                              }
+                            ]
+                          },
+                          {
+                            "$eq": [
+                              {
+                                "$type": [
+                                  "$imdb.rating"
+                                ]
+                              },
+                              {
+                                "$const": "double"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      "$imdb.rating",
+                      "$$REMOVE"
+                    ]
+                  }
+                },
+                "totalVotes": {
+                  "$sum": "$imdb.votes"
+                }
+              },
+              "maxAccumulatorMemoryUsageBytes": {
+                "movieCount": 13824,
+                "averageRating": 11232,
+                "highestRating": 7776,
+                "lowestRating": 7776,
+                "totalVotes": 13824
+              },
+              "totalOutputDataSizeBytes": 67932,
+              "usedDisk": false,
+              "spills": 0,
+              "spilledDataStorageSize": 0,
+              "numBytesSpilledEstimate": 0,
+              "spilledRecords": 0,
+              "nReturned": 108,
+              "executionTimeMillisEstimate": 51
+            },
+            {
+              "$project": {
+                "movieCount": true,
+                "highestRating": true,
+                "lowestRating": true,
+                "totalVotes": true,
+                "year": "$_id",
+                "averageRating": {
+                  "$round": [
+                    "$averageRating",
+                    {
+                      "$const": 2
+                    }
+                  ]
+                },
+                "_id": false
+              },
+              "nReturned": 108,
+              "executionTimeMillisEstimate": 51
+            },
+            {
+              "$sort": {
+                "sortKey": {
+                  "year": -1
+                }
+              },
+              "totalDataSizeSortedBytesEstimate": 68796,
+              "usedDisk": false,
+              "spills": 0,
+              "spilledDataStorageSize": 0,
+              "nReturned": 108,
+              "executionTimeMillisEstimate": 51
+            }
+          ],
+          "command": {
+            "aggregate": "movies",
+            "pipeline": [
+              {
+                "$match": {
+                  "year": {
+                    "$type": "number"
+                  }
+                }
+              },
+              {
+                "$group": {
+                  "_id": "$year",
+                  "movieCount": {
+                    "$sum": 1
+                  },
+                  "averageRating": {
+                    "$avg": {
+                      "$cond": [
+                        {
+                          "$and": [
+                            {
+                              "$ne": [
+                                "$imdb.rating",
+                                null
+                              ]
+                            },
+                            {
+                              "$ne": [
+                                "$imdb.rating",
+                                ""
+                              ]
+                            },
+                            {
+                              "$eq": [
+                                {
+                                  "$type": "$imdb.rating"
+                                },
+                                "double"
+                              ]
+                            }
+                          ]
+                        },
+                        "$imdb.rating",
+                        "$$REMOVE"
+                      ]
+                    }
+                  },
+                  "highestRating": {
+                    "$max": {
+                      "$cond": [
+                        {
+                          "$and": [
+                            {
+                              "$ne": [
+                                "$imdb.rating",
+                                null
+                              ]
+                            },
+                            {
+                              "$ne": [
+                                "$imdb.rating",
+                                ""
+                              ]
+                            },
+                            {
+                              "$eq": [
+                                {
+                                  "$type": "$imdb.rating"
+                                },
+                                "double"
+                              ]
+                            }
+                          ]
+                        },
+                        "$imdb.rating",
+                        "$$REMOVE"
+                      ]
+                    }
+                  },
+                  "lowestRating": {
+                    "$min": {
+                      "$cond": [
+                        {
+                          "$and": [
+                            {
+                              "$ne": [
+                                "$imdb.rating",
+                                null
+                              ]
+                            },
+                            {
+                              "$ne": [
+                                "$imdb.rating",
+                                ""
+                              ]
+                            },
+                            {
+                              "$eq": [
+                                {
+                                  "$type": "$imdb.rating"
+                                },
+                                "double"
+                              ]
+                            }
+                          ]
+                        },
+                        "$imdb.rating",
+                        "$$REMOVE"
+                      ]
+                    }
+                  },
+                  "totalVotes": {
+                    "$sum": "$imdb.votes"
+                  }
+                }
+              },
+              {
+                "$project": {
+                  "year": "$_id",
+                  "movieCount": 1,
+                  "averageRating": {
+                    "$round": [
+                      "$averageRating",
+                      2
+                    ]
+                  },
+                  "highestRating": 1,
+                  "lowestRating": 1,
+                  "totalVotes": 1,
+                  "_id": 0
+                }
+              },
+              {
+                "$sort": {
+                  "year": -1
+                }
+              }
+            ],
+            "cursor": {},
+            "$db": "sample_mflix"
+          },
+          "ok": 1
+        }
+      }
     },
     {
       "id": "14-director-report",
@@ -1756,16 +3463,347 @@
         },
         {
           "movieCount": 29,
-          "director": "John Ford",
-          "averageRating": 7.12
+          "director": "Steven Spielberg",
+          "averageRating": 7.48
         },
         {
           "movieCount": 29,
-          "director": "Sidney Lumet",
-          "averageRating": 6.93
+          "director": "John Ford",
+          "averageRating": 7.12
         }
       ],
-      "outputSha256": "058dd117c4cba1945cebc9cfcc28435d559c212a9c129ce1eb62ce9c6ebcde52"
+      "outputSha256": "a5a4d85bbfe42631c219fb058499690547f422bfa3ab1b46b5647af87c59b92f",
+      "execution": {
+        "durationMs": 76,
+        "summary": "COLLSCAN → PROJECTION_DEFAULT → $unwind → $match → $group → $sort → $project · 扫描 0 键 / 21,349 文档",
+        "metrics": [
+          {
+            "label": "扫描索引键",
+            "value": 0,
+            "unit": "keys"
+          },
+          {
+            "label": "扫描文档",
+            "value": 21349,
+            "unit": "docs"
+          },
+          {
+            "label": "返回记录",
+            "value": 5,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "explainVersion": "1",
+          "stages": [
+            {
+              "$cursor": {
+                "queryPlanner": {
+                  "namespace": "sample_mflix.movies",
+                  "parsedQuery": {
+                    "$and": [
+                      {
+                        "directors": {
+                          "$exists": true
+                        }
+                      },
+                      {
+                        "directors": {
+                          "$not": {
+                            "$eq": null
+                          }
+                        }
+                      },
+                      {
+                        "directors": {
+                          "$not": {
+                            "$eq": []
+                          }
+                        }
+                      },
+                      {
+                        "year": {
+                          "$type": [
+                            "number"
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "indexFilterSet": false,
+                  "queryHash": "F17F7B13",
+                  "planCacheShapeHash": "F17F7B13",
+                  "planCacheKey": "AF5B67E7",
+                  "optimizationTimeMillis": 0,
+                  "maxIndexedOrSolutionsReached": false,
+                  "maxIndexedAndSolutionsReached": false,
+                  "maxScansToExplodeReached": false,
+                  "prunedSimilarIndexes": false,
+                  "winningPlan": {
+                    "isCached": false,
+                    "stage": "PROJECTION_DEFAULT",
+                    "transformBy": {
+                      "directors": 1,
+                      "imdb.rating": 1,
+                      "_id": 0
+                    },
+                    "inputStage": {
+                      "stage": "COLLSCAN",
+                      "filter": {
+                        "$and": [
+                          {
+                            "directors": {
+                              "$exists": true
+                            }
+                          },
+                          {
+                            "directors": {
+                              "$not": {
+                                "$eq": null
+                              }
+                            }
+                          },
+                          {
+                            "directors": {
+                              "$not": {
+                                "$eq": []
+                              }
+                            }
+                          },
+                          {
+                            "year": {
+                              "$type": [
+                                "number"
+                              ]
+                            }
+                          }
+                        ]
+                      },
+                      "direction": "forward"
+                    }
+                  },
+                  "rejectedPlans": []
+                },
+                "executionStats": {
+                  "executionSuccess": true,
+                  "nReturned": 21107,
+                  "executionTimeMillis": 76,
+                  "totalKeysExamined": 0,
+                  "totalDocsExamined": 21349,
+                  "executionStages": {
+                    "isCached": false,
+                    "stage": "PROJECTION_DEFAULT",
+                    "nReturned": 21107,
+                    "executionTimeMillisEstimate": 16,
+                    "works": 21350,
+                    "advanced": 21107,
+                    "needTime": 242,
+                    "needYield": 0,
+                    "saveState": 12,
+                    "restoreState": 12,
+                    "isEOF": 1,
+                    "transformBy": {
+                      "directors": 1,
+                      "imdb.rating": 1,
+                      "_id": 0
+                    },
+                    "inputStage": {
+                      "stage": "COLLSCAN",
+                      "filter": {
+                        "$and": [
+                          {
+                            "directors": {
+                              "$exists": true
+                            }
+                          },
+                          {
+                            "directors": {
+                              "$not": {
+                                "$eq": null
+                              }
+                            }
+                          },
+                          {
+                            "directors": {
+                              "$not": {
+                                "$eq": []
+                              }
+                            }
+                          },
+                          {
+                            "year": {
+                              "$type": [
+                                "number"
+                              ]
+                            }
+                          }
+                        ]
+                      },
+                      "nReturned": 21107,
+                      "executionTimeMillisEstimate": 6,
+                      "works": 21350,
+                      "advanced": 21107,
+                      "needTime": 242,
+                      "needYield": 0,
+                      "saveState": 12,
+                      "restoreState": 12,
+                      "isEOF": 1,
+                      "direction": "forward",
+                      "docsExamined": 21349
+                    }
+                  }
+                }
+              },
+              "nReturned": 21107,
+              "executionTimeMillisEstimate": 31
+            },
+            {
+              "$unwind": {
+                "path": "$directors"
+              },
+              "nReturned": 23229,
+              "executionTimeMillisEstimate": 41
+            },
+            {
+              "$match": {
+                "directors": {
+                  "$not": {
+                    "$in": [
+                      null,
+                      ""
+                    ]
+                  }
+                }
+              },
+              "nReturned": 23229,
+              "executionTimeMillisEstimate": 41
+            },
+            {
+              "$group": {
+                "_id": "$directors",
+                "movieCount": {
+                  "$sum": {
+                    "$const": 1
+                  }
+                },
+                "averageRating": {
+                  "$avg": "$imdb.rating"
+                }
+              },
+              "maxAccumulatorMemoryUsageBytes": {
+                "movieCount": 1387904,
+                "averageRating": 1127672
+              },
+              "totalOutputDataSizeBytes": 3263267,
+              "usedDisk": false,
+              "spills": 0,
+              "spilledDataStorageSize": 0,
+              "numBytesSpilledEstimate": 0,
+              "spilledRecords": 0,
+              "nReturned": 10843,
+              "executionTimeMillisEstimate": 70
+            },
+            {
+              "$sort": {
+                "sortKey": {
+                  "movieCount": -1
+                },
+                "limit": 5
+              },
+              "totalDataSizeSortedBytesEstimate": 1541,
+              "usedDisk": false,
+              "spills": 0,
+              "spilledDataStorageSize": 0,
+              "nReturned": 5,
+              "executionTimeMillisEstimate": 70
+            },
+            {
+              "$project": {
+                "movieCount": true,
+                "director": "$_id",
+                "averageRating": {
+                  "$round": [
+                    "$averageRating",
+                    {
+                      "$const": 2
+                    }
+                  ]
+                },
+                "_id": false
+              },
+              "nReturned": 5,
+              "executionTimeMillisEstimate": 70
+            }
+          ],
+          "command": {
+            "aggregate": "movies",
+            "pipeline": [
+              {
+                "$match": {
+                  "directors": {
+                    "$exists": true,
+                    "$ne": null,
+                    "$not": {
+                      "$eq": []
+                    }
+                  },
+                  "year": {
+                    "$type": "number"
+                  }
+                }
+              },
+              {
+                "$unwind": "$directors"
+              },
+              {
+                "$match": {
+                  "directors": {
+                    "$nin": [
+                      null,
+                      ""
+                    ]
+                  }
+                }
+              },
+              {
+                "$group": {
+                  "_id": "$directors",
+                  "movieCount": {
+                    "$sum": 1
+                  },
+                  "averageRating": {
+                    "$avg": "$imdb.rating"
+                  }
+                }
+              },
+              {
+                "$sort": {
+                  "movieCount": -1
+                }
+              },
+              {
+                "$limit": 5
+              },
+              {
+                "$project": {
+                  "director": "$_id",
+                  "movieCount": 1,
+                  "averageRating": {
+                    "$round": [
+                      "$averageRating",
+                      2
+                    ]
+                  },
+                  "_id": 0
+                }
+              }
+            ],
+            "cursor": {},
+            "$db": "sample_mflix"
+          },
+          "ok": 1
+        }
+      }
     },
     {
       "id": "15-search-movies",
@@ -1873,7 +3911,296 @@
           "year": 1911
         }
       ],
-      "outputSha256": "2da2982ebcc73fbab5c288ac888036075c9b929d00d35ba40e6f18be4e48f4eb"
+      "outputSha256": "2da2982ebcc73fbab5c288ac888036075c9b929d00d35ba40e6f18be4e48f4eb",
+      "execution": {
+        "durationMs": 0,
+        "summary": "IXSCAN(_id_) → FETCH → PROJECTION_DEFAULT · 扫描 4 键 / 3 文档",
+        "metrics": [
+          {
+            "label": "扫描索引键",
+            "value": 4,
+            "unit": "keys"
+          },
+          {
+            "label": "扫描文档",
+            "value": 3,
+            "unit": "docs"
+          },
+          {
+            "label": "返回记录",
+            "value": 3,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "explainVersion": "1",
+          "queryPlanner": {
+            "namespace": "sample_mflix.movies",
+            "parsedQuery": {
+              "_id": {
+                "$in": [
+                  {
+                    "$oid": "573a1390f29313caabcd42e8"
+                  },
+                  {
+                    "$oid": "573a1390f29313caabcd446f"
+                  },
+                  {
+                    "$oid": "573a1390f29313caabcd4803"
+                  }
+                ]
+              }
+            },
+            "indexFilterSet": false,
+            "queryHash": "06DB84E4",
+            "planCacheShapeHash": "06DB84E4",
+            "planCacheKey": "8B867941",
+            "optimizationTimeMillis": 0,
+            "optimizedPipeline": true,
+            "maxIndexedOrSolutionsReached": false,
+            "maxIndexedAndSolutionsReached": false,
+            "maxScansToExplodeReached": false,
+            "prunedSimilarIndexes": false,
+            "winningPlan": {
+              "isCached": false,
+              "stage": "PROJECTION_DEFAULT",
+              "transformBy": {
+                "_id": true,
+                "title": true,
+                "plot": true,
+                "poster": true,
+                "genres": true,
+                "directors": true,
+                "cast": true,
+                "year": {
+                  "$cond": [
+                    {
+                      "$and": [
+                        {
+                          "$ne": [
+                            "$year",
+                            {
+                              "$const": null
+                            }
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$type": [
+                                "$year"
+                              ]
+                            },
+                            {
+                              "$const": "int"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "$year",
+                    {
+                      "$const": null
+                    }
+                  ]
+                }
+              },
+              "inputStage": {
+                "stage": "FETCH",
+                "inputStage": {
+                  "stage": "IXSCAN",
+                  "keyPattern": {
+                    "_id": 1
+                  },
+                  "indexName": "_id_",
+                  "isMultiKey": false,
+                  "isUnique": true,
+                  "isSparse": false,
+                  "isPartial": false,
+                  "indexVersion": 2,
+                  "direction": "forward",
+                  "indexBounds": {
+                    "_id": [
+                      "[ObjectId('573a1390f29313caabcd42e8'), ObjectId('573a1390f29313caabcd42e8')]",
+                      "[ObjectId('573a1390f29313caabcd446f'), ObjectId('573a1390f29313caabcd446f')]",
+                      "[ObjectId('573a1390f29313caabcd4803'), ObjectId('573a1390f29313caabcd4803')]"
+                    ]
+                  }
+                }
+              }
+            },
+            "rejectedPlans": []
+          },
+          "executionStats": {
+            "executionSuccess": true,
+            "nReturned": 3,
+            "executionTimeMillis": 0,
+            "totalKeysExamined": 4,
+            "totalDocsExamined": 3,
+            "executionStages": {
+              "isCached": false,
+              "stage": "PROJECTION_DEFAULT",
+              "nReturned": 3,
+              "executionTimeMillisEstimate": 0,
+              "works": 4,
+              "advanced": 3,
+              "needTime": 0,
+              "needYield": 0,
+              "saveState": 0,
+              "restoreState": 0,
+              "isEOF": 1,
+              "transformBy": {
+                "_id": true,
+                "title": true,
+                "plot": true,
+                "poster": true,
+                "genres": true,
+                "directors": true,
+                "cast": true,
+                "year": {
+                  "$cond": [
+                    {
+                      "$and": [
+                        {
+                          "$ne": [
+                            "$year",
+                            {
+                              "$const": null
+                            }
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$type": [
+                                "$year"
+                              ]
+                            },
+                            {
+                              "$const": "int"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "$year",
+                    {
+                      "$const": null
+                    }
+                  ]
+                }
+              },
+              "inputStage": {
+                "stage": "FETCH",
+                "nReturned": 3,
+                "executionTimeMillisEstimate": 0,
+                "works": 4,
+                "advanced": 3,
+                "needTime": 0,
+                "needYield": 0,
+                "saveState": 0,
+                "restoreState": 0,
+                "isEOF": 1,
+                "docsExamined": 3,
+                "alreadyHasObj": 0,
+                "inputStage": {
+                  "stage": "IXSCAN",
+                  "nReturned": 3,
+                  "executionTimeMillisEstimate": 0,
+                  "works": 4,
+                  "advanced": 3,
+                  "needTime": 0,
+                  "needYield": 0,
+                  "saveState": 0,
+                  "restoreState": 0,
+                  "isEOF": 1,
+                  "keyPattern": {
+                    "_id": 1
+                  },
+                  "indexName": "_id_",
+                  "isMultiKey": false,
+                  "isUnique": true,
+                  "isSparse": false,
+                  "isPartial": false,
+                  "indexVersion": 2,
+                  "direction": "forward",
+                  "indexBounds": {
+                    "_id": [
+                      "[ObjectId('573a1390f29313caabcd42e8'), ObjectId('573a1390f29313caabcd42e8')]",
+                      "[ObjectId('573a1390f29313caabcd446f'), ObjectId('573a1390f29313caabcd446f')]",
+                      "[ObjectId('573a1390f29313caabcd4803'), ObjectId('573a1390f29313caabcd4803')]"
+                    ]
+                  },
+                  "keysExamined": 4,
+                  "seeks": 1,
+                  "dupsTested": 0,
+                  "dupsDropped": 0
+                }
+              }
+            }
+          },
+          "command": {
+            "aggregate": "movies",
+            "pipeline": [
+              {
+                "$match": {
+                  "_id": {
+                    "$in": [
+                      {
+                        "$oid": "573a1390f29313caabcd42e8"
+                      },
+                      {
+                        "$oid": "573a1390f29313caabcd446f"
+                      },
+                      {
+                        "$oid": "573a1390f29313caabcd4803"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "$project": {
+                  "_id": 1,
+                  "title": 1,
+                  "plot": 1,
+                  "poster": 1,
+                  "genres": 1,
+                  "directors": 1,
+                  "cast": 1,
+                  "year": {
+                    "$cond": {
+                      "if": {
+                        "$and": [
+                          {
+                            "$ne": [
+                              "$year",
+                              null
+                            ]
+                          },
+                          {
+                            "$eq": [
+                              {
+                                "$type": "$year"
+                              },
+                              "int"
+                            ]
+                          }
+                        ]
+                      },
+                      "then": "$year",
+                      "else": null
+                    }
+                  }
+                }
+              }
+            ],
+            "cursor": {},
+            "$db": "sample_mflix"
+          },
+          "ok": 1
+        }
+      }
     },
     {
       "id": "18-list-indexes",
@@ -1953,7 +4280,84 @@
         ],
         "plot": "A movie used to practice MongoDB business operations."
       },
-      "outputSha256": "82bbc4d576374cd1011a865280118ad88e7cccb02352cd4f2fec52b36fa635ac"
+      "outputSha256": "82bbc4d576374cd1011a865280118ad88e7cccb02352cd4f2fec52b36fa635ac",
+      "execution": {
+        "durationMs": 0,
+        "summary": "EXPRESS_IXSCAN(_id_) · 扫描 1 键 / 1 文档",
+        "metrics": [
+          {
+            "label": "扫描索引键",
+            "value": 1,
+            "unit": "keys"
+          },
+          {
+            "label": "扫描文档",
+            "value": 1,
+            "unit": "docs"
+          },
+          {
+            "label": "返回记录",
+            "value": 1,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "explainVersion": "1",
+          "queryPlanner": {
+            "namespace": "hello_case_validation_6b25e66906844823df98f484.movies",
+            "parsedQuery": {
+              "_id": {
+                "$eq": {
+                  "$oid": "000000000000000000000001"
+                }
+              }
+            },
+            "indexFilterSet": false,
+            "queryHash": "9B5DE45B",
+            "planCacheShapeHash": "9B5DE45B",
+            "planCacheKey": "B4738D99",
+            "optimizationTimeMillis": 0,
+            "maxIndexedOrSolutionsReached": false,
+            "maxIndexedAndSolutionsReached": false,
+            "maxScansToExplodeReached": false,
+            "prunedSimilarIndexes": false,
+            "winningPlan": {
+              "isCached": false,
+              "stage": "EXPRESS_IXSCAN",
+              "keyPattern": "{ _id: 1 }",
+              "indexName": "_id_"
+            },
+            "rejectedPlans": []
+          },
+          "executionStats": {
+            "executionSuccess": true,
+            "nReturned": 1,
+            "executionTimeMillis": 0,
+            "totalKeysExamined": 1,
+            "totalDocsExamined": 1,
+            "executionStages": {
+              "isCached": false,
+              "stage": "EXPRESS_IXSCAN",
+              "keyPattern": "{ _id: 1 }",
+              "indexName": "_id_",
+              "keysExamined": 1,
+              "docsExamined": 1,
+              "nReturned": 1
+            }
+          },
+          "command": {
+            "find": "movies",
+            "filter": {
+              "_id": {
+                "$oid": "000000000000000000000001"
+              }
+            },
+            "limit": 1,
+            "$db": "hello_case_validation_6b25e66906844823df98f484"
+          },
+          "ok": 1
+        }
+      }
     },
     {
       "id": "21-find-updated-movie",
@@ -2033,7 +4437,84 @@
         },
         "num_mflix_comments": 0
       },
-      "outputSha256": "645885a73ed08f2287a2ba4bbbb5461db2d44164e31da9a59cd15ebed7c18c6b"
+      "outputSha256": "645885a73ed08f2287a2ba4bbbb5461db2d44164e31da9a59cd15ebed7c18c6b",
+      "execution": {
+        "durationMs": 0,
+        "summary": "EXPRESS_IXSCAN(_id_) · 扫描 1 键 / 1 文档",
+        "metrics": [
+          {
+            "label": "扫描索引键",
+            "value": 1,
+            "unit": "keys"
+          },
+          {
+            "label": "扫描文档",
+            "value": 1,
+            "unit": "docs"
+          },
+          {
+            "label": "返回记录",
+            "value": 1,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "explainVersion": "1",
+          "queryPlanner": {
+            "namespace": "hello_case_validation_6b25e66a52aab3f833e22946.movies",
+            "parsedQuery": {
+              "_id": {
+                "$eq": {
+                  "$oid": "000000000000000000000001"
+                }
+              }
+            },
+            "indexFilterSet": false,
+            "queryHash": "9B5DE45B",
+            "planCacheShapeHash": "9B5DE45B",
+            "planCacheKey": "B4738D99",
+            "optimizationTimeMillis": 0,
+            "maxIndexedOrSolutionsReached": false,
+            "maxIndexedAndSolutionsReached": false,
+            "maxScansToExplodeReached": false,
+            "prunedSimilarIndexes": false,
+            "winningPlan": {
+              "isCached": false,
+              "stage": "EXPRESS_IXSCAN",
+              "keyPattern": "{ _id: 1 }",
+              "indexName": "_id_"
+            },
+            "rejectedPlans": []
+          },
+          "executionStats": {
+            "executionSuccess": true,
+            "nReturned": 1,
+            "executionTimeMillis": 0,
+            "totalKeysExamined": 1,
+            "totalDocsExamined": 1,
+            "executionStages": {
+              "isCached": false,
+              "stage": "EXPRESS_IXSCAN",
+              "keyPattern": "{ _id: 1 }",
+              "indexName": "_id_",
+              "keysExamined": 1,
+              "docsExamined": 1,
+              "nReturned": 1
+            }
+          },
+          "command": {
+            "find": "movies",
+            "filter": {
+              "_id": {
+                "$oid": "000000000000000000000001"
+              }
+            },
+            "limit": 1,
+            "$db": "hello_case_validation_6b25e66a52aab3f833e22946"
+          },
+          "ok": 1
+        }
+      }
     }
   ]
 }

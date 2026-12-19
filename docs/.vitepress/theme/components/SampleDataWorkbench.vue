@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import { withBase } from 'vitepress';
-import { formatSampleCell, parseSampleDataset, sampleResultTable, sampleStatusLabels, type SampleDataset } from '../data/sampleData';
+import {
+  formatSampleCell,
+  formatSampleDuration,
+  formatSampleMetric,
+  parseSampleDataset,
+  sampleResultTable,
+  sampleStatusLabels,
+  type SampleDataset,
+} from '../data/sampleData';
 import SampleQueryCode from './SampleQueryCode.vue';
 
 const props = defineProps<{ datasetUrl: string }>();
@@ -12,7 +20,7 @@ const error = ref('');
 const search = ref('');
 const category = ref('');
 const selectedId = ref('');
-const view = ref<'table' | 'json'>('table');
+const view = ref<'table' | 'json' | 'plan'>('table');
 const page = ref(1);
 const pageSize = 10;
 const copyMessage = ref('');
@@ -31,6 +39,14 @@ const table = computed(() => selected.value?.status === 'passed' ? sampleResultT
 const pageCount = computed(() => Math.max(1, Math.ceil(table.value.rows.length / pageSize)));
 const visibleRows = computed(() => table.value.rows.slice((page.value - 1) * pageSize, page.value * pageSize));
 const json = computed(() => selected.value?.status === 'passed' ? JSON.stringify(selected.value.result, null, 2) : '');
+const execution = computed(() => selected.value?.status === 'passed' ? selected.value.execution : undefined);
+const planDisplay = computed(() => {
+  const plan = execution.value?.plan;
+  if (plan === undefined) return null;
+  return typeof plan === 'string'
+    ? { code: plan, language: 'text' as const }
+    : { code: JSON.stringify(plan, null, 2), language: 'json' as const };
+});
 const queryDisplay = computed(() => {
   const query = selected.value?.query ?? '';
   const comments = query.match(dataset.value?.language === 'sql'
@@ -42,7 +58,11 @@ const queryDisplay = computed(() => {
 watch(filtered, items => {
   if (!items.some(item => item.id === selectedId.value)) selectedId.value = items[0]?.id ?? '';
 });
-watch(selected, () => { page.value = 1; copyMessage.value = ''; });
+watch(selected, item => {
+  page.value = 1;
+  copyMessage.value = '';
+  if (view.value === 'plan' && item?.execution?.plan === undefined) view.value = 'table';
+});
 
 async function load() {
   request?.abort();
@@ -74,11 +94,20 @@ function adjacent(offset: number) {
   if (next) selectedId.value = next.id;
 }
 
-async function copy(target: 'query' | 'result') {
+async function copy(target: 'query' | 'result' | 'plan') {
   if (!selected.value) return;
   try {
-    await navigator.clipboard.writeText(target === 'query' ? selected.value.query : json.value);
-    copyMessage.value = target === 'query' ? '已复制查询语句。' : '已复制完整 JSON。';
+    const text = target === 'query'
+      ? selected.value.query
+      : target === 'plan'
+        ? (planDisplay.value?.code ?? '')
+        : json.value;
+    await navigator.clipboard.writeText(text);
+    copyMessage.value = target === 'query'
+      ? '已复制查询语句。'
+      : target === 'plan'
+        ? '已复制执行计划。'
+        : '已复制完整 JSON。';
   } catch {
     copyMessage.value = '复制失败，可直接选择内容复制。';
   }
@@ -117,7 +146,11 @@ onBeforeUnmount(() => { mounted = false; request?.abort(); });
           </section>
 
           <section class="sample-pane" aria-label="已采集的查询结果">
-            <div class="sample-pane-heading"><div class="sample-pane-label"><h3>查询结果</h3><span class="sample-status" :class="selected.status">{{ sampleStatusLabels[selected.status] }}</span><span v-if="selected.status === 'passed'">{{ table.rows.length }} 行 · {{ table.columns.length }} 列</span></div><div class="sample-result-actions"><div class="sample-view-switch" role="group" aria-label="结果视图"><button type="button" :aria-pressed="view === 'table'" :disabled="selected.status !== 'passed'" @click="view = 'table'">表格</button><button type="button" :aria-pressed="view === 'json'" :disabled="selected.status !== 'passed'" @click="view = 'json'">JSON</button></div><button v-if="selected.status === 'passed'" type="button" @click="copy('result')">复制 JSON</button></div></div>
+            <div class="sample-pane-heading"><div class="sample-pane-label"><h3>查询结果</h3><span class="sample-status" :class="selected.status">{{ sampleStatusLabels[selected.status] }}</span><span v-if="selected.status === 'passed'">{{ table.rows.length }} 行 · {{ table.columns.length }} 列</span><span v-if="execution?.durationMs !== undefined" class="sample-duration" title="容器内实测执行耗时">{{ formatSampleDuration(execution.durationMs) }}</span></div><div class="sample-result-actions"><div class="sample-view-switch" role="group" aria-label="结果视图"><button type="button" :aria-pressed="view === 'table'" :disabled="selected.status !== 'passed'" @click="view = 'table'">表格</button><button type="button" :aria-pressed="view === 'json'" :disabled="selected.status !== 'passed'" @click="view = 'json'">JSON</button><button v-if="planDisplay" type="button" :aria-pressed="view === 'plan'" @click="view = 'plan'">执行计划</button></div><button v-if="selected.status === 'passed'" type="button" @click="copy(view === 'plan' && planDisplay ? 'plan' : 'result')">{{ view === 'plan' && planDisplay ? '复制计划' : '复制 JSON' }}</button></div></div>
+            <div v-if="execution && (execution.summary || execution.metrics?.length)" class="sample-execution-meta" aria-label="执行计划摘要与指标">
+              <span v-if="execution.summary" class="sample-exec-summary">{{ execution.summary }}</span>
+              <span v-for="metric in execution.metrics" :key="metric.label" class="sample-exec-metric"><strong>{{ metric.label }}</strong> {{ formatSampleMetric(metric) }}</span>
+            </div>
             <template v-if="selected.status === 'passed'">
               <template v-if="view === 'table'">
                 <div v-if="table.rows.length" class="sample-table-scroll" tabindex="0" aria-label="查询结果表格，可横向滚动">
@@ -126,6 +159,7 @@ onBeforeUnmount(() => { mounted = false; request?.abort(); });
                 <p v-else class="sample-empty">这项查询返回空数组（[]），没有数据行。</p>
                 <div v-if="table.rows.length > pageSize" class="sample-pagination"><button type="button" :disabled="page === 1" @click="page--">上一页</button><span aria-live="polite">第 {{ page }} / {{ pageCount }} 页 · 共 {{ table.rows.length }} 行</span><button type="button" :disabled="page === pageCount" @click="page++">下一页</button></div>
               </template>
+              <SampleQueryCode v-else-if="view === 'plan' && planDisplay" :code="planDisplay.code" :language="planDisplay.language" label="查询执行计划（只读）" />
               <SampleQueryCode v-else :code="json" language="json" label="完整查询结果 JSON（只读）" />
             </template>
             <div v-else class="sample-unrecorded"><strong>{{ sampleStatusLabels[selected.status] }}，没有可展示的成功结果。</strong><details v-if="selected.reason"><summary>查看采集记录</summary><pre>{{ selected.reason }}</pre></details></div>
@@ -164,6 +198,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, .sample-table-s
 .sample-pane-heading h3 { margin: 0; font-size: 13px; line-height: 1.5; }
 .sample-pane-heading span, .sample-pane-heading code { color: var(--vp-c-text-2); font-size: 11px; }
 .sample-pane-heading code { overflow-wrap: anywhere; padding: 0; background: transparent; }
+.sample-pane-heading .sample-duration { border: 1px solid var(--vp-c-divider); border-radius: 999px; padding: 0 7px; background: var(--sql-panel); color: var(--vp-c-text-1); font-family: var(--vp-font-family-mono); font-size: 11px; line-height: 1.6; }
+.sample-execution-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 12px; border-bottom: 1px solid var(--sql-line); background: var(--sql-panel); color: var(--vp-c-text-2); font-size: 11px; line-height: 1.6; }
+.sample-exec-summary { color: var(--vp-c-text-1); font-family: var(--vp-font-family-mono); font-weight: 600; }
+.sample-exec-metric { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--vp-c-divider); border-radius: 4px; padding: 0 6px; background: var(--vp-c-bg); }
+.sample-exec-metric strong { color: var(--vp-c-text-2); font-weight: 500; }
 .sample-notes { display: flex; gap: 10px; border-top: 1px solid var(--sql-line); padding: 7px 12px; color: var(--vp-c-text-2); font-size: 12px; line-height: 1.65; }
 .sample-notes strong { flex-shrink: 0; color: var(--vp-c-text-1); font-weight: 600; }
 .sample-notes span + span::before { content: ' '; white-space: pre; }

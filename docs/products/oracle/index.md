@@ -12,7 +12,7 @@ Oracle Database 是大型金融、电信及核心 ERP 系统的工业级关系�
 
 ## 推荐学习路线
 
-[安装与环境](./install) → [核心概念](./core-concepts) → [命令行工具](./cli) → [完整版本目录](./version/)。先完成最小示例，再阅读版本差异。
+[安装与环境](./install) → [核心概念](./core-concepts) → [命令行工具](./cli) → [常用查询语法](./syntax/) → [完整版本目录](./version/)。先完成最小示例，再结合 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects) 和版本目录核对选型差异。
 
 ## 实验入口与范围
 

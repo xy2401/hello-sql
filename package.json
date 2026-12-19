@@ -15,6 +15,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "sync:mongodb-samples": "node scripts/sync-mongodb-samples.mjs",
+    "sync:sql-samples": "node scripts/sync-sql-samples.mjs",
     "collect:docker": "node scripts/initialize-docker-evidence.js && node scripts/collect-docker-catalog.js",
     "check:docker-catalog": "node scripts/check-docker-catalog.js",
     "check:content": "node scripts/check-content.js",

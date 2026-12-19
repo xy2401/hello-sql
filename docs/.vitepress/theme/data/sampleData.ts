@@ -2,6 +2,19 @@ export type SampleLanguage = 'javascript' | 'sql';
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 export type SampleStatus = 'passed' | 'skipped' | 'failed' | 'not-run';
 
+export interface SampleExecutionMetric {
+  label: string;
+  value: string | number;
+  unit?: string;
+}
+
+export interface SampleExecution {
+  durationMs?: number;
+  summary?: string;
+  metrics?: SampleExecutionMetric[];
+  plan?: string | JsonValue;
+}
+
 export interface SampleOperation {
   id: string;
   title: string;
@@ -13,6 +26,7 @@ export interface SampleOperation {
   namespace?: string;
   reason?: string;
   result?: JsonValue;
+  execution?: SampleExecution;
   inputSha256?: string;
   outputSha256?: string;
 }
@@ -45,6 +59,52 @@ function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+function isJsonValue(value: unknown): value is JsonValue {
+  if (value === null || typeof value === 'boolean' || typeof value === 'string') return true;
+  if (typeof value === 'number') return Number.isFinite(value);
+  if (Array.isArray(value)) return value.every(isJsonValue);
+  if (object(value)) return Object.values(value).every(isJsonValue);
+  return false;
+}
+
+function validateSampleExecution(value: unknown, id: string): void {
+  if (!object(value)) throw new Error(`执行计划格式无效：${id}`);
+  const allowedKeys = new Set(['durationMs', 'summary', 'metrics', 'plan']);
+  for (const key of Object.keys(value)) {
+    if (!allowedKeys.has(key)) throw new Error(`执行计划包含未知字段 ${key}：${id}`);
+  }
+  if (value.durationMs !== undefined && (typeof value.durationMs !== 'number' || !Number.isFinite(value.durationMs) || value.durationMs < 0)) {
+    throw new Error(`执行耗时无效：${id}`);
+  }
+  if (value.summary !== undefined && (typeof value.summary !== 'string' || !value.summary.trim())) {
+    throw new Error(`执行计划摘要无效：${id}`);
+  }
+  if (value.metrics !== undefined) {
+    if (!Array.isArray(value.metrics)) throw new Error(`执行指标无效：${id}`);
+    for (const metric of value.metrics) {
+      if (!object(metric) || typeof metric.label !== 'string' || !metric.label.trim()) {
+        throw new Error(`执行指标名称无效：${id}`);
+      }
+      const validValue = (typeof metric.value === 'string' && metric.value.trim().length > 0)
+        || (typeof metric.value === 'number' && Number.isFinite(metric.value));
+      if (!validValue) throw new Error(`执行指标值无效：${id}`);
+      if (metric.unit !== undefined && (typeof metric.unit !== 'string' || !metric.unit.trim())) {
+        throw new Error(`执行指标单位无效：${id}`);
+      }
+    }
+  }
+  if (value.plan !== undefined) {
+    if (value.plan === null || (typeof value.plan === 'string' && !value.plan.trim()) || !isJsonValue(value.plan)) {
+      throw new Error(`执行计划内容无效：${id}`);
+    }
+  }
+  const hasContent = value.durationMs !== undefined
+    || value.summary !== undefined
+    || (Array.isArray(value.metrics) && value.metrics.length > 0)
+    || value.plan !== undefined;
+  if (!hasContent) throw new Error(`执行计划信息为空：${id}`);
+}
+
 /** Validate a portable snapshot before rendering; a missing result is different from null. */
 export function parseSampleDataset(value: unknown): SampleDataset {
   if (!object(value) || value.schemaVersion !== 1 || !['javascript', 'sql'].includes(String(value.language))) {
@@ -74,6 +134,10 @@ export function parseSampleDataset(value: unknown): SampleDataset {
     if (!['passed', 'skipped', 'failed', 'not-run'].includes(String(item.status))) throw new Error(`采集状态无效：${id}`);
     if (item.status === 'passed' && !Object.hasOwn(item, 'result')) throw new Error(`已采集操作缺少结果：${id}`);
     if (item.status !== 'passed' && Object.hasOwn(item, 'result')) throw new Error(`未通过的操作不能展示成功结果：${id}`);
+    if (item.execution !== undefined) {
+      if (item.status !== 'passed') throw new Error(`未通过的操作不能展示执行计划：${id}`);
+      validateSampleExecution(item.execution, id);
+    }
   }
   if (value.defaultExampleId !== undefined && !ids.has(String(value.defaultExampleId))) throw new Error('默认操作案例不存在。');
   return value as unknown as SampleDataset;
@@ -107,6 +171,15 @@ export function formatSampleCell(value: JsonValue | undefined): string {
   if (value === undefined) return '—';
   if (typeof value === 'string') return value === '' ? '""' : value;
   return JSON.stringify(value);
+}
+
+export function formatSampleDuration(durationMs: number): string {
+  return `${Number(durationMs.toFixed(2))} ms`;
+}
+
+export function formatSampleMetric(metric: SampleExecutionMetric): string {
+  const base = typeof metric.value === 'number' ? metric.value.toLocaleString('en-US') : metric.value;
+  return metric.unit ? `${base} ${metric.unit}` : base;
 }
 
 export const sampleStatusLabels: Record<SampleStatus, string> = {

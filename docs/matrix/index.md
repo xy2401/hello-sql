@@ -4,7 +4,7 @@
 
 <div class="path-grid">
   <article class="path-card"><a href="./connection-strings"><h3>连接串与驱动</h3><p>URI、JDBC、端口、TLS、命名空间与云端身份认证。</p></a></article>
-  <article class="path-card"><a href="./sql-dialects"><h3>SQL 方言与查询能力</h3><p>JOIN、窗口函数、CTE、UPSERT、JSON 和过程语言。</p></a></article>
+  <article class="path-card"><a href="./sql-dialects"><h3>SQL 方言与查询能力</h3><p>筛选分页、聚合与分桶、JOIN/CTE、窗口函数、JSON/数组、UPSERT、全文检索与执行计划。</p></a></article>
   <article class="path-card"><a href="./transactions"><h3>事务与一致性</h3><p>MVCC、隔离级别、分布式事务和失败语义。</p></a></article>
   <article class="path-card"><a href="./indexes-json"><h3>索引、搜索与 JSON</h3><p>B-tree、倒排、列存、向量与半结构化数据。</p></a></article>
   <article class="path-card"><a href="./scaling"><h3>扩展、复制与分片</h3><p>单机、读副本、Raft、分区键和云弹性。</p></a></article>

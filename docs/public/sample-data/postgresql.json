@@ -1,0 +1,671 @@
+{
+  "schemaVersion": 1,
+  "id": "postgres-samples",
+  "title": "PostgreSQL 18 常用查询与执行计划示例",
+  "description": "覆盖行值游标分页、FILTER + date_bin 空桶补零、width_bucket 分桶、LATERAL 关联、递归 CTE CYCLE 防环、DISTINCT ON、JSONB GIN 索引及 PG 18 RETURNING OLD/NEW 的实测查询与 EXPLAIN (ANALYZE, BUFFERS) 执行计划。",
+  "language": "sql",
+  "defaultExampleId": "01-keyset-pagination",
+  "source": {
+    "label": "Hello Docker · PostgreSQL 18 常用查询与执行计划示例",
+    "url": "https://github.com/xy2401/hello-docker/tree/main/compose/postgres-samples",
+    "recordedAt": "2026-12-19T03:07:36Z",
+    "engine": "PostgreSQL 18.6 · psql 18.6",
+    "runId": "20261219T030736Z-267",
+    "license": "MIT",
+    "manifestSha256": "71fd27d9a23990b54348058762cca27c38a044406240a2eaa50b9793cec1ee51",
+    "recordedManifestSha256": "71fd27d9a23990b54348058762cca27c38a044406240a2eaa50b9793cec1ee51",
+    "note": "所有 SQL 输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。"
+  },
+  "examples": [
+    {
+      "id": "01-keyset-pagination",
+      "title": "行值游标深分页与空值安全过滤",
+      "category": "筛选与分页",
+      "notes": [
+        "使用 (created_at, id) < (:ts::timestamptz, :id::bigint) 行值构造器配合复合索引 (status, created_at DESC, id DESC) 实现免 OFFSET 深翻页。",
+        "搭配 IS NOT DISTINCT FROM 安全筛选可能为 NULL 的优惠码字段，避免 = NULL 恒返回 UNKNOWN。"
+      ],
+      "query": "-- 行值游标深分页 + IS NOT DISTINCT FROM 空值安全相等\nSELECT id, customer_id, status, coupon_code, total_cents, created_at\nFROM orders\nWHERE status = 'PAID'\n  AND coupon_code IS NOT DISTINCT FROM NULL\n  AND (created_at, id) < (TIMESTAMPTZ '2026-10-01 08:00:00+00', 850::bigint)\nORDER BY created_at DESC, id DESC\nLIMIT 6;\n",
+      "status": "passed",
+      "operation": "SELECT · Keyset",
+      "namespace": "shop_lab.orders",
+      "inputSha256": "09a8fd24ebc37164a004ec350e72de18ae4b9edfad440e5a84d8e1794a12b849",
+      "result": [
+        {
+          "id": 958,
+          "status": "PAID",
+          "created_at": "2026-10-01T07:59:00+00:00",
+          "coupon_code": null,
+          "customer_id": 15,
+          "total_cents": 22602
+        },
+        {
+          "id": 956,
+          "status": "PAID",
+          "created_at": "2026-10-01T07:58:00+00:00",
+          "coupon_code": null,
+          "customer_id": 13,
+          "total_cents": 6764
+        },
+        {
+          "id": 955,
+          "status": "PAID",
+          "created_at": "2026-10-01T07:57:30+00:00",
+          "coupon_code": null,
+          "customer_id": 12,
+          "total_cents": 83845
+        },
+        {
+          "id": 953,
+          "status": "PAID",
+          "created_at": "2026-10-01T07:56:30+00:00",
+          "coupon_code": null,
+          "customer_id": 10,
+          "total_cents": 68007
+        },
+        {
+          "id": 950,
+          "status": "PAID",
+          "created_at": "2026-10-01T07:55:00+00:00",
+          "coupon_code": null,
+          "customer_id": 7,
+          "total_cents": 44250
+        },
+        {
+          "id": 949,
+          "status": "PAID",
+          "created_at": "2026-10-01T07:54:30+00:00",
+          "coupon_code": null,
+          "customer_id": 6,
+          "total_cents": 36331
+        }
+      ],
+      "outputSha256": "492d46ec06669653b061900d519052ee9809c395d23e781034191ef7af5b6117",
+      "execution": {
+        "metrics": [
+          {
+            "unit": "rows",
+            "label": "返回行数",
+            "value": 6
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Hit",
+            "value": 3
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Read",
+            "value": 0
+          },
+          {
+            "unit": "ms",
+            "label": "规划耗时",
+            "value": 0.844
+          }
+        ],
+        "summary": "Limit ← Index Scan(idx_orders_cursor) ← Index Scan(idx_orders_cursor) · 缓存命中 3 块",
+        "durationMs": 0.067,
+        "plan": "Limit  (cost=0.28..2.61 rows=6 width=41) (actual time=0.020..0.023 rows=6.00 loops=1)\n  Buffers: shared hit=3\n  ->  Index Scan using idx_orders_cursor on orders  (cost=0.28..169.43 rows=436 width=41) (actual time=0.019..0.021 rows=6.00 loops=1)\n        Index Cond: ((status = 'PAID'::text) AND (ROW(created_at, id) < ROW('2026-10-01 08:00:00+00'::timestamp with time zone, '850'::bigint)))\n        Filter: (coupon_code IS NULL)\n        Rows Removed by Filter: 2\n        Index Searches: 1\n        Buffers: shared hit=3\nPlanning:\n  Buffers: shared hit=180\nPlanning Time: 0.946 ms\nExecution Time: 0.076 ms"
+      }
+    },
+    {
+      "id": "02-filter-date-bin-gapfill",
+      "title": "FILTER 条件聚合与 date_bin 空桶补零",
+      "category": "聚合与分桶",
+      "notes": [
+        "通过 date_bin('15 minutes', ...) 对齐固定时间步长，配合 COUNT(*) FILTER (WHERE ...) 单趟统计总请求与 5xx 错误数。",
+        "使用 generate_series 生成完整刻度轴左连接聚合结果，确保无流量的空白时段显式补 0。"
+      ],
+      "query": "-- FILTER 条件聚合 + date_bin 15 分钟分桶 + generate_series 空桶补 0\nWITH spine AS (\n  SELECT gs AS bucket\n  FROM generate_series(\n    TIMESTAMPTZ '2026-10-01 00:00:00+00',\n    TIMESTAMPTZ '2026-10-01 01:45:00+00',\n    INTERVAL '15 minutes'\n  ) AS gs\n),\nagg AS (\n  SELECT\n    date_bin('15 minutes', created_at, TIMESTAMPTZ '2026-10-01 00:00:00+00') AS bucket,\n    COUNT(*) AS total_requests,\n    COUNT(*) FILTER (WHERE http_status >= 500) AS error_5xx,\n    ROUND(AVG(latency_ms)::numeric, 1) AS avg_latency_ms\n  FROM api_logs\n  WHERE created_at >= TIMESTAMPTZ '2026-10-01 00:00:00+00'\n    AND created_at <  TIMESTAMPTZ '2026-10-01 02:00:00+00'\n  GROUP BY 1\n)\nSELECT\n  spine.bucket,\n  COALESCE(agg.total_requests, 0) AS total_requests,\n  COALESCE(agg.error_5xx, 0) AS error_5xx,\n  agg.avg_latency_ms\nFROM spine\nLEFT JOIN agg USING (bucket)\nORDER BY spine.bucket;\n",
+      "status": "passed",
+      "operation": "GROUP BY · date_bin",
+      "namespace": "shop_lab.api_logs",
+      "inputSha256": "224c4b0e7098fb7a18111e325f7eb986d902d6c44f4eab87b767cbbdfb028ed4",
+      "result": [
+        {
+          "bucket": "2026-10-01T00:00:00+00:00",
+          "error_5xx": 5,
+          "avg_latency_ms": 127,
+          "total_requests": 64
+        },
+        {
+          "bucket": "2026-10-01T00:15:00+00:00",
+          "error_5xx": 5,
+          "avg_latency_ms": 128.8,
+          "total_requests": 64
+        },
+        {
+          "bucket": "2026-10-01T00:30:00+00:00",
+          "error_5xx": 6,
+          "avg_latency_ms": 134.3,
+          "total_requests": 64
+        },
+        {
+          "bucket": "2026-10-01T00:45:00+00:00",
+          "error_5xx": 0,
+          "avg_latency_ms": null,
+          "total_requests": 0
+        },
+        {
+          "bucket": "2026-10-01T01:00:00+00:00",
+          "error_5xx": 6,
+          "avg_latency_ms": 126,
+          "total_requests": 64
+        },
+        {
+          "bucket": "2026-10-01T01:15:00+00:00",
+          "error_5xx": 6,
+          "avg_latency_ms": 131.5,
+          "total_requests": 64
+        },
+        {
+          "bucket": "2026-10-01T01:30:00+00:00",
+          "error_5xx": 5,
+          "avg_latency_ms": 137,
+          "total_requests": 64
+        },
+        {
+          "bucket": "2026-10-01T01:45:00+00:00",
+          "error_5xx": 5,
+          "avg_latency_ms": 132.9,
+          "total_requests": 51
+        }
+      ],
+      "outputSha256": "e79d495c339304d5dff07a0b2dc180d0548b475eec434ff93a17be229b6e6f50",
+      "execution": {
+        "metrics": [
+          {
+            "unit": "rows",
+            "label": "返回行数",
+            "value": 8
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Hit",
+            "value": 7
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Read",
+            "value": 0
+          },
+          {
+            "unit": "ms",
+            "label": "规划耗时",
+            "value": 0.705
+          }
+        ],
+        "summary": "Sort ← Hash Join ← Hash Join ← Aggregate · 缓存命中 7 块",
+        "durationMs": 0.198,
+        "plan": "Sort  (cost=31.03..31.05 rows=8 width=56) (actual time=0.128..0.129 rows=8.00 loops=1)\n  Sort Key: gs.gs\n  Sort Method: quicksort  Memory: 25kB\n  Buffers: shared hit=7\n  ->  Hash Right Join  (cost=17.23..30.91 rows=8 width=56) (actual time=0.103..0.108 rows=8.00 loops=1)\n        Hash Cond: ((date_bin('00:15:00'::interval, api_logs.created_at, '2026-10-01 00:00:00+00'::timestamp with time zone)) = gs.gs)\n        Buffers: shared hit=4\n        ->  HashAggregate  (cost=17.05..24.66 rows=435 width=56) (actual time=0.081..0.084 rows=7.00 loops=1)\n              Group Key: date_bin('00:15:00'::interval, api_logs.created_at, '2026-10-01 00:00:00+00'::timestamp with time zone)\n              Batches: 1  Memory Usage: 48kB\n              Buffers: shared hit=4\n              ->  Seq Scan on api_logs  (cost=0.00..11.61 rows=435 width=16) (actual time=0.007..0.041 rows=435.00 loops=1)\n                    Filter: ((created_at >= '2026-10-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-10-01 02:00:00+00'::timestamp with time zone))\n                    Buffers: shared hit=4\n        ->  Hash  (cost=0.08..0.08 rows=8 width=8) (actual time=0.010..0.010 rows=8.00 loops=1)\n              Buckets: 1024  Batches: 1  Memory Usage: 9kB\n              ->  Function Scan on generate_series gs  (cost=0.00..0.08 rows=8 width=8) (actual time=0.005..0.006 rows=8.00 loops=1)\nPlanning:\n  Buffers: shared hit=127\nPlanning Time: 0.768 ms\nExecution Time: 0.201 ms"
+      }
+    },
+    {
+      "id": "03-width-bucket-distribution",
+      "title": "width_bucket 自定义边界金额分桶",
+      "category": "聚合与分桶",
+      "notes": [
+        "传入显式单调数组 ARRAY[0, 5000, 15000, 30000, 100000] 将订单金额（分）划分为自定义左闭右开档位，越界值自动落入末桶之后。"
+      ],
+      "query": "-- width_bucket 自定义单调边界数组统计订单金额分布\nSELECT\n  width_bucket(total_cents, ARRAY[0, 5000, 15000, 30000, 100000]) AS price_tier,\n  COUNT(*) AS order_count,\n  MIN(total_cents) AS min_cents,\n  MAX(total_cents) AS max_cents,\n  ROUND(AVG(total_cents)::numeric, 0) AS avg_cents\nFROM orders\nWHERE status = 'PAID'\nGROUP BY price_tier\nORDER BY price_tier;\n",
+      "status": "passed",
+      "operation": "GROUP BY · width_bucket",
+      "namespace": "shop_lab.orders",
+      "inputSha256": "bfb9dfb4a66b4cd5ec4413157e83f06bcc6b50d612e559c102b74f26836e3141",
+      "result": [
+        {
+          "avg_cents": 2877,
+          "max_cents": 4343,
+          "min_cents": 1430,
+          "price_tier": 1,
+          "order_count": 41
+        },
+        {
+          "avg_cents": 9940,
+          "max_cents": 14888,
+          "min_cents": 5131,
+          "price_tier": 2,
+          "order_count": 115
+        },
+        {
+          "avg_cents": 22620,
+          "max_cents": 29963,
+          "min_cents": 15159,
+          "price_tier": 3,
+          "order_count": 162
+        },
+        {
+          "avg_cents": 58174,
+          "max_cents": 85642,
+          "min_cents": 30004,
+          "price_tier": 4,
+          "order_count": 617
+        }
+      ],
+      "outputSha256": "dc92bac753a06d2404df4d6e83108fd493e6a09a33123accc673acdd62978d30",
+      "execution": {
+        "metrics": [
+          {
+            "unit": "rows",
+            "label": "返回行数",
+            "value": 4
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Hit",
+            "value": 46
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Read",
+            "value": 0
+          },
+          {
+            "unit": "ms",
+            "label": "规划耗时",
+            "value": 1.069
+          }
+        ],
+        "summary": "Aggregate ← Sort ← Sort ← Seq Scan · 缓存命中 46 块",
+        "durationMs": 0.491,
+        "plan": "GroupAggregate  (cost=103.47..133.86 rows=935 width=52) (actual time=0.349..0.454 rows=4.00 loops=1)\n  Group Key: (width_bucket(total_cents, '{0,5000,15000,30000,100000}'::integer[]))\n  Buffers: shared hit=46\n  ->  Sort  (cost=103.47..105.81 rows=935 width=8) (actual time=0.337..0.372 rows=935.00 loops=1)\n        Sort Key: (width_bucket(total_cents, '{0,5000,15000,30000,100000}'::integer[]))\n        Sort Method: quicksort  Memory: 46kB\n        Buffers: shared hit=46\n        ->  Seq Scan on orders  (cost=0.00..57.34 rows=935 width=8) (actual time=0.021..0.197 rows=935.00 loops=1)\n              Filter: (status = 'PAID'::text)\n              Rows Removed by Filter: 265\n              Buffers: shared hit=43\nPlanning:\n  Buffers: shared hit=202\nPlanning Time: 1.038 ms\nExecution Time: 0.513 ms"
+      }
+    },
+    {
+      "id": "04-lateral-top-orders",
+      "title": "LATERAL 横向关联每位客户最高额订单",
+      "category": "关联与窗口",
+      "notes": [
+        "利用 LEFT JOIN LATERAL 为每位 VIP 客户在子查询内直接走 (customer_id, total_cents DESC) 索引取前 2 笔高额订单，保留无订单客户行。"
+      ],
+      "query": "-- LEFT JOIN LATERAL 为每位 VIP 客户取金额最高的前 2 笔已支付订单（保留无订单 VIP 客户）\nSELECT\n  c.id AS customer_id,\n  c.name AS customer_name,\n  top_o.id AS order_id,\n  top_o.total_cents,\n  top_o.created_at\nFROM customers AS c\nLEFT JOIN LATERAL (\n  SELECT o.id, o.total_cents, o.created_at\n  FROM orders AS o\n  WHERE o.customer_id = c.id AND o.status = 'PAID'\n  ORDER BY o.total_cents DESC, o.id DESC\n  LIMIT 2\n) AS top_o ON TRUE\nWHERE c.tier = 'VIP'\nORDER BY c.id ASC, top_o.total_cents DESC NULLS LAST;\n",
+      "status": "passed",
+      "operation": "LEFT JOIN LATERAL",
+      "namespace": "shop_lab.customers",
+      "inputSha256": "9952c0c92582618943447803c96292e2469ed4266e8e6288f023c24d46a73b06",
+      "result": [
+        {
+          "order_id": 118,
+          "created_at": "2026-10-01T00:59:00+00:00",
+          "customer_id": 1,
+          "total_cents": 85642,
+          "customer_name": "Customer-001"
+        },
+        {
+          "order_id": 236,
+          "created_at": "2026-10-01T01:58:00+00:00",
+          "customer_id": 1,
+          "total_cents": 85084,
+          "customer_name": "Customer-001"
+        },
+        {
+          "order_id": 60,
+          "created_at": "2026-10-01T00:30:00+00:00",
+          "customer_id": 2,
+          "total_cents": 51340,
+          "customer_name": "Customer-002"
+        },
+        {
+          "order_id": 178,
+          "created_at": "2026-10-01T01:29:00+00:00",
+          "customer_id": 2,
+          "total_cents": 50782,
+          "customer_name": "Customer-002"
+        },
+        {
+          "order_id": 61,
+          "created_at": "2026-10-01T00:30:30+00:00",
+          "customer_id": 3,
+          "total_cents": 59259,
+          "customer_name": "Customer-003"
+        },
+        {
+          "order_id": 179,
+          "created_at": "2026-10-01T01:29:30+00:00",
+          "customer_id": 3,
+          "total_cents": 58701,
+          "customer_name": "Customer-003"
+        },
+        {
+          "order_id": null,
+          "created_at": null,
+          "customer_id": 4,
+          "total_cents": null,
+          "customer_name": "Customer-004"
+        }
+      ],
+      "outputSha256": "ebb509e43fa4aefa0f2a4d3978004d6dc0b0349e893d88a0f5261feed49854b1",
+      "execution": {
+        "metrics": [
+          {
+            "unit": "rows",
+            "label": "返回行数",
+            "value": 7
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Hit",
+            "value": 21
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Read",
+            "value": 0
+          },
+          {
+            "unit": "ms",
+            "label": "规划耗时",
+            "value": 1.06
+          }
+        ],
+        "summary": "Sort ← Nested Loop ← Nested Loop ← Seq Scan · 缓存命中 21 块",
+        "durationMs": 0.135,
+        "plan": "Sort  (cost=33.21..33.23 rows=8 width=41) (actual time=0.061..0.062 rows=7.00 loops=1)\n  Sort Key: c.id, o.total_cents DESC NULLS LAST\n  Sort Method: quicksort  Memory: 25kB\n  Buffers: shared hit=21\n  ->  Nested Loop Left Join  (cost=0.28..33.09 rows=8 width=41) (actual time=0.020..0.033 rows=7.00 loops=1)\n        Buffers: shared hit=15\n        ->  Seq Scan on customers c  (cost=0.00..1.75 rows=4 width=21) (actual time=0.007..0.009 rows=4.00 loops=1)\n              Filter: (tier = 'VIP'::text)\n              Rows Removed by Filter: 56\n              Buffers: shared hit=1\n        ->  Limit  (cost=0.28..7.81 rows=2 width=20) (actual time=0.004..0.005 rows=1.50 loops=4)\n              Buffers: shared hit=14\n              ->  Index Scan using idx_orders_customer_total on orders o  (cost=0.28..60.57 rows=16 width=20) (actual time=0.004..0.005 rows=1.50 loops=4)\n                    Index Cond: ((customer_id = c.id) AND (status = 'PAID'::text))\n                    Index Searches: 4\n                    Buffers: shared hit=14\nPlanning:\n  Buffers: shared hit=218\nPlanning Time: 1.036 ms\nExecution Time: 0.118 ms"
+      }
+    },
+    {
+      "id": "05-recursive-cte-cycle",
+      "title": "递归 CTE 原生 CYCLE 防环层级展开",
+      "category": "关联与窗口",
+      "notes": [
+        "使用 PostgreSQL 14+ 原生 CYCLE id SET is_cycle USING traversal_path 自动识别并截断测试数据中的脏环引用。"
+      ],
+      "query": "-- PostgreSQL 14+ 原生 CYCLE 子句自动检测并阻断分类树中的脏数据环路\nWITH RECURSIVE category_tree (id, parent_id, name, depth) AS (\n  SELECT id, parent_id, name, 1\n  FROM categories\n  WHERE parent_id IS NULL\n  UNION ALL\n  SELECT c.id, c.parent_id, c.name, t.depth + 1\n  FROM categories AS c\n  INNER JOIN category_tree AS t ON c.parent_id = t.id\n  WHERE t.depth < 10\n) CYCLE id SET is_cycle USING traversal_path\nSELECT\n  id,\n  parent_id,\n  name,\n  depth,\n  is_cycle,\n  traversal_path::text AS visited_chain\nFROM category_tree\nORDER BY depth, id;\n",
+      "status": "passed",
+      "operation": "WITH RECURSIVE · CYCLE",
+      "namespace": "shop_lab.categories",
+      "inputSha256": "40bd1c32a5c0603f8af559b698176e8473c40802f5236c315bdd3d758b43c531",
+      "result": [
+        {
+          "id": 1,
+          "name": "数据库系统",
+          "depth": 1,
+          "is_cycle": false,
+          "parent_id": null,
+          "visited_chain": "{(1)}"
+        },
+        {
+          "id": 2,
+          "name": "关系型数据库",
+          "depth": 2,
+          "is_cycle": false,
+          "parent_id": 1,
+          "visited_chain": "{(1),(2)}"
+        },
+        {
+          "id": 3,
+          "name": "列式与时序",
+          "depth": 2,
+          "is_cycle": false,
+          "parent_id": 1,
+          "visited_chain": "{(1),(3)}"
+        },
+        {
+          "id": 4,
+          "name": "PostgreSQL",
+          "depth": 3,
+          "is_cycle": false,
+          "parent_id": 2,
+          "visited_chain": "{(1),(2),(4)}"
+        }
+      ],
+      "outputSha256": "316a88fd3b2245f383883a71f97577f97fbd683d5a93a920185f8664163fe3f1",
+      "execution": {
+        "metrics": [
+          {
+            "unit": "rows",
+            "label": "返回行数",
+            "value": 4
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Hit",
+            "value": 7
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Read",
+            "value": 0
+          },
+          {
+            "unit": "ms",
+            "label": "规划耗时",
+            "value": 0.597
+          }
+        ],
+        "summary": "Sort ← Recursive Union ← CTE Scan ← Recursive Union · 缓存命中 7 块",
+        "durationMs": 0.195,
+        "plan": "Sort  (cost=15.24..15.26 rows=11 width=77) (actual time=0.121..0.122 rows=4.00 loops=1)\n  Sort Key: category_tree.depth, category_tree.id\n  Sort Method: quicksort  Memory: 25kB\n  Buffers: shared hit=7\n  CTE category_tree\n    ->  Recursive Union  (cost=0.00..14.77 rows=11 width=62) (actual time=0.012..0.086 rows=4.00 loops=1)\n          Storage: Memory  Maximum Storage: 33kB\n          Buffers: shared hit=4\n          ->  Seq Scan on categories  (cost=0.00..1.06 rows=1 width=62) (actual time=0.011..0.012 rows=1.00 loops=1)\n                Filter: (parent_id IS NULL)\n                Rows Removed by Filter: 5\n                Buffers: shared hit=1\n          ->  Hash Join  (cost=0.25..1.36 rows=1 width=62) (actual time=0.017..0.018 rows=1.00 loops=3)\n                Hash Cond: (c.parent_id = t.id)\n                Buffers: shared hit=3\n                ->  Seq Scan on categories c  (cost=0.00..1.06 rows=6 width=25) (actual time=0.001..0.002 rows=6.00 loops=3)\n                      Buffers: shared hit=3\n                ->  Hash  (cost=0.22..0.22 rows=2 width=40) (actual time=0.005..0.005 rows=1.33 loops=3)\n                      Buckets: 1024  Batches: 1  Memory Usage: 9kB\n                      ->  WorkTable Scan on category_tree t  (cost=0.00..0.22 rows=2 width=40) (actual time=0.001..0.001 rows=1.33 loops=3)\n                            Filter: ((NOT is_cycle) AND (depth < 10))\n  ->  CTE Scan on category_tree  (cost=0.00..0.28 rows=11 width=77) (actual time=0.019..0.096 rows=4.00 loops=1)\n        Storage: Memory  Maximum Storage: 17kB\n        Buffers: shared hit=4\nPlanning:\n  Buffers: shared hit=97\nPlanning Time: 0.728 ms\nExecution Time: 0.239 ms"
+      }
+    },
+    {
+      "id": "06-distinct-on-latest",
+      "title": "DISTINCT ON 获取各服务最新心跳",
+      "category": "关联与窗口",
+      "notes": [
+        "分组 Top-1 首选专有语法 DISTINCT ON (service)，ORDER BY 首列必须与 DISTINCT ON 列表一致以利用 (service, reported_at DESC) 索引。"
+      ],
+      "query": "-- DISTINCT ON 获取每个微服务最新的一条健康心跳记录\nSELECT DISTINCT ON (service)\n  service,\n  instance_id,\n  cpu_pct,\n  mem_mb,\n  reported_at\nFROM service_heartbeats\nORDER BY service ASC, reported_at DESC, id DESC;\n",
+      "status": "passed",
+      "operation": "DISTINCT ON",
+      "namespace": "shop_lab.service_heartbeats",
+      "inputSha256": "9b5a928e2f694a5fe080d741443c5263154de82f6b86563d31f8e397f43fca10",
+      "result": [
+        {
+          "mem_mb": 560,
+          "cpu_pct": 36.5,
+          "service": "auth-svc",
+          "instance_id": "pod-1-1",
+          "reported_at": "2026-10-01T07:20:00+00:00"
+        },
+        {
+          "mem_mb": 473,
+          "cpu_pct": 31.4,
+          "service": "billing-svc",
+          "instance_id": "pod-2-1",
+          "reported_at": "2026-10-01T07:19:00+00:00"
+        },
+        {
+          "mem_mb": 502,
+          "cpu_pct": 33.1,
+          "service": "order-svc",
+          "instance_id": "pod-3-2",
+          "reported_at": "2026-10-01T07:19:20+00:00"
+        },
+        {
+          "mem_mb": 531,
+          "cpu_pct": 34.8,
+          "service": "search-svc",
+          "instance_id": "pod-4-3",
+          "reported_at": "2026-10-01T07:19:40+00:00"
+        }
+      ],
+      "outputSha256": "474972cf79d4e14d577798b6cde69ec79b09fc89218d2cac8291cd311d57a461",
+      "execution": {
+        "metrics": [
+          {
+            "unit": "rows",
+            "label": "返回行数",
+            "value": 4
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Hit",
+            "value": 12
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Read",
+            "value": 0
+          },
+          {
+            "unit": "ms",
+            "label": "规划耗时",
+            "value": 0.549
+          }
+        ],
+        "summary": "Unique ← Sort ← Sort ← Seq Scan · 缓存命中 12 块",
+        "durationMs": 0.27,
+        "plan": "Unique  (cost=14.89..16.09 rows=4 width=44) (actual time=0.176..0.197 rows=4.00 loops=1)\n  Buffers: shared hit=12\n  ->  Sort  (cost=14.89..15.49 rows=240 width=44) (actual time=0.176..0.183 rows=240.00 loops=1)\n        Sort Key: service, reported_at DESC, id DESC\n        Sort Method: quicksort  Memory: 40kB\n        Buffers: shared hit=12\n        ->  Seq Scan on service_heartbeats  (cost=0.00..5.40 rows=240 width=44) (actual time=0.009..0.026 rows=240.00 loops=1)\n              Buffers: shared hit=3\nPlanning:\n  Buffers: shared hit=136\nPlanning Time: 0.545 ms\nExecution Time: 0.259 ms"
+      }
+    },
+    {
+      "id": "07-jsonb-path-gin",
+      "title": "JSONB @? 路径匹配命中 jsonb_path_ops GIN 索引",
+      "category": "JSON 与检索",
+      "notes": [
+        "通过 SQL/JSON path 操作符 @? 约束同一个数组元素同时满足 qty >= 3 且 unit_cents <= 4000，命中 jsonb_path_ops GIN 位图索引扫描。"
+      ],
+      "query": "-- 使用 @? 操作符约束同一个订单明细元素同时满足 qty >= 3 且 unit_cents <= 4000，命中 jsonb_path_ops GIN 索引\nSELECT\n  id,\n  customer_id,\n  total_cents,\n  payload->>'channel' AS channel,\n  jsonb_array_length(payload->'items') AS item_kinds\nFROM orders\nWHERE payload @? '$.items[*] ? (@.qty >= 3 && @.unit_cents <= 4000)'\nORDER BY id ASC\nLIMIT 8;\n",
+      "status": "passed",
+      "operation": "JSONB · GIN",
+      "namespace": "shop_lab.orders",
+      "inputSha256": "1f474fbb552c64654cbf2e46beb54e87fabc4ef77a846c7479a85c1890142842",
+      "result": [
+        {
+          "id": 97,
+          "channel": "web",
+          "item_kinds": 2,
+          "customer_id": 39,
+          "total_cents": 4343
+        },
+        {
+          "id": 194,
+          "channel": "app",
+          "item_kinds": 2,
+          "customer_id": 18,
+          "total_cents": 7486
+        },
+        {
+          "id": 291,
+          "channel": "web",
+          "item_kinds": 2,
+          "customer_id": 56,
+          "total_cents": 10629
+        },
+        {
+          "id": 388,
+          "channel": "app",
+          "item_kinds": 2,
+          "customer_id": 35,
+          "total_cents": 13772
+        },
+        {
+          "id": 485,
+          "channel": "web",
+          "item_kinds": 2,
+          "customer_id": 14,
+          "total_cents": 16915
+        },
+        {
+          "id": 582,
+          "channel": "app",
+          "item_kinds": 2,
+          "customer_id": 52,
+          "total_cents": 20058
+        },
+        {
+          "id": 679,
+          "channel": "web",
+          "item_kinds": 2,
+          "customer_id": 31,
+          "total_cents": 23201
+        },
+        {
+          "id": 776,
+          "channel": "app",
+          "item_kinds": 2,
+          "customer_id": 10,
+          "total_cents": 26344
+        }
+      ],
+      "outputSha256": "b6145e70e77d3c343613baf5e10090773db7cd87a474f76be4679f1ad56c107f",
+      "execution": {
+        "metrics": [
+          {
+            "unit": "rows",
+            "label": "返回行数",
+            "value": 8
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Hit",
+            "value": 43
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Read",
+            "value": 0
+          },
+          {
+            "unit": "ms",
+            "label": "规划耗时",
+            "value": 0.821
+          }
+        ],
+        "summary": "Limit ← Sort ← Sort ← Seq Scan · 缓存命中 43 块",
+        "durationMs": 0.549,
+        "plan": "Limit  (cost=55.02..55.02 rows=1 width=56) (actual time=0.522..0.523 rows=8.00 loops=1)\n  Buffers: shared hit=43\n  ->  Sort  (cost=55.02..55.02 rows=1 width=56) (actual time=0.521..0.521 rows=8.00 loops=1)\n        Sort Key: id\n        Sort Method: quicksort  Memory: 25kB\n        Buffers: shared hit=43\n        ->  Seq Scan on orders  (cost=0.00..55.01 rows=1 width=56) (actual time=0.047..0.495 rows=12.00 loops=1)\n              Filter: (payload @? '$.\"items\"[*]?(@.\"qty\" >= 3 && @.\"unit_cents\" <= 4000)'::jsonpath)\n              Rows Removed by Filter: 1188\n              Buffers: shared hit=40\nPlanning:\n  Buffers: shared hit=167\nPlanning Time: 0.857 ms\nExecution Time: 0.547 ms"
+      }
+    },
+    {
+      "id": "08-upsert-returning-old-new",
+      "title": "PG 18 幂等 Upsert 与 RETURNING OLD / NEW",
+      "category": "幂等写入",
+      "notes": [
+        "演示 PostgreSQL 18 新增的 RETURNING OLD.*, NEW.* 能力，在单条 ON CONFLICT DO UPDATE 中原子返回变更前后的库存值。",
+        "采集脚本在 BEGIN ... ROLLBACK 事务内捕获真实返回行与 EXPLAIN (ANALYZE, BUFFERS) 计划，原始种子库存保持不变。"
+      ],
+      "query": "-- PostgreSQL 18：幂等 Upsert 并通过 RETURNING OLD / NEW 同时返回变更前后的库存值\nINSERT INTO inventory (sku, warehouse, stock, updated_at)\nVALUES\n  ('SKU-KB-01', 'CN-EAST', 25, TIMESTAMPTZ '2026-10-01 09:30:00+00'),\n  ('SKU-NEW-99', 'CN-EAST', 40, TIMESTAMPTZ '2026-10-01 09:30:00+00')\nON CONFLICT (sku) DO UPDATE\nSET stock = inventory.stock + EXCLUDED.stock,\n    updated_at = EXCLUDED.updated_at\nRETURNING\n  sku,\n  warehouse,\n  OLD.stock AS prev_stock,\n  NEW.stock AS curr_stock,\n  updated_at;\n",
+      "status": "passed",
+      "operation": "ON CONFLICT · RETURNING",
+      "namespace": "shop_lab.inventory（事务回滚隔离）",
+      "inputSha256": "637a3bc50a9d182a16c3cd33f951535203601d164a3228c4c3b9b39fe0024e68",
+      "result": [
+        {
+          "sku": "SKU-KB-01",
+          "warehouse": "CN-EAST",
+          "curr_stock": 125,
+          "prev_stock": 100,
+          "updated_at": "2026-10-01T09:30:00+00:00"
+        },
+        {
+          "sku": "SKU-NEW-99",
+          "warehouse": "CN-EAST",
+          "curr_stock": 40,
+          "prev_stock": null,
+          "updated_at": "2026-10-01T09:30:00+00:00"
+        }
+      ],
+      "outputSha256": "8699c3f724b328b14348755089831ab8d987540ccb19b84057b05359aff63919",
+      "execution": {
+        "metrics": [
+          {
+            "unit": "rows",
+            "label": "返回行数",
+            "value": 2
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Hit",
+            "value": 17
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Read",
+            "value": 0
+          },
+          {
+            "unit": "ms",
+            "label": "规划耗时",
+            "value": 0.187
+          }
+        ],
+        "summary": "ModifyTable ← Values Scan ← Values Scan · 缓存命中 17 块",
+        "durationMs": 0.186,
+        "plan": "Insert on inventory  (cost=0.00..0.03 rows=2 width=76) (actual time=0.074..0.107 rows=2.00 loops=1)\n  Conflict Resolution: UPDATE\n  Conflict Arbiter Indexes: inventory_pkey\n  Tuples Inserted: 1\n  Conflicting Tuples: 1\n  Buffers: shared hit=17\n  ->  Values Scan on \"*VALUES*\"  (cost=0.00..0.03 rows=2 width=76) (actual time=0.002..0.003 rows=2.00 loops=1)\nPlanning:\n  Buffers: shared hit=30\nPlanning Time: 0.174 ms\nExecution Time: 0.197 ms"
+      }
+    }
+  ]
+}

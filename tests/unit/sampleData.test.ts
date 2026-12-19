@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatSampleCell, parseSampleDataset, sampleResultTable } from '../../docs/.vitepress/theme/data/sampleData';
+import { formatSampleCell, formatSampleDuration, formatSampleMetric, parseSampleDataset, sampleResultTable } from '../../docs/.vitepress/theme/data/sampleData';
 
 function dataset(language = 'sql', result: unknown = []) {
   return {
@@ -39,6 +39,85 @@ describe('portable query snapshots', () => {
     value.source.url = 'javascript:alert(1)';
     expect(() => parseSampleDataset(value)).toThrow(/HTTP/);
   });
+
+  it('accepts optional cross-database execution stats with text or JSON plans', () => {
+    const sqlWithPlan = dataset('sql', [{ id: 1 }]);
+    (sqlWithPlan.examples[0] as Record<string, unknown>).execution = {
+      durationMs: 1.456,
+      summary: 'Index Only Scan using idx_movies_year',
+      metrics: [
+        { label: '扫描行数', value: 1200, unit: 'rows' },
+        { label: '命中缓存', value: '32 blocks' },
+      ],
+      plan: 'Index Only Scan using idx_movies_year on movies (actual time=0.04..1.45 rows=5 loops=1)',
+    };
+    const parsedSql = parseSampleDataset(sqlWithPlan);
+    expect(parsedSql.examples[0].execution?.durationMs).toBe(1.456);
+    expect(parsedSql.examples[0].execution?.metrics).toHaveLength(2);
+
+    const mongoWithPlan = dataset('javascript', [{ title: 'Movie' }]);
+    (mongoWithPlan.examples[0] as Record<string, unknown>).execution = {
+      durationMs: 4,
+      summary: 'IXSCAN · 扫描 5 键，扫描 5 文档',
+      metrics: [
+        { label: '扫描索引键', value: 5, unit: 'keys' },
+        { label: '扫描文档', value: 5, unit: 'docs' },
+      ],
+      plan: { queryPlanner: { winningPlan: { stage: 'FETCH', inputStage: { stage: 'IXSCAN' } } }, executionStats: { executionTimeMillis: 4 } },
+    };
+    const parsedMongo = parseSampleDataset(mongoWithPlan);
+    expect(parsedMongo.examples[0].execution?.plan).toEqual({
+      queryPlanner: { winningPlan: { stage: 'FETCH', inputStage: { stage: 'IXSCAN' } } },
+      executionStats: { executionTimeMillis: 4 },
+    });
+  });
+
+  it('rejects malformed or non-passed execution metadata', () => {
+    const negativeDuration = dataset();
+    (negativeDuration.examples[0] as Record<string, unknown>).execution = { durationMs: -1 };
+    expect(() => parseSampleDataset(negativeDuration)).toThrow(/执行耗时/);
+
+    const emptyExecution = dataset();
+    (emptyExecution.examples[0] as Record<string, unknown>).execution = {};
+    expect(() => parseSampleDataset(emptyExecution)).toThrow(/为空/);
+
+    const badMetric = dataset();
+    (badMetric.examples[0] as Record<string, unknown>).execution = { metrics: [{ label: '', value: 10 }] };
+    expect(() => parseSampleDataset(badMetric)).toThrow(/执行指标/);
+
+    const blankPlan = dataset();
+    (blankPlan.examples[0] as Record<string, unknown>).execution = { plan: '   ' };
+    expect(() => parseSampleDataset(blankPlan)).toThrow(/执行计划内容/);
+
+    const unknownField = dataset();
+    (unknownField.examples[0] as Record<string, unknown>).execution = { durationMs: 1, extra: true };
+    expect(() => parseSampleDataset(unknownField)).toThrow(/未知字段/);
+
+    const skippedWithPlan = dataset();
+    skippedWithPlan.examples[0].status = 'skipped';
+    delete (skippedWithPlan.examples[0] as { result?: unknown }).result;
+    (skippedWithPlan.examples[0] as Record<string, unknown>).execution = { durationMs: 2 };
+    expect(() => parseSampleDataset(skippedWithPlan)).toThrow(/未通过的操作不能展示执行计划/);
+  });
+
+  it('validates all synced public database snapshots including captured execution plans', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    for (const [filename, expectedTotal, expectedPassed, expectedWithPlan] of [
+      ['mongodb.json', 22, 20, 10],
+      ['postgresql.json', 8, 8, 8],
+      ['mysql.json', 8, 8, 8],
+      ['clickhouse.json', 8, 8, 8],
+    ] as const) {
+      const file = path.resolve(__dirname, `../../docs/public/sample-data/${filename}`);
+      const parsed = parseSampleDataset(JSON.parse(fs.readFileSync(file, 'utf8')));
+      expect(parsed.examples).toHaveLength(expectedTotal);
+      expect(parsed.examples.filter(item => item.status === 'passed')).toHaveLength(expectedPassed);
+      const withExecution = parsed.examples.filter(item => item.execution !== undefined);
+      expect(withExecution).toHaveLength(expectedWithPlan);
+      expect(withExecution.every(item => typeof item.execution?.durationMs === 'number' && Boolean(item.execution?.summary) && item.execution?.plan !== undefined)).toBe(true);
+    }
+  });
 });
 
 describe('JSON table projection', () => {
@@ -66,5 +145,9 @@ describe('JSON table projection', () => {
     expect(table.rows).toEqual([[0, undefined], [undefined, false], [undefined, ''], [undefined, null]]);
     expect(formatSampleCell('')).toBe('""');
     expect(formatSampleCell(false)).toBe('false');
+    expect(formatSampleDuration(2.3)).toBe('2.3 ms');
+    expect(formatSampleDuration(0)).toBe('0 ms');
+    expect(formatSampleMetric({ label: '扫描索引键', value: 3000, unit: 'keys' })).toBe('3,000 keys');
+    expect(formatSampleMetric({ label: '阶段', value: 'IXSCAN' })).toBe('IXSCAN');
   });
 });

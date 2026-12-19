@@ -44,6 +44,14 @@ const examples = meta.files.map(item => {
     if (record.output !== path.basename(item.output) || hash(item.output) !== record.outputSha256) throw new Error(`Output hash mismatch: ${item.id}`);
     example.result = json(item.output);
     example.outputSha256 = record.outputSha256;
+    if (record.execution) {
+      const execution = { ...record.execution };
+      if (record.planOutput) {
+        if (hash(path.join('output', record.planOutput)) !== record.planSha256) throw new Error(`Plan hash mismatch: ${item.id}`);
+        execution.plan = json(path.join('output', record.planOutput));
+      }
+      example.execution = execution;
+    }
   } else {
     example.reason = record.reason || record.error?.message || '本次采集未生成成功结果。';
   }
@@ -60,7 +68,9 @@ const bundle = {
     runId: summary.runId, repository: provenance.repository, commit: provenance.commit,
     license: provenance.license, licenseUrl: '/sample-data/mongodb.LICENSE',
     manifestSha256: hash('meta.json'), recordedManifestSha256: summary.metaSha256,
-    note: '案例清单已更名；历史记录保留原清单哈希。所有输入、已有结果和运行脚本均已按原始记录核对。',
+    note: hash('meta.json') === summary.metaSha256
+      ? '所有输入语句、查询结果、执行计划与运行脚本均已按本次采集记录核对 SHA-256。'
+      : '案例清单已更名；历史记录保留原清单哈希。所有输入、已有结果和运行脚本均已按原始记录核对。',
   },
   examples,
 };
