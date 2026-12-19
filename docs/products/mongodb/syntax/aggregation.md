@@ -46,7 +46,7 @@ db.movies.aggregate([
 
 ## 2. 数组展开 `$unwind` {#unwind}
 
-当需要对数组内部的每个元素分别计数或分组（如统计每位导演的作品数、每个订单项的销售额）时，先用 `$match` 过滤目标文档，再用 `$unwind` 将数组拆分为多条文档（跨库对照见 [JSON 与数组元素匹配](/matrix/sql-dialects#json-arrays)，实测案例见 [示例数据操作 `14-director-report`](../sample-data-ops)）：
+当需要对数组内部的每个元素分别计数或分组（如统计每位导演的作品数、每个订单项的销售额）时，先用 `$match` 过滤目标文档，再用 `$unwind` 将数组拆分为多条文档（跨库对照见 [JSON 与数组元素匹配](/matrix/sql-dialects/json-arrays)，实测案例见 [示例数据操作 `14-director-report`](../sample-data-ops)）：
 
 ```javascript
 // 展开导演数组，统计作品数量排名前 10 的导演及平均评分
@@ -72,7 +72,7 @@ db.movies.aggregate([
 
 ## 3. 区间分桶 `$bucket`、`$bucketAuto` 与补零插值 {#bucket}
 
-离散分类统计用 `$group`，而将连续数值（价格、耗时、评分）或时间戳切分为区间分布时，使用 `$bucket` 或 `$bucketAuto`（与其他数据库 `width_bucket`、`time_bucket`、`histogram` 的横向对比见 [聚合分组与区间分桶](/matrix/sql-dialects#group-vs-bucket)）：
+离散分类统计用 `$group`，而将连续数值（价格、耗时、评分）或时间戳切分为区间分布时，使用 `$bucket` 或 `$bucketAuto`（与其他数据库 `width_bucket`、`time_bucket`、`histogram` 的横向对比见 [聚合分组与区间分桶](/matrix/sql-dialects/aggregation)）：
 
 | 阶段 | 切分依据 | 区间边界规则 | 适用场景与踩坑红线 |
 | :--- | :--- | :--- | :--- |
@@ -122,7 +122,7 @@ db.movies.aggregate([
 
 ## 4. 跨集合关联 `$lookup` 与递归图遍历 `$graphLookup` {#lookup}
 
-需要跨集合拉取关联数据时，推荐使用带 `let` / `pipeline` 的受控 `$lookup`，在子管道内直接完成过滤、排序、裁剪字段与限制条数，避免把大量外部文档塞入单个父文档触碰 **16MB BSON 上限**（跨库对照见 [关联、子查询与递归 CTE](/matrix/sql-dialects#joins-cte)，实测案例见 [示例数据操作 `12-comments-report`](../sample-data-ops)）：
+需要跨集合拉取关联数据时，推荐使用带 `let` / `pipeline` 的受控 `$lookup`，在子管道内直接完成过滤、排序、裁剪字段与限制条数，避免把大量外部文档塞入单个父文档触碰 **16MB BSON 上限**（跨库对照见 [关联、子查询与递归 CTE](/matrix/sql-dialects/joins-cte)，实测案例见 [示例数据操作 `12-comments-report`](../sample-data-ops)）：
 
 ```javascript
 // 1. 受控 $lookup：仅拉取每部高分电影最新的 3 条评论（需确保 comments.movie_id 有索引）
@@ -216,7 +216,7 @@ db.comments.aggregate([
 ## 6. 窗口计算与分组 Top-N {#window}
 
 - **分组取前 N 条**：若只需汇总输出每组排名前 `N` 的记录，MongoDB 5.2+ 在 `$group` 中内置了 **`$topN`** / `$bottomN` 累加器，无需先把整组文档收集进大数组再 `$slice`。
-- **不折叠原文档行的窗口分析与空值填充**：需要保留明细行并附带分区排名（`$rank`、`$denseRank`、`$documentNumber`）、滑动均值或前向/线性填充（`$locf` / `$linearFill`）时，使用 `$setWindowFields`。**注意：`$setWindowFields` 不保证最终文档输出顺序，展示前必须在下游显式追加 `$sort`**（跨库对照见 [窗口函数与分组 Top-N](/matrix/sql-dialects#window-topn)）：
+- **不折叠原文档行的窗口分析与空值填充**：需要保留明细行并附带分区排名（`$rank`、`$denseRank`、`$documentNumber`）、滑动均值或前向/线性填充（`$locf` / `$linearFill`）时，使用 `$setWindowFields`。**注意：`$setWindowFields` 不保证最终文档输出顺序，展示前必须在下游显式追加 `$sort`**（跨库对照见 [窗口函数与分组 Top-N](/matrix/sql-dialects/window-topn)）：
 
 ```javascript
 // 1. $group + $topN：求 2010 年以来每年评分最高的前 3 部电影

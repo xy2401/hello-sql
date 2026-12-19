@@ -69,7 +69,7 @@ db.movies.find({
 
 - **稳定排序**：非唯一排序键（如 `year`、`imdb.rating`）可能存在并列值，翻页时务必在 `sort()` 末尾补上唯一键 `_id`（如 `{ 'imdb.rating': -1, _id: -1 }`），防止跨页重复或漏行。
 - **复合索引顺序（ESR 原则）**：按 **Equality（等值） → Sort（排序） → Range（范围）** 组织复合索引键顺序，尽量消除内存 `SORT` 阶段。
-- **浅翻页 vs 游标翻页（Keyset Pagination）**：`skip(N)` 在大页码下仍需扫描前 `N` 个索引项；深翻页或无限滚动列表应改用上一页最后一条记录的排序键做 `$or` 双分支游标过滤。在配套复合索引下，优化器会将双分支编译为有序归并的 **`SORT_MERGE`** 计划而无需阻塞式排序（跨库对照见 [筛选与游标分页](/matrix/sql-dialects#pagination)）：
+- **浅翻页 vs 游标翻页（Keyset Pagination）**：`skip(N)` 在大页码下仍需扫描前 `N` 个索引项；深翻页或无限滚动列表应改用上一页最后一条记录的排序键做 `$or` 双分支游标过滤。在配套复合索引下，优化器会将双分支编译为有序归并的 **`SORT_MERGE`** 计划而无需阻塞式排序（跨库对照见 [筛选与游标分页](/matrix/sql-dialects/pagination)）：
 
 ```javascript
 // 浅翻页（仅适合前几页管理后台列表）
@@ -93,7 +93,7 @@ db.movies.find({
 
 ## 4. 数组与嵌套对象查询 {#arrays}
 
-MongoDB 会为数组字段自动维护多键索引（Multikey Index），但建模与查询必须遵守两条铁律（跨库对照见 [JSON 与数组元素匹配](/matrix/sql-dialects#json-arrays)）：
+MongoDB 会为数组字段自动维护多键索引（Multikey Index），但建模与查询必须遵守两条铁律（跨库对照见 [JSON 与数组元素匹配](/matrix/sql-dialects/json-arrays)）：
 
 1. **多条件约束同一元素必须用 `$elemMatch`**：直接并列点路径会让不同数组元素分别满足条件而产生跨元素错配。
 2. **多键复合索引限制**：同一个复合索引中**最多只能包含 1 个数组字段**（同时插入两个数组列的值会直接报 `Cannot index parallel arrays`），且多键索引**不能作为分片键（Shard Key）**。
@@ -126,7 +126,7 @@ db.restaurants.find(
 ## 5. 正则与全文检索 {#text}
 
 - **正则表达式 `$regex`**：**`$regex` 完全不感知集合或索引的 Collation**；仅**区分大小写且锚定开头**的前缀模式（如 `/^Star/`）可高效扫描 B-Tree 索引区间，大小写不敏感（`/drama/i`）或前导通配模式会扫描全部索引键或全表。用户输入拼入正则前必须做字面量转义。
-- **传统文本索引 `$text` vs 官方主推 `$search`**：传统 `$text` 每集合最多建 1 个且不支持细粒度中文分词（实测见 [示例数据操作 `11-text-search`](../sample-data-ops)）；复杂多语种全文、模糊纠错、高亮与分面检索，官方主推基于 Apache Lucene 的 **`$search`（MongoDB Search）**，目前已同时支持 Atlas 与自托管部署（跨库检索选型见 [模糊匹配与全文检索](/matrix/sql-dialects#text-search)）：
+- **传统文本索引 `$text` vs 官方主推 `$search`**：传统 `$text` 每集合最多建 1 个且不支持细粒度中文分词（实测见 [示例数据操作 `11-text-search`](../sample-data-ops)）；复杂多语种全文、模糊纠错、高亮与分面检索，官方主推基于 Apache Lucene 的 **`$search`（MongoDB Search）**，目前已同时支持 Atlas 与自托管部署（跨库检索选型见 [模糊匹配与全文检索](/matrix/sql-dialects/text-search)）：
 
 ```javascript
 // 创建传统多字段文本索引（可配置 weights 指定字段权重）
@@ -210,7 +210,7 @@ db.movies.updateMany(
 
 ### 幂等 Upsert、并发 `E11000` 重试与部分唯一索引
 
-高并发下的 `upsert: true` 必须遵循三项工程守则（跨库对照见 [幂等写入与返回行](/matrix/sql-dialects#upsert)）：
+高并发下的 `upsert: true` 必须遵循三项工程守则（跨库对照见 [幂等写入与返回行](/matrix/sql-dialects/upsert)）：
 
 1. **必须建唯一索引兜底**：配合 `$setOnInsert` 区分首次创建字段与每次更新字段。
 2. **捕获 `E11000` 重试 1 次**：当过滤条件不是纯粹的唯一索引单点等值（或并发首次插入撞上唯一键）时，`upsert` 仍可能抛出 `E11000 duplicate key error`；应用层捕获 `code === 11000` 后立即重试 1 次即可转为命中更新。

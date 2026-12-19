@@ -343,7 +343,21 @@ export default defineConfig({
       ] }],
       '/matrix/': [{ text: '⚖️ 对比矩阵', items: [
         { text: '⚖️ 对比矩阵', link: '/matrix/' },
-        { text: 'SQL 方言与查询能力', link: '/matrix/sql-dialects' },
+        {
+          text: 'SQL 方言与查询能力',
+          link: '/matrix/sql-dialects/',
+          collapsed: false,
+          items: [
+            { text: '筛选、空值与游标分页', link: '/matrix/sql-dialects/pagination' },
+            { text: '聚合、去重与区间分桶', link: '/matrix/sql-dialects/aggregation' },
+            { text: '关联与递归 CTE', link: '/matrix/sql-dialects/joins-cte' },
+            { text: '窗口函数与分组 Top-N', link: '/matrix/sql-dialects/window-topn' },
+            { text: 'JSON 与数组匹配', link: '/matrix/sql-dialects/json-arrays' },
+            { text: '幂等写入与返回行', link: '/matrix/sql-dialects/upsert' },
+            { text: '模糊匹配与全文检索', link: '/matrix/sql-dialects/text-search' },
+            { text: '执行计划与调优红线', link: '/matrix/sql-dialects/explain' },
+          ],
+        },
         { text: '事务与一致性', link: '/matrix/transactions' },
         { text: '索引、搜索与 JSON', link: '/matrix/indexes-json' },
         { text: '扩展、复制与分片', link: '/matrix/scaling' },
