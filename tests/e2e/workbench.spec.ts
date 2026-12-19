@@ -59,16 +59,17 @@ test('sidebar and editor follow light and dark themes', async ({ page }) => {
 });
 
 test('database branding is local and consistent across sidebar and profile', async ({ page }) => {
+  await page.goto('playground/');
+  await expect(page.locator('.database-logo img[src="/logos/databases/postgresql.svg"]').first()).toBeVisible();
   await page.goto('products/postgresql/');
-  await expect(page.locator('.database-sidebar-explorer')).toBeVisible();
-  await expect(page.locator('#VPSidebarNav > .group').first()).toBeHidden();
-  await expect(page.locator('.profile-heading img[src="/logos/databases/postgresql.svg"]')).toBeVisible();
-  await expect(page.locator('.database-sidebar-product img[src="/logos/databases/postgresql.svg"]').first()).toBeVisible();
+  await expect(page.locator('#VPSidebarNav').getByRole('heading', { name: 'PostgreSQL', exact: true })).toBeVisible();
+  await expect(page.locator('#VPSidebarNav').getByRole('link', { name: '常用查询语法' })).toBeVisible();
+  await expect(page.locator('#VPSidebarNav').getByRole('link', { name: '示例数据操作' })).toBeVisible();
 });
 
 test('site navigation and SQLite query work from the domain root', async ({ page }) => {
   await page.goto('playground/sqlite');
-  await expect(page.getByRole('heading', { name: 'SQLite WASM 实验室' })).toBeVisible();
+  await expect(page.locator('.VPSidebar').getByRole('link', { name: /SQLite WASM/ })).toBeVisible();
   await expect(page.getByText('已连接').first()).toBeVisible({ timeout: 45_000 });
   await expect(page.locator('.playground-sidebar-explorer details')).toHaveCount(6);
   await page.getByRole('tab', { name: '查询 1' }).click();
@@ -128,7 +129,7 @@ test('narrow layout collapses the database explorer', async ({ page }) => {
   await expect(page.getByText('已连接').first()).toBeVisible({ timeout: 45_000 });
   const explorer = page.locator('.VPSidebar');
   await expect(explorer).not.toHaveClass(/open/);
-  const toggle = page.getByRole('button', { name: '数据库', exact: true });
+  const toggle = page.getByRole('button', { name: '菜单', exact: true });
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await toggle.click();
   await expect(explorer).toHaveClass(/open/);

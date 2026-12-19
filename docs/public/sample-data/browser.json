@@ -1,0 +1,754 @@
+{
+  "schemaVersion": 1,
+  "id": "browser-samples",
+  "title": "Browser Database (IndexedDB 3.0 & OPFS) 无头 Chrome 实测示例",
+  "description": "使用真实无头 Google Chrome (Chromium V8 + IndexedDB + Dedicated Worker OPFS) 实测采集的 8 组浏览器本地数据库查询：覆盖复合数组索引 IDBKeyRange 开区间深分页、W3C 合法键类型与 null/undefined 稀疏二级索引行为、openKeyCursor 免反序列化 15 分钟分桶补零、跨 ObjectStore 单事务横向 Top-N、multiEntry 标签索引叠加单元素多条件校验、Unicode \\uffff 左前缀区间扫描、store.add() 捕获 ConstraintError 免中断外层事务以及 Web Worker 内 OPFS FileSystemSyncAccessHandle 同步持久化。",
+  "language": "javascript",
+  "defaultExampleId": "01-composite-keyrange-cursor",
+  "source": {
+    "label": "Hello SQL · demos/browser/samples",
+    "url": "https://github.com/xy2401/hello-sql/tree/main/demos/browser/samples",
+    "recordedAt": "2026-12-19T08:53:28.222Z",
+    "engine": "Headless Chrome 158.0.8127.36 · IndexedDB & Worker OPFS"
+  },
+  "counts": {
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "not-run": 0
+  },
+  "examples": [
+    {
+      "id": "01-composite-keyrange-cursor",
+      "title": "复合数组索引 IDBKeyRange.bound 开区间倒序游标深分页",
+      "category": "筛选与分页",
+      "notes": [
+        "通过复合索引 ['status', 'created_at', 'order_id'] 与 upperOpen = true 排除上一页末尾锚点 ['PAID', '2026-10-01T00:50:00Z', 'ORD-0009']，无需 cursor.advance(offset) 跳过前序记录。"
+      ],
+      "query": "// 复合数组索引 ['status', 'created_at', 'order_id'] + upperOpen 倒序游标深分页\nasync function query(db, { reqToPromise, continueCursor }) {\n  const tx = db.transaction('orders', 'readonly');\n  const index = tx.objectStore('orders').index('by_status_created_id');\n  const range = IDBKeyRange.bound(\n    ['PAID', '2026-10-01T00:00:00Z', ''],\n    ['PAID', '2026-10-01T00:50:00Z', 'ORD-0009'],\n    false,\n    true\n  );\n\n  const rows = [];\n  let cursor = await reqToPromise(index.openCursor(range, 'prev'));\n  while (cursor && rows.length < 4) {\n    const { order_id, customer_id, category, amount, created_at } = cursor.value;\n    rows.push({ order_id, customer_id, category, amount, created_at });\n    cursor = await continueCursor(cursor);\n  }\n  return rows;\n}\n",
+      "status": "passed",
+      "operation": "IDBIndex.openCursor · upperOpen",
+      "namespace": "shop_lab_idb.orders (by_status_created_id)",
+      "inputSha256": "15306f03f4e75f2e2d3579dcfbe576e2eabbe202a09b9d7cb15316e140ac88b4",
+      "result": [
+        {
+          "order_id": "ORD-0008",
+          "customer_id": "CUST-03",
+          "category": "observability",
+          "amount": 260,
+          "created_at": "2026-10-01T00:48:00Z"
+        },
+        {
+          "order_id": "ORD-0007",
+          "customer_id": "CUST-04",
+          "category": "database",
+          "amount": 750,
+          "created_at": "2026-10-01T00:41:00Z"
+        },
+        {
+          "order_id": "ORD-0006",
+          "customer_id": "CUST-02",
+          "category": "security",
+          "amount": 860,
+          "created_at": "2026-10-01T00:34:00Z"
+        },
+        {
+          "order_id": "ORD-0005",
+          "customer_id": "CUST-01",
+          "category": "observability",
+          "amount": 310,
+          "created_at": "2026-10-01T00:28:00Z"
+        }
+      ],
+      "outputSha256": "756aaba135960361eb02203f7c8d3d013e02d7d86cdd9f12e5f6350b9ac8cc65",
+      "execution": {
+        "durationMs": 3.51,
+        "summary": "orders.by_status_created_id · 扫键 5 / 反序列化 5",
+        "metrics": [
+          {
+            "label": "返回记录数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "扫描索引键",
+            "value": 5,
+            "unit": "keys"
+          },
+          {
+            "label": "反序列化文档",
+            "value": 5,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "runtime": "Headless Chrome 158.0.8127.36 (Chromium IndexedDB)",
+          "secureContext": true,
+          "crossOriginIsolated": true,
+          "transactions": [
+            {
+              "stores": [
+                "orders"
+              ],
+              "mode": "readonly"
+            }
+          ],
+          "indexesAccessed": [
+            "orders.by_status_created_id"
+          ],
+          "accessMethods": [
+            "openCursor"
+          ],
+          "keysExamined": 5,
+          "recordsDeserialized": 5,
+          "rowsReturned": 4,
+          "elapsedMs": 3.51
+        }
+      }
+    },
+    {
+      "id": "02-valid-keys-and-sparse-index",
+      "title": "W3C 合法键校验：null / undefined 静默不入二级索引与 boolean 键报错边界",
+      "category": "筛选与分页",
+      "notes": [
+        "实测验证 IndexedDB W3C 规范：coupon_code 为 null 或省略属性的客户不会出现在 by_coupon 二级索引中，而空字符串 \"\" 属于合法键会进入索引；传入 boolean 构造 IDBKeyRange.only(true) 直接抛出 DataError。"
+      ],
+      "query": "// W3C 合法键边界实测：null 与缺失字段不入二级索引，空串 \"\" 正常入索引，boolean 键抛 DataError\nasync function query(db, { reqToPromise }) {\n  let booleanKeyError = null;\n  try {\n    IDBKeyRange.only(true);\n  } catch (err) {\n    booleanKeyError = `${err.name}: boolean is not a valid IndexedDB key`;\n  }\n\n  const tx = db.transaction('customers', 'readonly');\n  const store = tx.objectStore('customers');\n  const couponIdx = store.index('by_coupon');\n\n  const allCustomers = await reqToPromise(store.getAll());\n  const indexedCustomers = await reqToPromise(couponIdx.getAll());\n  const indexedIds = new Set(indexedCustomers.map(c => c.customer_id));\n\n  return allCustomers.map(c => ({\n    customer_id: c.customer_id,\n    name: c.name,\n    coupon_value_type: c.coupon_code === undefined ? 'undefined (missing)' : (c.coupon_code === null ? 'null' : `string (${JSON.stringify(c.coupon_code)})`),\n    present_in_secondary_index: indexedIds.has(c.customer_id),\n    boolean_key_probe: booleanKeyError,\n  }));\n}\n",
+      "status": "passed",
+      "operation": "Sparse Secondary Index · DataError",
+      "namespace": "shop_lab_idb.customers (by_coupon)",
+      "inputSha256": "246e482e738ca47eb21184a2552fcbe76b244c175bc51ae01df88e3dfac7788e",
+      "result": [
+        {
+          "customer_id": "CUST-01",
+          "name": "林知夏",
+          "coupon_value_type": "string (\"SAVE20\")",
+          "present_in_secondary_index": true,
+          "boolean_key_probe": "DataError: boolean is not a valid IndexedDB key"
+        },
+        {
+          "customer_id": "CUST-02",
+          "name": "周叙白",
+          "coupon_value_type": "null",
+          "present_in_secondary_index": false,
+          "boolean_key_probe": "DataError: boolean is not a valid IndexedDB key"
+        },
+        {
+          "customer_id": "CUST-03",
+          "name": "陈予安",
+          "coupon_value_type": "string (\"\")",
+          "present_in_secondary_index": true,
+          "boolean_key_probe": "DataError: boolean is not a valid IndexedDB key"
+        },
+        {
+          "customer_id": "CUST-04",
+          "name": "许清嘉",
+          "coupon_value_type": "undefined (missing)",
+          "present_in_secondary_index": false,
+          "boolean_key_probe": "DataError: boolean is not a valid IndexedDB key"
+        }
+      ],
+      "outputSha256": "5b699bbcee9095ac3ef599244d8a9bde3a023e841cab6196c6ff6cfd21a4a4e8",
+      "execution": {
+        "durationMs": 1.94,
+        "summary": "customers.by_coupon · 扫键 6 / 反序列化 6",
+        "metrics": [
+          {
+            "label": "返回记录数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "扫描索引键",
+            "value": 6,
+            "unit": "keys"
+          },
+          {
+            "label": "反序列化文档",
+            "value": 6,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "runtime": "Headless Chrome 158.0.8127.36 (Chromium IndexedDB)",
+          "secureContext": true,
+          "crossOriginIsolated": true,
+          "transactions": [
+            {
+              "stores": [
+                "customers"
+              ],
+              "mode": "readonly"
+            }
+          ],
+          "indexesAccessed": [
+            "customers.by_coupon"
+          ],
+          "accessMethods": [
+            "customers.getAll",
+            "customers.by_coupon.getAll"
+          ],
+          "keysExamined": 6,
+          "recordsDeserialized": 6,
+          "rowsReturned": 4,
+          "elapsedMs": 1.94
+        }
+      }
+    },
+    {
+      "id": "03-key-cursor-15m-gapfill",
+      "title": "openKeyCursor 免反序列化扫描复合索引键实现 15 分钟分桶补零与去重",
+      "category": "聚合与分桶",
+      "notes": [
+        "使用 openKeyCursor() 仅读取索引键元组 [ts, status_code, client_id]，完整对象反序列化次数为 0（覆盖索引效果），同时对 00:45 空白窗口自动补 0。"
+      ],
+      "query": "// openKeyCursor 免反序列化仅扫复合索引键 [ts, status_code, client_id] 完成 15m 空桶补零与去重\nasync function query(db, { reqToPromise, continueCursor }) {\n  const originMs = Date.parse('2026-10-01T00:00:00Z');\n  const stepMs = 15 * 60 * 1000;\n  const buckets = new Map();\n  for (let i = 0; i < 6; i += 1) {\n    const iso = new Date(originMs + i * stepMs).toISOString();\n    buckets.set(iso, { bucket_utc: iso, total_requests: 0, error_5xx: 0, clients: new Set() });\n  }\n\n  const tx = db.transaction('api_events', 'readonly');\n  const idx = tx.objectStore('api_events').index('by_ts_status_client');\n  const range = IDBKeyRange.bound(\n    ['2026-10-01T00:00:00Z', 0, ''],\n    ['2026-10-01T01:30:00Z', 999, '\\uffff'],\n    false,\n    true\n  );\n\n  let cursor = await reqToPromise(idx.openKeyCursor(range));\n  while (cursor) {\n    const [ts, statusCode, clientId] = cursor.key;\n    const slotIso = new Date(Math.floor((Date.parse(ts) - originMs) / stepMs) * stepMs + originMs).toISOString();\n    const bucket = buckets.get(slotIso);\n    if (bucket) {\n      bucket.total_requests += 1;\n      if (statusCode >= 500) bucket.error_5xx += 1;\n      bucket.clients.add(clientId);\n    }\n    cursor = await continueCursor(cursor);\n  }\n\n  return [...buckets.values()].map(b => ({\n    bucket_utc: b.bucket_utc,\n    total_requests: b.total_requests,\n    error_5xx: b.error_5xx,\n    unique_clients: b.clients.size,\n  }));\n}\n",
+      "status": "passed",
+      "operation": "IDBIndex.openKeyCursor · 0-fill",
+      "namespace": "shop_lab_idb.api_events (by_ts_status_client)",
+      "inputSha256": "7692a00636d336f7b6b05efe6433d86850255c882424354a5a61c745332ca893",
+      "result": [
+        {
+          "bucket_utc": "2026-10-01T00:00:00.000Z",
+          "total_requests": 2,
+          "error_5xx": 1,
+          "unique_clients": 2
+        },
+        {
+          "bucket_utc": "2026-10-01T00:15:00.000Z",
+          "total_requests": 2,
+          "error_5xx": 0,
+          "unique_clients": 2
+        },
+        {
+          "bucket_utc": "2026-10-01T00:30:00.000Z",
+          "total_requests": 1,
+          "error_5xx": 1,
+          "unique_clients": 1
+        },
+        {
+          "bucket_utc": "2026-10-01T00:45:00.000Z",
+          "total_requests": 0,
+          "error_5xx": 0,
+          "unique_clients": 0
+        },
+        {
+          "bucket_utc": "2026-10-01T01:00:00.000Z",
+          "total_requests": 2,
+          "error_5xx": 0,
+          "unique_clients": 2
+        },
+        {
+          "bucket_utc": "2026-10-01T01:15:00.000Z",
+          "total_requests": 0,
+          "error_5xx": 0,
+          "unique_clients": 0
+        }
+      ],
+      "outputSha256": "1f9a1a94ef919494e47d3dc09132db735496eb89c3765e5e4561b198ba088b76",
+      "execution": {
+        "durationMs": 2.72,
+        "summary": "api_events.by_ts_status_client · 扫键 7 / 反序列化 0",
+        "metrics": [
+          {
+            "label": "返回记录数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "扫描索引键",
+            "value": 7,
+            "unit": "keys"
+          },
+          {
+            "label": "反序列化文档",
+            "value": 0,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "runtime": "Headless Chrome 158.0.8127.36 (Chromium IndexedDB)",
+          "secureContext": true,
+          "crossOriginIsolated": true,
+          "transactions": [
+            {
+              "stores": [
+                "api_events"
+              ],
+              "mode": "readonly"
+            }
+          ],
+          "indexesAccessed": [
+            "api_events.by_ts_status_client"
+          ],
+          "accessMethods": [
+            "openKeyCursor"
+          ],
+          "keysExamined": 7,
+          "recordsDeserialized": 0,
+          "rowsReturned": 6,
+          "elapsedMs": 2.72
+        }
+      }
+    },
+    {
+      "id": "04-multi-store-lateral-topn",
+      "title": "跨 ObjectStore 单一 readonly 事务横向获取每位 VIP 客户金额最高前 2 笔订单",
+      "category": "关联与窗口",
+      "notes": [
+        "在同一 readonly 事务内连续调度 IDBRequest 保持事务活跃（严禁穿插 fetch/setTimeout），利用 ['customer_id', 'status', 'amount'] 倒序游标每组读满 2 条即停。"
+      ],
+      "query": "// 单一 readonly 事务跨 ['customers', 'orders'] 横向取每位 VIP 客户金额最高前 2 笔已付订单\nasync function query(db, { reqToPromise, continueCursor }) {\n  const tx = db.transaction(['customers', 'orders'], 'readonly');\n  const custIdx = tx.objectStore('customers').index('by_tier');\n  const orderIdx = tx.objectStore('orders').index('by_customer_status_amount');\n\n  const vips = await reqToPromise(custIdx.getAll(IDBKeyRange.only('vip')));\n  vips.sort((a, b) => a.customer_id.localeCompare(b.customer_id));\n\n  const rows = [];\n  for (const cust of vips) {\n    const range = IDBKeyRange.bound(\n      [cust.customer_id, 'PAID', 0],\n      [cust.customer_id, 'PAID', Number.MAX_SAFE_INTEGER]\n    );\n    let cursor = await reqToPromise(orderIdx.openCursor(range, 'prev'));\n    let rank = 0;\n    while (cursor && rank < 2) {\n      rank += 1;\n      rows.push({\n        customer_id: cust.customer_id,\n        customer_name: cust.name,\n        rank,\n        order_id: cursor.value.order_id,\n        amount: cursor.value.amount,\n        created_at: cursor.value.created_at,\n      });\n      cursor = await continueCursor(cursor);\n    }\n  }\n  return rows;\n}\n",
+      "status": "passed",
+      "operation": "Multi-Store IDBTransaction · Lateral Top-2",
+      "namespace": "shop_lab_idb.[customers, orders]",
+      "inputSha256": "2336ea18dfb573117e76b76774415db96ffa08770bd39b7c03501954c0f8f233",
+      "result": [
+        {
+          "customer_id": "CUST-01",
+          "customer_name": "林知夏",
+          "rank": 1,
+          "order_id": "ORD-0009",
+          "amount": 760,
+          "created_at": "2026-10-01T00:50:00Z"
+        },
+        {
+          "customer_id": "CUST-01",
+          "customer_name": "林知夏",
+          "rank": 2,
+          "order_id": "ORD-0001",
+          "amount": 520,
+          "created_at": "2026-10-01T00:05:00Z"
+        },
+        {
+          "customer_id": "CUST-02",
+          "customer_name": "周叙白",
+          "rank": 1,
+          "order_id": "ORD-0010",
+          "amount": 1080,
+          "created_at": "2026-10-01T01:05:00Z"
+        },
+        {
+          "customer_id": "CUST-02",
+          "customer_name": "周叙白",
+          "rank": 2,
+          "order_id": "ORD-0006",
+          "amount": 860,
+          "created_at": "2026-10-01T00:34:00Z"
+        },
+        {
+          "customer_id": "CUST-04",
+          "customer_name": "许清嘉",
+          "rank": 1,
+          "order_id": "ORD-0007",
+          "amount": 750,
+          "created_at": "2026-10-01T00:41:00Z"
+        },
+        {
+          "customer_id": "CUST-04",
+          "customer_name": "许清嘉",
+          "rank": 2,
+          "order_id": "ORD-0004",
+          "amount": 390,
+          "created_at": "2026-10-01T00:22:00Z"
+        }
+      ],
+      "outputSha256": "4285a81674d808c5c575568e59b703b82f6916ac8c4b621ab3481d2099f6d575",
+      "execution": {
+        "durationMs": 9.17,
+        "summary": "customers.by_tier, orders.by_customer_status_amount · 扫键 11 / 反序列化 11",
+        "metrics": [
+          {
+            "label": "返回记录数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "扫描索引键",
+            "value": 11,
+            "unit": "keys"
+          },
+          {
+            "label": "反序列化文档",
+            "value": 11,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "runtime": "Headless Chrome 158.0.8127.36 (Chromium IndexedDB)",
+          "secureContext": true,
+          "crossOriginIsolated": true,
+          "transactions": [
+            {
+              "stores": [
+                "customers",
+                "orders"
+              ],
+              "mode": "readonly"
+            }
+          ],
+          "indexesAccessed": [
+            "customers.by_tier",
+            "orders.by_customer_status_amount"
+          ],
+          "accessMethods": [
+            "customers.by_tier.getAll",
+            "openCursor"
+          ],
+          "keysExamined": 11,
+          "recordsDeserialized": 11,
+          "rowsReturned": 6,
+          "elapsedMs": 9.17
+        }
+      }
+    },
+    {
+      "id": "05-multientry-tags-and-elemmatch",
+      "title": "multiEntry 标签数组索引过滤叠加对象数组单元素多条件校验",
+      "category": "JSON 与全文检索",
+      "notes": [
+        "利用 multiEntry 索引按单个标签 'vip' 快速定位候选订单，再用 items.some(...) 要求同一明细同时满足 qty >= 2 且 unit_price >= 200，精准排除 ORD-0004 跨元素假阳性。"
+      ],
+      "query": "// multiEntry 标签数组索引定位候选集 + items.some() 单元素多条件匹配（排除 ORD-0004 跨元素误命中）\nasync function query(db, { reqToPromise, continueCursor }) {\n  const tx = db.transaction('orders', 'readonly');\n  const tagIdx = tx.objectStore('orders').index('by_tag');\n  const rows = [];\n\n  let cursor = await reqToPromise(tagIdx.openCursor(IDBKeyRange.only('vip')));\n  while (cursor) {\n    const doc = cursor.value;\n    const hasHighValueDbItem = doc.status === 'PAID' && doc.items.some(\n      item => item.category === 'database' && item.qty >= 2 && item.unit_price >= 200\n    );\n    if (hasHighValueDbItem) {\n      rows.push({\n        order_id: doc.order_id,\n        customer_id: doc.customer_id,\n        amount: doc.amount,\n        tags: doc.tags,\n        matched_items: doc.items,\n      });\n    }\n    cursor = await continueCursor(cursor);\n  }\n  return rows;\n}\n",
+      "status": "passed",
+      "operation": "multiEntry: true · Array.prototype.some",
+      "namespace": "shop_lab_idb.orders (by_tag)",
+      "inputSha256": "00e6792de470ec800560c2cbacb5701f55849d32190e515a951a186e79f20529",
+      "result": [
+        {
+          "order_id": "ORD-0001",
+          "customer_id": "CUST-01",
+          "amount": 520,
+          "tags": [
+            "vip",
+            "annual"
+          ],
+          "matched_items": [
+            {
+              "sku": "DB-IDB-01",
+              "category": "database",
+              "qty": 2,
+              "unit_price": 260
+            }
+          ]
+        },
+        {
+          "order_id": "ORD-0002",
+          "customer_id": "CUST-02",
+          "amount": 680,
+          "tags": [
+            "vip",
+            "annual"
+          ],
+          "matched_items": [
+            {
+              "sku": "DB-OPFS-02",
+              "category": "database",
+              "qty": 2,
+              "unit_price": 340
+            }
+          ]
+        },
+        {
+          "order_id": "ORD-0007",
+          "customer_id": "CUST-04",
+          "amount": 750,
+          "tags": [
+            "vip",
+            "annual"
+          ],
+          "matched_items": [
+            {
+              "sku": "DB-WASM-03",
+              "category": "database",
+              "qty": 3,
+              "unit_price": 250
+            }
+          ]
+        },
+        {
+          "order_id": "ORD-0009",
+          "customer_id": "CUST-01",
+          "amount": 760,
+          "tags": [
+            "vip",
+            "annual"
+          ],
+          "matched_items": [
+            {
+              "sku": "DB-SYNC-04",
+              "category": "database",
+              "qty": 2,
+              "unit_price": 380
+            }
+          ]
+        },
+        {
+          "order_id": "ORD-0010",
+          "customer_id": "CUST-02",
+          "amount": 1080,
+          "tags": [
+            "vip",
+            "annual"
+          ],
+          "matched_items": [
+            {
+              "sku": "DB-PGLITE-09",
+              "category": "database",
+              "qty": 2,
+              "unit_price": 540
+            }
+          ]
+        }
+      ],
+      "outputSha256": "58274bdb849137a8e9ce84b8e1df7a3c68b13d4ee012fdea58e4a299e94374c8",
+      "execution": {
+        "durationMs": 2.005,
+        "summary": "orders.by_tag · 扫键 7 / 反序列化 7",
+        "metrics": [
+          {
+            "label": "返回记录数",
+            "value": 5,
+            "unit": "rows"
+          },
+          {
+            "label": "扫描索引键",
+            "value": 7,
+            "unit": "keys"
+          },
+          {
+            "label": "反序列化文档",
+            "value": 7,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "runtime": "Headless Chrome 158.0.8127.36 (Chromium IndexedDB)",
+          "secureContext": true,
+          "crossOriginIsolated": true,
+          "transactions": [
+            {
+              "stores": [
+                "orders"
+              ],
+              "mode": "readonly"
+            }
+          ],
+          "indexesAccessed": [
+            "orders.by_tag"
+          ],
+          "accessMethods": [
+            "openCursor"
+          ],
+          "keysExamined": 7,
+          "recordsDeserialized": 7,
+          "rowsReturned": 5,
+          "elapsedMs": 2.005
+        }
+      }
+    },
+    {
+      "id": "06-prefix-bound-search",
+      "title": "利用 Unicode '\\uffff' 上界构造左前缀区间扫描（免全表遍历）",
+      "category": "JSON 与全文检索",
+      "notes": [
+        "IndexedDB 字符串按 UTF-16 码元排序；对归一化小写字段建立索引并查询 ['distributed ', 'distributed \\uffff'] 即可走 B-Tree 范围定位前缀匹配项。"
+      ],
+      "query": "// 利用 '\\uffff' 构造闭区间上限实现不区分大小写左前缀索引扫描（基于冗余小写列 title_lower）\nasync function query(db, { reqToPromise }) {\n  const prefix = 'distributed ';\n  const tx = db.transaction('products', 'readonly');\n  const idx = tx.objectStore('products').index('by_title_lower');\n  const range = IDBKeyRange.bound(prefix, `${prefix}\\uffff`);\n\n  const matched = await reqToPromise(idx.getAll(range));\n  return matched\n    .sort((a, b) => b.revenue - a.revenue)\n    .map(({ sku, title, category, revenue }) => ({ sku, title, category, revenue }));\n}\n",
+      "status": "passed",
+      "operation": "IDBKeyRange.bound(prefix, prefix + '\\uffff')",
+      "namespace": "shop_lab_idb.products (by_title_lower)",
+      "inputSha256": "1b0f4c94a9b452d6b35b1199e3078da7c28860a5635ad89df07b7aec19285430",
+      "result": [
+        {
+          "sku": "PRD-WASM-01",
+          "title": "Distributed Local-First Sync",
+          "category": "database",
+          "revenue": 18500
+        },
+        {
+          "sku": "PRD-WASM-02",
+          "title": "Distributed CRDT Replicator",
+          "category": "database",
+          "revenue": 14900
+        }
+      ],
+      "outputSha256": "bd21e24e00a589bf1896cdf46193fc9b1ad0ec8c966587157754ea264d8a5038",
+      "execution": {
+        "durationMs": 0.645,
+        "summary": "products.by_title_lower · 扫键 2 / 反序列化 2",
+        "metrics": [
+          {
+            "label": "返回记录数",
+            "value": 2,
+            "unit": "rows"
+          },
+          {
+            "label": "扫描索引键",
+            "value": 2,
+            "unit": "keys"
+          },
+          {
+            "label": "反序列化文档",
+            "value": 2,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "runtime": "Headless Chrome 158.0.8127.36 (Chromium IndexedDB)",
+          "secureContext": true,
+          "crossOriginIsolated": true,
+          "transactions": [
+            {
+              "stores": [
+                "products"
+              ],
+              "mode": "readonly"
+            }
+          ],
+          "indexesAccessed": [
+            "products.by_title_lower"
+          ],
+          "accessMethods": [
+            "products.by_title_lower.getAll"
+          ],
+          "keysExamined": 2,
+          "recordsDeserialized": 2,
+          "rowsReturned": 2,
+          "elapsedMs": 0.645
+        }
+      }
+    },
+    {
+      "id": "07-idempotent-add-prevent-abort",
+      "title": "store.add() 幂等防重：event.preventDefault() 拦截 ConstraintError 保住同事务写入",
+      "category": "幂等写入与并发",
+      "notes": [
+        "在 readwrite 事务中若 store.add() 遇到重复主键且不在 onerror 中调用 event.preventDefault()，错误会冒泡并自动回滚整个事务；拦截后可在同一事务中安全保留新键写入。"
+      ],
+      "query": "// store.add() 幂等防重：在 onerror 中调用 event.preventDefault() 防止重复键回滚整个外层事务\nasync function query(db) {\n  function tryAdd(store, record) {\n    return new Promise((resolve, reject) => {\n      const req = store.add(record);\n      req.onsuccess = () => resolve({ idempotency_key: record.idempotency_key, applied: true, note: '新幂等键写入成功' });\n      req.onerror = event => {\n        if (req.error?.name === 'ConstraintError') {\n          event.preventDefault();\n          event.stopPropagation();\n          resolve({ idempotency_key: record.idempotency_key, applied: false, note: 'ConstraintError 已拦截，外层事务继续存活' });\n          return;\n        }\n        reject(req.error);\n      };\n    });\n  }\n\n  const tx = db.transaction('idempotency_keys', 'readwrite');\n  const store = tx.objectStore('idempotency_keys');\n\n  const r1 = await tryAdd(store, { idempotency_key: 'IDEM-EVT-9001', order_id: 'ORD-DUP', amount: 999 });\n  const r2 = await tryAdd(store, { idempotency_key: 'IDEM-EVT-9002', order_id: 'ORD-NEW', amount: 420 });\n\n  // 读取当前事务内可见快照后主动回滚演示写入，保持种子库零副作用\n  const countInTx = await new Promise((res, rej) => {\n    const c = store.count();\n    c.onsuccess = () => res(c.result);\n    c.onerror = () => rej(c.error);\n  });\n  tx.abort();\n\n  return [\n    { ...r1, visible_store_count_in_tx: countInTx },\n    { ...r2, visible_store_count_in_tx: countInTx },\n  ];\n}\n",
+      "status": "passed",
+      "operation": "IDBObjectStore.add · preventDefault()",
+      "namespace": "shop_lab_idb.idempotency_keys",
+      "inputSha256": "520da9cacf23236c199f4198aa77693ea40a9bc77805f05dc5a2fae7d69b3708",
+      "result": [
+        {
+          "idempotency_key": "IDEM-EVT-9001",
+          "applied": false,
+          "note": "ConstraintError 已拦截，外层事务继续存活",
+          "visible_store_count_in_tx": 2
+        },
+        {
+          "idempotency_key": "IDEM-EVT-9002",
+          "applied": true,
+          "note": "新幂等键写入成功",
+          "visible_store_count_in_tx": 2
+        }
+      ],
+      "outputSha256": "9606817c36742928d2ffcb5fc70c7ec2fdb4b098be89e8dd1efe2a589e7e6d02",
+      "execution": {
+        "durationMs": 1.335,
+        "summary": "Primary Store · 扫键 0 / 反序列化 0",
+        "metrics": [
+          {
+            "label": "返回记录数",
+            "value": 2,
+            "unit": "rows"
+          },
+          {
+            "label": "扫描索引键",
+            "value": 0,
+            "unit": "keys"
+          },
+          {
+            "label": "反序列化文档",
+            "value": 0,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "runtime": "Headless Chrome 158.0.8127.36 (Chromium IndexedDB)",
+          "secureContext": true,
+          "crossOriginIsolated": true,
+          "transactions": [
+            {
+              "stores": [
+                "idempotency_keys"
+              ],
+              "mode": "readwrite"
+            }
+          ],
+          "indexesAccessed": [],
+          "accessMethods": [
+            "IDBObjectStore.add / count"
+          ],
+          "keysExamined": 0,
+          "recordsDeserialized": 0,
+          "rowsReturned": 2,
+          "elapsedMs": 1.335
+        }
+      }
+    },
+    {
+      "id": "08-opfs-worker-sync-access-handle",
+      "title": "Dedicated Web Worker 内调用 OPFS createSyncAccessHandle() 同步读写二进制页",
+      "category": "幂等写入与并发",
+      "notes": [
+        "SQLite-WASM 等引擎高性能持久化的底层基石：在 Dedicated Web Worker 中获取 OPFS 独占同步文件句柄，执行零异步开销的 write / flush / getSize / read 并在结束时 close 释放锁。"
+      ],
+      "query": "// 在 Dedicated Web Worker 中获取 OPFS FileSystemSyncAccessHandle 同步写入、刷盘、校验并清理页文件\nasync function query() {\n  const workerSource = `\n    self.onmessage = async () => {\n      const t0 = performance.now();\n      const root = await navigator.storage.getDirectory();\n      const fileHandle = await root.getFileHandle('opfs-wal-demo.bin', { create: true });\n      const access = await fileHandle.createSyncAccessHandle();\n      try {\n        access.truncate(0);\n        const payload = JSON.stringify({ magic: 'OPFS_WAL_V1', page_no: 1, checksum: 'a94f2c', rows: 4 });\n        const encoded = new TextEncoder().encode(payload);\n        const writtenBytes = access.write(encoded, { at: 0 });\n        access.flush();\n        const fileSize = access.getSize();\n        const readBuf = new Uint8Array(fileSize);\n        access.read(readBuf, { at: 0 });\n        const decoded = JSON.parse(new TextDecoder().decode(readBuf));\n        access.close();\n        await root.removeEntry('opfs-wal-demo.bin');\n        self.postMessage({\n          ok: true,\n          worker_sync_io_ms: Number((performance.now() - t0).toFixed(3)),\n          written_bytes: writtenBytes,\n          persisted_size: fileSize,\n          roundtrip_header: decoded,\n        });\n      } catch (err) {\n        try { access.close(); } catch {}\n        self.postMessage({ ok: false, error: String(err) });\n      }\n    };\n  `;\n\n  const blobUrl = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));\n  try {\n    const workerResult = await new Promise((resolve, reject) => {\n      const worker = new Worker(blobUrl);\n      worker.onmessage = e => { worker.terminate(); resolve(e.data); };\n      worker.onerror = e => { worker.terminate(); reject(new Error(e.message)); };\n      worker.postMessage('run');\n    });\n    const estimate = await navigator.storage.estimate();\n    return [{\n      secure_context: window.isSecureContext,\n      opfs_sync_handle_ok: workerResult.ok,\n      written_bytes: workerResult.written_bytes,\n      worker_sync_io_ms: workerResult.worker_sync_io_ms,\n      roundtrip_magic: workerResult.roundtrip_header?.magic,\n      origin_quota_available: typeof estimate.quota === 'number' && estimate.quota > 0,\n    }];\n  } finally {\n    URL.revokeObjectURL(blobUrl);\n  }\n}\n",
+      "status": "passed",
+      "operation": "OPFS · createSyncAccessHandle · Worker",
+      "namespace": "navigator.storage.getDirectory() (OPFS)",
+      "inputSha256": "678d9bf88a1649cefb3aa1c8cee11ae9d3ea020b29ba5faa34b7f069d50bea52",
+      "result": [
+        {
+          "secure_context": true,
+          "opfs_sync_handle_ok": true,
+          "written_bytes": 64,
+          "worker_sync_io_ms": 9.26,
+          "roundtrip_magic": "OPFS_WAL_V1",
+          "origin_quota_available": true
+        }
+      ],
+      "outputSha256": "e3cb551a01e2c1c0ee1dc32d70c1a9c589ed64211b0ab39c641bec858666dde4",
+      "execution": {
+        "durationMs": 22.155,
+        "summary": "Dedicated Worker OPFS 同步句柄 · 读写 64 B",
+        "metrics": [
+          {
+            "label": "同步写入字节",
+            "value": 64,
+            "unit": "B"
+          },
+          {
+            "label": "Worker I/O 耗时",
+            "value": 9.26,
+            "unit": "ms"
+          },
+          {
+            "label": "安全隔离上下文",
+            "value": "COOP+COEP"
+          }
+        ],
+        "plan": {
+          "runtime": "Headless Chrome 158.0.8127.36 (Dedicated Web Worker OPFS)",
+          "secureContext": true,
+          "crossOriginIsolated": true,
+          "mechanism": "FileSystemDirectoryHandle -> FileSystemFileHandle -> createSyncAccessHandle()",
+          "synchronousOps": [
+            "truncate(0)",
+            "write(Uint8Array)",
+            "flush()",
+            "getSize()",
+            "read(Uint8Array)",
+            "close()",
+            "removeEntry()"
+          ],
+          "workerIoMs": 9.26,
+          "writtenBytes": 64
+        }
+      }
+    }
+  ]
+}

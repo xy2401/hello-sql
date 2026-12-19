@@ -173,6 +173,7 @@ const databaseVersionItems = {
 
 const moreDatabases = allDatabases.filter(database => !featuredDatabaseIds.has(database.id));
 const singlePageSyntaxDatabaseIds = new Set([
+  'browser',
   'postgresql',
   'mysql',
   'mariadb',
@@ -195,6 +196,7 @@ const singlePageSyntaxDatabaseIds = new Set([
   'scylladb',
 ]);
 const sqlSampleOpsDatabaseIds = new Set([
+  'browser',
   'postgresql',
   'mysql',
   'mariadb',

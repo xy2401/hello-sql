@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "id": "browser-samples",
+  "title": "Browser Database (IndexedDB 3.0 & OPFS) 无头 Chrome 实测示例",
+  "description": "使用真实无头 Google Chrome (Chromium V8 + IndexedDB + Dedicated Worker OPFS) 实测采集的 8 组浏览器本地数据库查询：覆盖复合数组索引 IDBKeyRange 开区间深分页、W3C 合法键类型与 null/undefined 稀疏二级索引行为、openKeyCursor 免反序列化 15 分钟分桶补零、跨 ObjectStore 单事务横向 Top-N、multiEntry 标签索引叠加单元素多条件校验、Unicode \\uffff 左前缀区间扫描、store.add() 捕获 ConstraintError 免中断外层事务以及 Web Worker 内 OPFS FileSystemSyncAccessHandle 同步持久化。",
+  "runtime": "browser",
+  "language": "javascript",
+  "outputFormat": "json",
+  "engineUrl": "https://github.com/xy2401/hello-sql/tree/main/demos/browser/samples",
+  "defaultExampleId": "01-composite-keyrange-cursor",
+  "files": [
+    {
+      "id": "01-composite-keyrange-cursor",
+      "title": "复合数组索引 IDBKeyRange.bound 开区间倒序游标深分页",
+      "category": "筛选与分页",
+      "operation": "IDBIndex.openCursor · upperOpen",
+      "namespace": "shop_lab_idb.orders (by_status_created_id)",
+      "input": "input/01-composite-keyrange-cursor.js",
+      "notes": [
+        "通过复合索引 ['status', 'created_at', 'order_id'] 与 upperOpen = true 排除上一页末尾锚点 ['PAID', '2026-10-01T00:50:00Z', 'ORD-0009']，无需 cursor.advance(offset) 跳过前序记录。"
+      ]
+    },
+    {
+      "id": "02-valid-keys-and-sparse-index",
+      "title": "W3C 合法键校验：null / undefined 静默不入二级索引与 boolean 键报错边界",
+      "category": "筛选与分页",
+      "operation": "Sparse Secondary Index · DataError",
+      "namespace": "shop_lab_idb.customers (by_coupon)",
+      "input": "input/02-valid-keys-and-sparse-index.js",
+      "notes": [
+        "实测验证 IndexedDB W3C 规范：coupon_code 为 null 或省略属性的客户不会出现在 by_coupon 二级索引中，而空字符串 \"\" 属于合法键会进入索引；传入 boolean 构造 IDBKeyRange.only(true) 直接抛出 DataError。"
+      ]
+    },
+    {
+      "id": "03-key-cursor-15m-gapfill",
+      "title": "openKeyCursor 免反序列化扫描复合索引键实现 15 分钟分桶补零与去重",
+      "category": "聚合与分桶",
+      "operation": "IDBIndex.openKeyCursor · 0-fill",
+      "namespace": "shop_lab_idb.api_events (by_ts_status_client)",
+      "input": "input/03-key-cursor-15m-gapfill.js",
+      "notes": [
+        "使用 openKeyCursor() 仅读取索引键元组 [ts, status_code, client_id]，完整对象反序列化次数为 0（覆盖索引效果），同时对 00:45 空白窗口自动补 0。"
+      ]
+    },
+    {
+      "id": "04-multi-store-lateral-topn",
+      "title": "跨 ObjectStore 单一 readonly 事务横向获取每位 VIP 客户金额最高前 2 笔订单",
+      "category": "关联与窗口",
+      "operation": "Multi-Store IDBTransaction · Lateral Top-2",
+      "namespace": "shop_lab_idb.[customers, orders]",
+      "input": "input/04-multi-store-lateral-topn.js",
+      "notes": [
+        "在同一 readonly 事务内连续调度 IDBRequest 保持事务活跃（严禁穿插 fetch/setTimeout），利用 ['customer_id', 'status', 'amount'] 倒序游标每组读满 2 条即停。"
+      ]
+    },
+    {
+      "id": "05-multientry-tags-and-elemmatch",
+      "title": "multiEntry 标签数组索引过滤叠加对象数组单元素多条件校验",
+      "category": "JSON 与全文检索",
+      "operation": "multiEntry: true · Array.prototype.some",
+      "namespace": "shop_lab_idb.orders (by_tag)",
+      "input": "input/05-multientry-tags-and-elemmatch.js",
+      "notes": [
+        "利用 multiEntry 索引按单个标签 'vip' 快速定位候选订单，再用 items.some(...) 要求同一明细同时满足 qty >= 2 且 unit_price >= 200，精准排除 ORD-0004 跨元素假阳性。"
+      ]
+    },
+    {
+      "id": "06-prefix-bound-search",
+      "title": "利用 Unicode '\\uffff' 上界构造左前缀区间扫描（免全表遍历）",
+      "category": "JSON 与全文检索",
+      "operation": "IDBKeyRange.bound(prefix, prefix + '\\uffff')",
+      "namespace": "shop_lab_idb.products (by_title_lower)",
+      "input": "input/06-prefix-bound-search.js",
+      "notes": [
+        "IndexedDB 字符串按 UTF-16 码元排序；对归一化小写字段建立索引并查询 ['distributed ', 'distributed \\uffff'] 即可走 B-Tree 范围定位前缀匹配项。"
+      ]
+    },
+    {
+      "id": "07-idempotent-add-prevent-abort",
+      "title": "store.add() 幂等防重：event.preventDefault() 拦截 ConstraintError 保住同事务写入",
+      "category": "幂等写入与并发",
+      "operation": "IDBObjectStore.add · preventDefault()",
+      "namespace": "shop_lab_idb.idempotency_keys",
+      "input": "input/07-idempotent-add-prevent-abort.js",
+      "notes": [
+        "在 readwrite 事务中若 store.add() 遇到重复主键且不在 onerror 中调用 event.preventDefault()，错误会冒泡并自动回滚整个事务；拦截后可在同一事务中安全保留新键写入。"
+      ]
+    },
+    {
+      "id": "08-opfs-worker-sync-access-handle",
+      "title": "Dedicated Web Worker 内调用 OPFS createSyncAccessHandle() 同步读写二进制页",
+      "category": "幂等写入与并发",
+      "operation": "OPFS · createSyncAccessHandle · Worker",
+      "namespace": "navigator.storage.getDirectory() (OPFS)",
+      "input": "input/08-opfs-worker-sync-access-handle.js",
+      "notes": [
+        "SQLite-WASM 等引擎高性能持久化的底层基石：在 Dedicated Web Worker 中获取 OPFS 独占同步文件句柄，执行零异步开销的 write / flush / getSize / read 并在结束时 close 释放锁。"
+      ]
+    }
+  ]
+}

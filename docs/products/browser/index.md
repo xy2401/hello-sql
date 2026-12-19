@@ -23,8 +23,8 @@
 
 ## 推荐学习路线
 
-[安装与环境](./install) → [核心概念](./core-concepts) → [命令行工具](./cli) → [完整版本目录](./version/)。先完成最小示例，再阅读版本差异。
+[安装与环境](./install) → [核心概念](./core-concepts) → [命令行工具](./cli) → [常用查询语法](./syntax/) → [示例数据操作](./sample-data-ops) → [完整版本目录](./version/)。先完成最小示例，再结合 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects) 和版本目录核对选型差异。
 
 ## 实验入口与范围
 
-[浏览器实验台](/playground/indexeddb)可以执行本地示例。 [Docker 验证证据](./DockerTooling)列出本产品已采集结果与缺口；阅读证据不等同于启动服务或证明所有功能已验证。
+[浏览器实验台](/playground/indexeddb)可以直接在当前页面执行本地交互示例；[示例数据操作](./sample-data-ops)展示无头 Chrome 158 实测采集的 IndexedDB 复合游标与 Dedicated Worker OPFS 同步句柄结果及游标扫描剖析。 [Docker 验证证据](./DockerTooling)说明本产品作为纯浏览器端引擎的非容器边界；阅读证据不等同于启动服务或证明所有功能已验证。
