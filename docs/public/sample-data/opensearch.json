@@ -1,0 +1,1968 @@
+{
+  "schemaVersion": 1,
+  "id": "opensearch-samples",
+  "title": "OpenSearch 3.2 JSON DSL 检索聚合与 Profile 剖析示例",
+  "description": "覆盖 bool.filter 免算分过滤与 search_after 确定性游标深分页、date_histogram 空桶补零与 cardinality (HLL++) 近似去重、range 自定义价格分档、terms 嵌套 top_hits 分组 Top-N、collapse 顶层字段折叠、nested 子文档同元素约束、OpenSearch 专属 flat_object 动态键值防映射爆炸以及 wildcard 3-gram 叠加 match BM25 全文检索的实测结果与 profile: true 分片 Lucene 耗时剖析。",
+  "language": "json",
+  "defaultExampleId": "01-bool-filter-search-after",
+  "source": {
+    "label": "Hello Docker · OpenSearch 3.2 JSON DSL 检索聚合与 Profile 剖析示例",
+    "url": "https://github.com/xy2401/hello-docker/tree/main/compose/opensearch-samples",
+    "recordedAt": "2026-12-19T08:13:55.306Z",
+    "engine": "OpenSearch 3.2.0 (Lucene 10.2.2) · REST JSON DSL",
+    "runId": "20261219T081354Z-380",
+    "license": "MIT",
+    "manifestSha256": "e821fa17d3781d2326f9cbd238631694bf41d4f556c8f0d4a142004cbe2125df",
+    "recordedManifestSha256": "e821fa17d3781d2326f9cbd238631694bf41d4f556c8f0d4a142004cbe2125df",
+    "note": "所有输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。"
+  },
+  "examples": [
+    {
+      "id": "01-bool-filter-search-after",
+      "title": "bool.filter 免算分精确过滤与 search_after 游标深分页",
+      "category": "筛选与分页",
+      "notes": [
+        "深翻页使用确定性复合排序键配合 search_after（OpenSearch 创建 PIT 快照端点为 /_search/point_in_time）；精确过滤放入 bool.filter 免除 BM25 算分。"
+      ],
+      "query": "{\n  \"size\": 5,\n  \"_source\": [\"order_id\", \"customer_id\", \"category\", \"status\", \"price\", \"created_at\"],\n  \"query\": {\n    \"bool\": {\n      \"filter\": [\n        { \"term\": { \"status\": \"PAID\" } },\n        { \"range\": { \"price\": { \"gte\": 120 } } }\n      ]\n    }\n  },\n  \"sort\": [\n    { \"created_at\": \"desc\" },\n    { \"order_id\": \"desc\" }\n  ],\n  \"search_after\": [\"2026-10-01T01:10:00Z\", \"ORD-0015\"]\n}\n",
+      "status": "passed",
+      "operation": "bool.filter · search_after",
+      "namespace": "POST /catalog_orders/_search",
+      "inputSha256": "fff762fdd74a511f59ec3c2ac89d84a67c78a5da1a842cb720013cf1b2fef125",
+      "result": [
+        {
+          "_id": "ORD-0010",
+          "price": 540,
+          "created_at": "2026-10-01T01:10:00Z",
+          "customer_id": "CUST-08",
+          "category": "storage",
+          "order_id": "ORD-0010",
+          "status": "PAID",
+          "_sort": [
+            1790817000000,
+            "ORD-0010"
+          ]
+        },
+        {
+          "_id": "ORD-0009",
+          "price": 260,
+          "created_at": "2026-10-01T01:06:00Z",
+          "customer_id": "CUST-01",
+          "category": "security",
+          "order_id": "ORD-0009",
+          "status": "PAID",
+          "_sort": [
+            1790816760000,
+            "ORD-0009"
+          ]
+        },
+        {
+          "_id": "ORD-0008",
+          "price": 890,
+          "created_at": "2026-10-01T01:02:00Z",
+          "customer_id": "CUST-07",
+          "category": "database",
+          "order_id": "ORD-0008",
+          "status": "PAID",
+          "_sort": [
+            1790816520000,
+            "ORD-0008"
+          ]
+        },
+        {
+          "_id": "ORD-0006",
+          "price": 340,
+          "created_at": "2026-10-01T00:34:00Z",
+          "customer_id": "CUST-05",
+          "category": "observability",
+          "order_id": "ORD-0006",
+          "status": "PAID",
+          "_sort": [
+            1790814840000,
+            "ORD-0006"
+          ]
+        },
+        {
+          "_id": "ORD-0005",
+          "price": 780,
+          "created_at": "2026-10-01T00:28:00Z",
+          "customer_id": "CUST-02",
+          "category": "security",
+          "order_id": "ORD-0005",
+          "status": "PAID",
+          "_sort": [
+            1790814480000,
+            "ORD-0005"
+          ]
+        }
+      ],
+      "outputSha256": "44d48ace2fd94e4c0a22d29980d84c2306a6ae5cec815a58d70d64802d97f1a1",
+      "execution": {
+        "durationMs": 2.252,
+        "summary": "ConstantScoreQuery · 协调端 took 25 ms",
+        "metrics": [
+          {
+            "label": "产出条目",
+            "value": 5,
+            "unit": "rows"
+          },
+          {
+            "label": "匹配文档 (hits.total)",
+            "value": 13,
+            "unit": "docs"
+          },
+          {
+            "label": "协调端 took",
+            "value": 25,
+            "unit": "ms"
+          }
+        ],
+        "plan": {
+          "took_ms": 25,
+          "lucene_shard_time_ms": 2.252,
+          "total_hits": 13,
+          "shards": [
+            {
+              "id": "[SWU4hfdXR_awVPfe1-OTxw][catalog_orders][0]",
+              "searches": [
+                {
+                  "query": [
+                    {
+                      "type": "ConstantScoreQuery",
+                      "description": "ConstantScore(#status:PAID #IndexOrDocValuesQuery(indexQuery=price:[120.0 TO Infinity], dvQuery=price:[4638144666238189568 TO 9218868437227405312]))",
+                      "time_in_nanos": 2252313,
+                      "breakdown": {
+                        "advance": 0,
+                        "advance_count": 0,
+                        "build_scorer": 1627888,
+                        "build_scorer_count": 2,
+                        "compute_max_score": 0,
+                        "compute_max_score_count": 0,
+                        "create_weight": 573377,
+                        "create_weight_count": 1,
+                        "match": 0,
+                        "match_count": 0,
+                        "next_doc": 51048,
+                        "next_doc_count": 14,
+                        "score": 0,
+                        "score_count": 0,
+                        "set_min_competitive_score": 0,
+                        "set_min_competitive_score_count": 0,
+                        "shallow_advance": 0,
+                        "shallow_advance_count": 0
+                      },
+                      "children": [
+                        {
+                          "type": "BooleanQuery",
+                          "description": "#status:PAID #IndexOrDocValuesQuery(indexQuery=price:[120.0 TO Infinity], dvQuery=price:[4638144666238189568 TO 9218868437227405312])",
+                          "time_in_nanos": 1666795
+                        }
+                      ]
+                    }
+                  ],
+                  "collector": [
+                    {
+                      "name": "PagingFieldCollector",
+                      "reason": "search_top_hits",
+                      "time_in_nanos": 312387
+                    }
+                  ]
+                }
+              ],
+              "aggregations": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "02-date-histogram-hll",
+      "title": "date_histogram 空桶补零、条件子桶与 cardinality (HLL++) 去重",
+      "category": "聚合与分桶",
+      "notes": [
+        "利用 min_doc_count: 0 与 extended_bounds 对 00:45 空白窗口自动补 0，并在桶内同步计算异常单数与 HyperLogLog++ 独立客户数。"
+      ],
+      "query": "{\n  \"size\": 0,\n  \"query\": {\n    \"range\": {\n      \"created_at\": {\n        \"gte\": \"2026-10-01T00:00:00Z\",\n        \"lt\": \"2026-10-01T02:00:00Z\"\n      }\n    }\n  },\n  \"aggs\": {\n    \"by_15m\": {\n      \"date_histogram\": {\n        \"field\": \"created_at\",\n        \"fixed_interval\": \"15m\",\n        \"min_doc_count\": 0,\n        \"extended_bounds\": {\n          \"min\": \"2026-10-01T00:00:00Z\",\n          \"max\": \"2026-10-01T01:45:00Z\"\n        }\n      },\n      \"aggs\": {\n        \"failed_orders\": {\n          \"filter\": { \"term\": { \"status\": \"FAILED\" } }\n        },\n        \"unique_customers\": {\n          \"cardinality\": {\n            \"field\": \"customer_id\",\n            \"precision_threshold\": 3000\n          }\n        }\n      }\n    }\n  }\n}\n",
+      "status": "passed",
+      "operation": "date_histogram · cardinality",
+      "namespace": "POST /catalog_orders/_search",
+      "inputSha256": "64142037ec0795da1d659b348d63f4b65f0a22f5e36c222a07ea2ec379ea16b7",
+      "result": [
+        {
+          "bucket_utc": "2026-10-01T00:00:00.000Z",
+          "doc_count": 2,
+          "failed_orders": 0,
+          "unique_customers": 2
+        },
+        {
+          "bucket_utc": "2026-10-01T00:15:00.000Z",
+          "doc_count": 3,
+          "failed_orders": 1,
+          "unique_customers": 3
+        },
+        {
+          "bucket_utc": "2026-10-01T00:30:00.000Z",
+          "doc_count": 2,
+          "failed_orders": 1,
+          "unique_customers": 2
+        },
+        {
+          "bucket_utc": "2026-10-01T00:45:00.000Z",
+          "doc_count": 0,
+          "failed_orders": 0,
+          "unique_customers": 0
+        },
+        {
+          "bucket_utc": "2026-10-01T01:00:00.000Z",
+          "doc_count": 5,
+          "failed_orders": 0,
+          "unique_customers": 5
+        },
+        {
+          "bucket_utc": "2026-10-01T01:15:00.000Z",
+          "doc_count": 2,
+          "failed_orders": 1,
+          "unique_customers": 2
+        },
+        {
+          "bucket_utc": "2026-10-01T01:30:00.000Z",
+          "doc_count": 1,
+          "failed_orders": 0,
+          "unique_customers": 1
+        },
+        {
+          "bucket_utc": "2026-10-01T01:45:00.000Z",
+          "doc_count": 1,
+          "failed_orders": 0,
+          "unique_customers": 1
+        }
+      ],
+      "outputSha256": "89a7e0df7d9023fe4e79bc8bebdddb5a677da435f70afd5801332575ee25dc57",
+      "execution": {
+        "durationMs": 4.791,
+        "summary": "ConstantScoreQuery + ConstantScoreQuery + FieldExistsQuery + DateHistogramAggregator · 协调端 took 20 ms",
+        "metrics": [
+          {
+            "label": "产出条目",
+            "value": 8,
+            "unit": "rows"
+          },
+          {
+            "label": "匹配文档 (hits.total)",
+            "value": 16,
+            "unit": "docs"
+          },
+          {
+            "label": "协调端 took",
+            "value": 20,
+            "unit": "ms"
+          }
+        ],
+        "plan": {
+          "took_ms": 20,
+          "lucene_shard_time_ms": 4.791,
+          "total_hits": 16,
+          "shards": [
+            {
+              "id": "[SWU4hfdXR_awVPfe1-OTxw][catalog_orders][0]",
+              "searches": [
+                {
+                  "query": [
+                    {
+                      "type": "ConstantScoreQuery",
+                      "description": "ConstantScore(#FieldExistsQuery [field=created_at] #FieldExistsQuery [field=_primary_term])",
+                      "time_in_nanos": 1788884,
+                      "breakdown": {
+                        "advance": 0,
+                        "advance_count": 0,
+                        "avg_advance": 0,
+                        "avg_advance_count": 0,
+                        "avg_build_scorer": 228433,
+                        "avg_build_scorer_count": 2,
+                        "avg_compute_max_score": 0,
+                        "avg_compute_max_score_count": 0,
+                        "avg_match": 0,
+                        "avg_match_count": 0,
+                        "avg_next_doc": 29417,
+                        "avg_next_doc_count": 17,
+                        "avg_score": 0,
+                        "avg_score_count": 0,
+                        "avg_set_min_competitive_score": 0,
+                        "avg_set_min_competitive_score_count": 0,
+                        "avg_shallow_advance": 0,
+                        "avg_shallow_advance_count": 0,
+                        "build_scorer": 228433,
+                        "build_scorer_count": 2,
+                        "compute_max_score": 0,
+                        "compute_max_score_count": 0,
+                        "create_weight": 195604,
+                        "create_weight_count": 1,
+                        "match": 0,
+                        "match_count": 0,
+                        "max_advance": 0,
+                        "max_advance_count": 0,
+                        "max_build_scorer": 228433,
+                        "max_build_scorer_count": 2,
+                        "max_compute_max_score": 0,
+                        "max_compute_max_score_count": 0,
+                        "max_match": 0,
+                        "max_match_count": 0,
+                        "max_next_doc": 29417,
+                        "max_next_doc_count": 17,
+                        "max_score": 0,
+                        "max_score_count": 0,
+                        "max_set_min_competitive_score": 0,
+                        "max_set_min_competitive_score_count": 0,
+                        "max_shallow_advance": 0,
+                        "max_shallow_advance_count": 0,
+                        "min_advance": 0,
+                        "min_advance_count": 0,
+                        "min_build_scorer": 228433,
+                        "min_build_scorer_count": 2,
+                        "min_compute_max_score": 0,
+                        "min_compute_max_score_count": 0,
+                        "min_match": 0,
+                        "min_match_count": 0,
+                        "min_next_doc": 29417,
+                        "min_next_doc_count": 17,
+                        "min_score": 0,
+                        "min_score_count": 0,
+                        "min_set_min_competitive_score": 0,
+                        "min_set_min_competitive_score_count": 0,
+                        "min_shallow_advance": 0,
+                        "min_shallow_advance_count": 0,
+                        "next_doc": 29417,
+                        "next_doc_count": 17,
+                        "score": 0,
+                        "score_count": 0,
+                        "set_min_competitive_score": 0,
+                        "set_min_competitive_score_count": 0,
+                        "shallow_advance": 0,
+                        "shallow_advance_count": 0
+                      },
+                      "children": [
+                        {
+                          "type": "BooleanQuery",
+                          "description": "#FieldExistsQuery [field=created_at] #FieldExistsQuery [field=_primary_term]",
+                          "time_in_nanos": 1753455
+                        }
+                      ]
+                    },
+                    {
+                      "type": "ConstantScoreQuery",
+                      "description": "ConstantScore(FieldExistsQuery [field=created_at])",
+                      "time_in_nanos": 22465,
+                      "breakdown": {
+                        "advance": 0,
+                        "advance_count": 0,
+                        "avg_advance": 0,
+                        "avg_advance_count": 0,
+                        "avg_build_scorer": 0,
+                        "avg_build_scorer_count": 0,
+                        "avg_compute_max_score": 0,
+                        "avg_compute_max_score_count": 0,
+                        "avg_match": 0,
+                        "avg_match_count": 0,
+                        "avg_next_doc": 0,
+                        "avg_next_doc_count": 0,
+                        "avg_score": 0,
+                        "avg_score_count": 0,
+                        "avg_set_min_competitive_score": 0,
+                        "avg_set_min_competitive_score_count": 0,
+                        "avg_shallow_advance": 0,
+                        "avg_shallow_advance_count": 0,
+                        "build_scorer": 0,
+                        "build_scorer_count": 0,
+                        "compute_max_score": 0,
+                        "compute_max_score_count": 0,
+                        "create_weight": 22465,
+                        "create_weight_count": 1,
+                        "match": 0,
+                        "match_count": 0,
+                        "max_advance": 0,
+                        "max_advance_count": 0,
+                        "max_build_scorer": 0,
+                        "max_build_scorer_count": 0,
+                        "max_compute_max_score": 0,
+                        "max_compute_max_score_count": 0,
+                        "max_match": 0,
+                        "max_match_count": 0,
+                        "max_next_doc": 0,
+                        "max_next_doc_count": 0,
+                        "max_score": 0,
+                        "max_score_count": 0,
+                        "max_set_min_competitive_score": 0,
+                        "max_set_min_competitive_score_count": 0,
+                        "max_shallow_advance": 0,
+                        "max_shallow_advance_count": 0,
+                        "min_advance": 0,
+                        "min_advance_count": 0,
+                        "min_build_scorer": 0,
+                        "min_build_scorer_count": 0,
+                        "min_compute_max_score": 0,
+                        "min_compute_max_score_count": 0,
+                        "min_match": 0,
+                        "min_match_count": 0,
+                        "min_next_doc": 0,
+                        "min_next_doc_count": 0,
+                        "min_score": 0,
+                        "min_score_count": 0,
+                        "min_set_min_competitive_score": 0,
+                        "min_set_min_competitive_score_count": 0,
+                        "min_shallow_advance": 0,
+                        "min_shallow_advance_count": 0,
+                        "next_doc": 0,
+                        "next_doc_count": 0,
+                        "score": 0,
+                        "score_count": 0,
+                        "set_min_competitive_score": 0,
+                        "set_min_competitive_score_count": 0,
+                        "shallow_advance": 0,
+                        "shallow_advance_count": 0
+                      },
+                      "children": [
+                        {
+                          "type": "FieldExistsQuery",
+                          "description": "FieldExistsQuery [field=created_at]",
+                          "time_in_nanos": 1179
+                        }
+                      ]
+                    },
+                    {
+                      "type": "FieldExistsQuery",
+                      "description": "FieldExistsQuery [field=_primary_term]",
+                      "time_in_nanos": 932,
+                      "breakdown": {
+                        "advance": 0,
+                        "advance_count": 0,
+                        "avg_advance": 0,
+                        "avg_advance_count": 0,
+                        "avg_build_scorer": 0,
+                        "avg_build_scorer_count": 0,
+                        "avg_compute_max_score": 0,
+                        "avg_compute_max_score_count": 0,
+                        "avg_match": 0,
+                        "avg_match_count": 0,
+                        "avg_next_doc": 0,
+                        "avg_next_doc_count": 0,
+                        "avg_score": 0,
+                        "avg_score_count": 0,
+                        "avg_set_min_competitive_score": 0,
+                        "avg_set_min_competitive_score_count": 0,
+                        "avg_shallow_advance": 0,
+                        "avg_shallow_advance_count": 0,
+                        "build_scorer": 0,
+                        "build_scorer_count": 0,
+                        "compute_max_score": 0,
+                        "compute_max_score_count": 0,
+                        "create_weight": 932,
+                        "create_weight_count": 1,
+                        "match": 0,
+                        "match_count": 0,
+                        "max_advance": 0,
+                        "max_advance_count": 0,
+                        "max_build_scorer": 0,
+                        "max_build_scorer_count": 0,
+                        "max_compute_max_score": 0,
+                        "max_compute_max_score_count": 0,
+                        "max_match": 0,
+                        "max_match_count": 0,
+                        "max_next_doc": 0,
+                        "max_next_doc_count": 0,
+                        "max_score": 0,
+                        "max_score_count": 0,
+                        "max_set_min_competitive_score": 0,
+                        "max_set_min_competitive_score_count": 0,
+                        "max_shallow_advance": 0,
+                        "max_shallow_advance_count": 0,
+                        "min_advance": 0,
+                        "min_advance_count": 0,
+                        "min_build_scorer": 0,
+                        "min_build_scorer_count": 0,
+                        "min_compute_max_score": 0,
+                        "min_compute_max_score_count": 0,
+                        "min_match": 0,
+                        "min_match_count": 0,
+                        "min_next_doc": 0,
+                        "min_next_doc_count": 0,
+                        "min_score": 0,
+                        "min_score_count": 0,
+                        "min_set_min_competitive_score": 0,
+                        "min_set_min_competitive_score_count": 0,
+                        "min_shallow_advance": 0,
+                        "min_shallow_advance_count": 0,
+                        "next_doc": 0,
+                        "next_doc_count": 0,
+                        "score": 0,
+                        "score_count": 0,
+                        "set_min_competitive_score": 0,
+                        "set_min_competitive_score_count": 0,
+                        "shallow_advance": 0,
+                        "shallow_advance_count": 0
+                      },
+                      "children": []
+                    },
+                    {
+                      "type": "ConstantScoreQuery",
+                      "description": "ConstantScore(status:FAILED)",
+                      "time_in_nanos": 320920,
+                      "breakdown": {
+                        "advance": 39439,
+                        "advance_count": 4,
+                        "build_scorer": 250787,
+                        "build_scorer_count": 2,
+                        "compute_max_score": 0,
+                        "compute_max_score_count": 0,
+                        "create_weight": 30694,
+                        "create_weight_count": 1,
+                        "match": 0,
+                        "match_count": 0,
+                        "next_doc": 0,
+                        "next_doc_count": 0,
+                        "score": 0,
+                        "score_count": 0,
+                        "set_min_competitive_score": 0,
+                        "set_min_competitive_score_count": 0,
+                        "shallow_advance": 0,
+                        "shallow_advance_count": 0
+                      },
+                      "children": [
+                        {
+                          "type": "TermQuery",
+                          "description": "status:FAILED",
+                          "time_in_nanos": 277132
+                        }
+                      ]
+                    }
+                  ],
+                  "collector": [
+                    {
+                      "name": "QueryCollectorManager",
+                      "reason": "search_multi",
+                      "time_in_nanos": 1239807,
+                      "reduce_time_in_nanos": 120018,
+                      "max_slice_time_in_nanos": 1239807,
+                      "min_slice_time_in_nanos": 1239807,
+                      "avg_slice_time_in_nanos": 1239807,
+                      "slice_count": 1,
+                      "children": [
+                        {
+                          "name": "EarlyTerminatingCollectorManager",
+                          "reason": "search_count",
+                          "time_in_nanos": 16420,
+                          "reduce_time_in_nanos": 7710,
+                          "max_slice_time_in_nanos": 16420,
+                          "min_slice_time_in_nanos": 16420,
+                          "avg_slice_time_in_nanos": 16420,
+                          "slice_count": 1
+                        },
+                        {
+                          "name": "NonGlobalAggCollectorManager: [by_15m]",
+                          "reason": "aggregation",
+                          "time_in_nanos": 1203449,
+                          "reduce_time_in_nanos": 82759,
+                          "max_slice_time_in_nanos": 1203449,
+                          "min_slice_time_in_nanos": 1203449,
+                          "avg_slice_time_in_nanos": 1203449,
+                          "slice_count": 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "aggregations": [
+                {
+                  "type": "DateHistogramAggregator",
+                  "description": "by_15m",
+                  "time_in_nanos": 2657739,
+                  "breakdown": {
+                    "min_build_leaf_collector": 951612,
+                    "build_aggregation_count": 1,
+                    "post_collection": 195986,
+                    "max_collect_count": 16,
+                    "initialize_count": 1,
+                    "reduce_count": 0,
+                    "avg_collect": 210493,
+                    "max_build_aggregation": 1256666,
+                    "avg_collect_count": 16,
+                    "max_build_leaf_collector": 951612,
+                    "min_build_leaf_collector_count": 1,
+                    "build_aggregation": 1256666,
+                    "min_initialize": 42982,
+                    "max_reduce": 0,
+                    "build_leaf_collector_count": 1,
+                    "avg_reduce": 0,
+                    "min_collect_count": 16,
+                    "avg_build_leaf_collector_count": 1,
+                    "avg_build_leaf_collector": 951612,
+                    "max_collect": 210493,
+                    "reduce": 0,
+                    "avg_build_aggregation": 1256666,
+                    "min_post_collection": 195986,
+                    "max_initialize": 42982,
+                    "max_post_collection": 195986,
+                    "collect_count": 16,
+                    "avg_post_collection": 195986,
+                    "avg_initialize": 42982,
+                    "post_collection_count": 1,
+                    "build_leaf_collector": 951612,
+                    "min_collect": 210493,
+                    "min_build_aggregation": 1256666,
+                    "initialize": 42982,
+                    "max_build_leaf_collector_count": 1,
+                    "min_reduce": 0,
+                    "collect": 210493
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "03-numeric-range-histogram",
+      "title": "range 数值自定义区间分档与桶内客单价均值",
+      "category": "聚合与分桶",
+      "notes": [
+        "左闭右开 [from, to) 自定义金额分档并嵌套 avg 指标子聚合。"
+      ],
+      "query": "{\n  \"size\": 0,\n  \"aggs\": {\n    \"price_tiers\": {\n      \"range\": {\n        \"field\": \"price\",\n        \"ranges\": [\n          { \"key\": \"budget (<200)\", \"to\": 200 },\n          { \"key\": \"standard (200-500)\", \"from\": 200, \"to\": 500 },\n          { \"key\": \"enterprise (>=500)\", \"from\": 500 }\n        ]\n      },\n      \"aggs\": {\n        \"avg_price\": {\n          \"avg\": { \"field\": \"price\" }\n        }\n      }\n    }\n  }\n}\n",
+      "status": "passed",
+      "operation": "aggs · range · avg",
+      "namespace": "POST /catalog_orders/_search",
+      "inputSha256": "e7bb77659d0350b2b3556c9f1130658eb0e1b315a053c4b3ffdff14f2f6ec1d5",
+      "result": [
+        {
+          "price_tier": "budget (<200)",
+          "doc_count": 4,
+          "avg_price": 153.75
+        },
+        {
+          "price_tier": "standard (200-500)",
+          "doc_count": 5,
+          "avg_price": 326
+        },
+        {
+          "price_tier": "enterprise (>=500)",
+          "doc_count": 7,
+          "avg_price": 675.71
+        }
+      ],
+      "outputSha256": "9cd5f27dbb839faabe10dea13dda557399251e4eb6f389f653fb82aa4953522e",
+      "execution": {
+        "durationMs": 1.307,
+        "summary": "ConstantScoreQuery + FieldExistsQuery + RangeAggregator · 协调端 took 7 ms",
+        "metrics": [
+          {
+            "label": "产出条目",
+            "value": 3,
+            "unit": "rows"
+          },
+          {
+            "label": "匹配文档 (hits.total)",
+            "value": 16,
+            "unit": "docs"
+          },
+          {
+            "label": "协调端 took",
+            "value": 7,
+            "unit": "ms"
+          }
+        ],
+        "plan": {
+          "took_ms": 7,
+          "lucene_shard_time_ms": 1.307,
+          "total_hits": 16,
+          "shards": [
+            {
+              "id": "[SWU4hfdXR_awVPfe1-OTxw][catalog_orders][0]",
+              "searches": [
+                {
+                  "query": [
+                    {
+                      "type": "ConstantScoreQuery",
+                      "description": "ConstantScore(FieldExistsQuery [field=_primary_term])",
+                      "time_in_nanos": 960347,
+                      "breakdown": {
+                        "advance": 0,
+                        "advance_count": 0,
+                        "avg_advance": 0,
+                        "avg_advance_count": 0,
+                        "avg_build_scorer": 210063,
+                        "avg_build_scorer_count": 2,
+                        "avg_compute_max_score": 0,
+                        "avg_compute_max_score_count": 0,
+                        "avg_match": 0,
+                        "avg_match_count": 0,
+                        "avg_next_doc": 8768,
+                        "avg_next_doc_count": 17,
+                        "avg_score": 0,
+                        "avg_score_count": 0,
+                        "avg_set_min_competitive_score": 0,
+                        "avg_set_min_competitive_score_count": 0,
+                        "avg_shallow_advance": 0,
+                        "avg_shallow_advance_count": 0,
+                        "build_scorer": 210063,
+                        "build_scorer_count": 2,
+                        "compute_max_score": 0,
+                        "compute_max_score_count": 0,
+                        "create_weight": 230914,
+                        "create_weight_count": 1,
+                        "match": 0,
+                        "match_count": 0,
+                        "max_advance": 0,
+                        "max_advance_count": 0,
+                        "max_build_scorer": 210063,
+                        "max_build_scorer_count": 2,
+                        "max_compute_max_score": 0,
+                        "max_compute_max_score_count": 0,
+                        "max_match": 0,
+                        "max_match_count": 0,
+                        "max_next_doc": 8768,
+                        "max_next_doc_count": 17,
+                        "max_score": 0,
+                        "max_score_count": 0,
+                        "max_set_min_competitive_score": 0,
+                        "max_set_min_competitive_score_count": 0,
+                        "max_shallow_advance": 0,
+                        "max_shallow_advance_count": 0,
+                        "min_advance": 0,
+                        "min_advance_count": 0,
+                        "min_build_scorer": 210063,
+                        "min_build_scorer_count": 2,
+                        "min_compute_max_score": 0,
+                        "min_compute_max_score_count": 0,
+                        "min_match": 0,
+                        "min_match_count": 0,
+                        "min_next_doc": 8768,
+                        "min_next_doc_count": 17,
+                        "min_score": 0,
+                        "min_score_count": 0,
+                        "min_set_min_competitive_score": 0,
+                        "min_set_min_competitive_score_count": 0,
+                        "min_shallow_advance": 0,
+                        "min_shallow_advance_count": 0,
+                        "next_doc": 8768,
+                        "next_doc_count": 17,
+                        "score": 0,
+                        "score_count": 0,
+                        "set_min_competitive_score": 0,
+                        "set_min_competitive_score_count": 0,
+                        "shallow_advance": 0,
+                        "shallow_advance_count": 0
+                      },
+                      "children": [
+                        {
+                          "type": "FieldExistsQuery",
+                          "description": "FieldExistsQuery [field=_primary_term]",
+                          "time_in_nanos": 909771
+                        }
+                      ]
+                    },
+                    {
+                      "type": "FieldExistsQuery",
+                      "description": "FieldExistsQuery [field=_primary_term]",
+                      "time_in_nanos": 1206,
+                      "breakdown": {
+                        "advance": 0,
+                        "advance_count": 0,
+                        "avg_advance": 0,
+                        "avg_advance_count": 0,
+                        "avg_build_scorer": 0,
+                        "avg_build_scorer_count": 0,
+                        "avg_compute_max_score": 0,
+                        "avg_compute_max_score_count": 0,
+                        "avg_match": 0,
+                        "avg_match_count": 0,
+                        "avg_next_doc": 0,
+                        "avg_next_doc_count": 0,
+                        "avg_score": 0,
+                        "avg_score_count": 0,
+                        "avg_set_min_competitive_score": 0,
+                        "avg_set_min_competitive_score_count": 0,
+                        "avg_shallow_advance": 0,
+                        "avg_shallow_advance_count": 0,
+                        "build_scorer": 0,
+                        "build_scorer_count": 0,
+                        "compute_max_score": 0,
+                        "compute_max_score_count": 0,
+                        "create_weight": 1206,
+                        "create_weight_count": 1,
+                        "match": 0,
+                        "match_count": 0,
+                        "max_advance": 0,
+                        "max_advance_count": 0,
+                        "max_build_scorer": 0,
+                        "max_build_scorer_count": 0,
+                        "max_compute_max_score": 0,
+                        "max_compute_max_score_count": 0,
+                        "max_match": 0,
+                        "max_match_count": 0,
+                        "max_next_doc": 0,
+                        "max_next_doc_count": 0,
+                        "max_score": 0,
+                        "max_score_count": 0,
+                        "max_set_min_competitive_score": 0,
+                        "max_set_min_competitive_score_count": 0,
+                        "max_shallow_advance": 0,
+                        "max_shallow_advance_count": 0,
+                        "min_advance": 0,
+                        "min_advance_count": 0,
+                        "min_build_scorer": 0,
+                        "min_build_scorer_count": 0,
+                        "min_compute_max_score": 0,
+                        "min_compute_max_score_count": 0,
+                        "min_match": 0,
+                        "min_match_count": 0,
+                        "min_next_doc": 0,
+                        "min_next_doc_count": 0,
+                        "min_score": 0,
+                        "min_score_count": 0,
+                        "min_set_min_competitive_score": 0,
+                        "min_set_min_competitive_score_count": 0,
+                        "min_shallow_advance": 0,
+                        "min_shallow_advance_count": 0,
+                        "next_doc": 0,
+                        "next_doc_count": 0,
+                        "score": 0,
+                        "score_count": 0,
+                        "set_min_competitive_score": 0,
+                        "set_min_competitive_score_count": 0,
+                        "shallow_advance": 0,
+                        "shallow_advance_count": 0
+                      },
+                      "children": []
+                    }
+                  ],
+                  "collector": [
+                    {
+                      "name": "QueryCollectorManager",
+                      "reason": "search_multi",
+                      "time_in_nanos": 384319,
+                      "reduce_time_in_nanos": 71765,
+                      "max_slice_time_in_nanos": 384319,
+                      "min_slice_time_in_nanos": 384319,
+                      "avg_slice_time_in_nanos": 384319,
+                      "slice_count": 1,
+                      "children": [
+                        {
+                          "name": "EarlyTerminatingCollectorManager",
+                          "reason": "search_count",
+                          "time_in_nanos": 61738,
+                          "reduce_time_in_nanos": 8768,
+                          "max_slice_time_in_nanos": 61738,
+                          "min_slice_time_in_nanos": 61738,
+                          "avg_slice_time_in_nanos": 61738,
+                          "slice_count": 1
+                        },
+                        {
+                          "name": "NonGlobalAggCollectorManager: [price_tiers]",
+                          "reason": "aggregation",
+                          "time_in_nanos": 303880,
+                          "reduce_time_in_nanos": 51811,
+                          "max_slice_time_in_nanos": 303880,
+                          "min_slice_time_in_nanos": 303880,
+                          "avg_slice_time_in_nanos": 303880,
+                          "slice_count": 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "aggregations": [
+                {
+                  "type": "RangeAggregator",
+                  "description": "price_tiers",
+                  "time_in_nanos": 344958,
+                  "breakdown": {
+                    "min_build_leaf_collector": 151890,
+                    "build_aggregation_count": 1,
+                    "post_collection": 2276,
+                    "max_collect_count": 16,
+                    "initialize_count": 1,
+                    "reduce_count": 0,
+                    "avg_collect": 133134,
+                    "max_build_aggregation": 38952,
+                    "avg_collect_count": 16,
+                    "max_build_leaf_collector": 151890,
+                    "min_build_leaf_collector_count": 1,
+                    "build_aggregation": 38952,
+                    "min_initialize": 18706,
+                    "max_reduce": 0,
+                    "build_leaf_collector_count": 1,
+                    "avg_reduce": 0,
+                    "min_collect_count": 16,
+                    "avg_build_leaf_collector_count": 1,
+                    "avg_build_leaf_collector": 151890,
+                    "max_collect": 133134,
+                    "reduce": 0,
+                    "avg_build_aggregation": 38952,
+                    "min_post_collection": 2276,
+                    "max_initialize": 18706,
+                    "max_post_collection": 2276,
+                    "collect_count": 16,
+                    "avg_post_collection": 2276,
+                    "avg_initialize": 18706,
+                    "post_collection_count": 1,
+                    "build_leaf_collector": 151890,
+                    "min_collect": 133134,
+                    "min_build_aggregation": 38952,
+                    "initialize": 18706,
+                    "max_build_leaf_collector_count": 1,
+                    "min_reduce": 0,
+                    "collect": 133134
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "04-terms-top-hits",
+      "title": "terms 品类分桶嵌套 top_hits 实现分组 Top-N",
+      "category": "关联与窗口",
+      "notes": [
+        "通过 terms 桶内嵌 top_hits (size: 2) 一次取回每个品类价格最高的前 2 条订单摘要。"
+      ],
+      "query": "{\n  \"size\": 0,\n  \"query\": {\n    \"term\": { \"status\": \"PAID\" }\n  },\n  \"aggs\": {\n    \"by_category\": {\n      \"terms\": {\n        \"field\": \"category\",\n        \"size\": 5\n      },\n      \"aggs\": {\n        \"top_2_orders\": {\n          \"top_hits\": {\n            \"size\": 2,\n            \"sort\": [\n              { \"price\": \"desc\" },\n              { \"order_id\": \"asc\" }\n            ],\n            \"_source\": [\"order_id\", \"title\", \"price\"]\n          }\n        }\n      }\n    }\n  }\n}\n",
+      "status": "passed",
+      "operation": "terms · top_hits",
+      "namespace": "POST /catalog_orders/_search",
+      "inputSha256": "e126e0735224eb57270abbba092184e9aa9537f456b5dd3f5e4f47bcd02c3851",
+      "result": [
+        {
+          "category": "database",
+          "doc_count": 5,
+          "top_2_orders": [
+            {
+              "price": 890,
+              "title": "Columnar Vector Executor",
+              "order_id": "ORD-0008"
+            },
+            {
+              "price": 620,
+              "title": "Transactional Outbox Engine",
+              "order_id": "ORD-0002"
+            }
+          ]
+        },
+        {
+          "category": "observability",
+          "doc_count": 3,
+          "top_2_orders": [
+            {
+              "price": 670,
+              "title": "Continuous eBPF Profiler",
+              "order_id": "ORD-0014"
+            },
+            {
+              "price": 340,
+              "title": "OpenTelemetry Trace Sampler",
+              "order_id": "ORD-0006"
+            }
+          ]
+        },
+        {
+          "category": "storage",
+          "doc_count": 3,
+          "top_2_orders": [
+            {
+              "price": 720,
+              "title": "Erasure Coding Engine",
+              "order_id": "ORD-0016"
+            },
+            {
+              "price": 540,
+              "title": "Raft Snapshot Replicator",
+              "order_id": "ORD-0010"
+            }
+          ]
+        },
+        {
+          "category": "security",
+          "doc_count": 2,
+          "top_2_orders": [
+            {
+              "price": 780,
+              "title": "Zero Trust KMS Proxy",
+              "order_id": "ORD-0005"
+            },
+            {
+              "price": 260,
+              "title": "WAF Bot Shield",
+              "order_id": "ORD-0009"
+            }
+          ]
+        }
+      ],
+      "outputSha256": "0191bbe41a26fba1e334d7a3f16701bae2ff0f2bf472eb7c7fa2e6e90875befc",
+      "execution": {
+        "durationMs": 2.979,
+        "summary": "ConstantScoreQuery + GlobalOrdinalsStringTermsAggregator · 协调端 took 8 ms",
+        "metrics": [
+          {
+            "label": "产出条目",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "匹配文档 (hits.total)",
+            "value": 13,
+            "unit": "docs"
+          },
+          {
+            "label": "协调端 took",
+            "value": 8,
+            "unit": "ms"
+          }
+        ],
+        "plan": {
+          "took_ms": 8,
+          "lucene_shard_time_ms": 2.979,
+          "total_hits": 13,
+          "shards": [
+            {
+              "id": "[SWU4hfdXR_awVPfe1-OTxw][catalog_orders][0]",
+              "searches": [
+                {
+                  "query": [
+                    {
+                      "type": "ConstantScoreQuery",
+                      "description": "ConstantScore(status:PAID)",
+                      "time_in_nanos": 413312,
+                      "breakdown": {
+                        "advance": 0,
+                        "advance_count": 0,
+                        "avg_advance": 0,
+                        "avg_advance_count": 0,
+                        "avg_build_scorer": 101444,
+                        "avg_build_scorer_count": 2,
+                        "avg_compute_max_score": 0,
+                        "avg_compute_max_score_count": 0,
+                        "avg_match": 0,
+                        "avg_match_count": 0,
+                        "avg_next_doc": 29578,
+                        "avg_next_doc_count": 14,
+                        "avg_score": 0,
+                        "avg_score_count": 0,
+                        "avg_set_min_competitive_score": 0,
+                        "avg_set_min_competitive_score_count": 0,
+                        "avg_shallow_advance": 0,
+                        "avg_shallow_advance_count": 0,
+                        "build_scorer": 101444,
+                        "build_scorer_count": 2,
+                        "compute_max_score": 0,
+                        "compute_max_score_count": 0,
+                        "create_weight": 32455,
+                        "create_weight_count": 1,
+                        "match": 0,
+                        "match_count": 0,
+                        "max_advance": 0,
+                        "max_advance_count": 0,
+                        "max_build_scorer": 101444,
+                        "max_build_scorer_count": 2,
+                        "max_compute_max_score": 0,
+                        "max_compute_max_score_count": 0,
+                        "max_match": 0,
+                        "max_match_count": 0,
+                        "max_next_doc": 29578,
+                        "max_next_doc_count": 14,
+                        "max_score": 0,
+                        "max_score_count": 0,
+                        "max_set_min_competitive_score": 0,
+                        "max_set_min_competitive_score_count": 0,
+                        "max_shallow_advance": 0,
+                        "max_shallow_advance_count": 0,
+                        "min_advance": 0,
+                        "min_advance_count": 0,
+                        "min_build_scorer": 101444,
+                        "min_build_scorer_count": 2,
+                        "min_compute_max_score": 0,
+                        "min_compute_max_score_count": 0,
+                        "min_match": 0,
+                        "min_match_count": 0,
+                        "min_next_doc": 29578,
+                        "min_next_doc_count": 14,
+                        "min_score": 0,
+                        "min_score_count": 0,
+                        "min_set_min_competitive_score": 0,
+                        "min_set_min_competitive_score_count": 0,
+                        "min_shallow_advance": 0,
+                        "min_shallow_advance_count": 0,
+                        "next_doc": 29578,
+                        "next_doc_count": 14,
+                        "score": 0,
+                        "score_count": 0,
+                        "set_min_competitive_score": 0,
+                        "set_min_competitive_score_count": 0,
+                        "shallow_advance": 0,
+                        "shallow_advance_count": 0
+                      },
+                      "children": [
+                        {
+                          "type": "TermQuery",
+                          "description": "status:PAID",
+                          "time_in_nanos": 395409
+                        }
+                      ]
+                    }
+                  ],
+                  "collector": [
+                    {
+                      "name": "QueryCollectorManager",
+                      "reason": "search_multi",
+                      "time_in_nanos": 576318,
+                      "reduce_time_in_nanos": 202289,
+                      "max_slice_time_in_nanos": 576318,
+                      "min_slice_time_in_nanos": 576318,
+                      "avg_slice_time_in_nanos": 576318,
+                      "slice_count": 1,
+                      "children": [
+                        {
+                          "name": "EarlyTerminatingCollectorManager",
+                          "reason": "search_count",
+                          "time_in_nanos": 10603,
+                          "reduce_time_in_nanos": 9560,
+                          "max_slice_time_in_nanos": 10603,
+                          "min_slice_time_in_nanos": 10603,
+                          "avg_slice_time_in_nanos": 10603,
+                          "slice_count": 1
+                        },
+                        {
+                          "name": "NonGlobalAggCollectorManager: [by_category]",
+                          "reason": "aggregation",
+                          "time_in_nanos": 555224,
+                          "reduce_time_in_nanos": 179328,
+                          "max_slice_time_in_nanos": 555224,
+                          "min_slice_time_in_nanos": 555224,
+                          "avg_slice_time_in_nanos": 555224,
+                          "slice_count": 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "aggregations": [
+                {
+                  "type": "GlobalOrdinalsStringTermsAggregator",
+                  "description": "by_category",
+                  "time_in_nanos": 2565759,
+                  "breakdown": {
+                    "min_build_leaf_collector": 101887,
+                    "build_aggregation_count": 1,
+                    "post_collection": 2619,
+                    "max_collect_count": 13,
+                    "initialize_count": 1,
+                    "reduce_count": 0,
+                    "avg_collect": 435701,
+                    "max_build_aggregation": 2007561,
+                    "avg_collect_count": 13,
+                    "max_build_leaf_collector": 101887,
+                    "min_build_leaf_collector_count": 1,
+                    "build_aggregation": 2007561,
+                    "min_initialize": 17991,
+                    "max_reduce": 0,
+                    "build_leaf_collector_count": 1,
+                    "avg_reduce": 0,
+                    "min_collect_count": 13,
+                    "avg_build_leaf_collector_count": 1,
+                    "avg_build_leaf_collector": 101887,
+                    "max_collect": 435701,
+                    "reduce": 0,
+                    "avg_build_aggregation": 2007561,
+                    "min_post_collection": 2619,
+                    "max_initialize": 17991,
+                    "max_post_collection": 2619,
+                    "collect_count": 13,
+                    "avg_post_collection": 2619,
+                    "avg_initialize": 17991,
+                    "post_collection_count": 1,
+                    "build_leaf_collector": 101887,
+                    "min_collect": 435701,
+                    "min_build_aggregation": 2007561,
+                    "initialize": 17991,
+                    "max_build_leaf_collector_count": 1,
+                    "min_reduce": 0,
+                    "collect": 435701
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "05-field-collapse-top1",
+      "title": "collapse 字段折叠实现顶层每组去重 Top-1",
+      "category": "关联与窗口",
+      "notes": [
+        "顶层按 category 字段折叠去重，直接返回每个品类金额最高的首条订单。"
+      ],
+      "query": "{\n  \"size\": 5,\n  \"_source\": [\"order_id\", \"category\", \"title\", \"price\", \"created_at\"],\n  \"query\": {\n    \"term\": { \"status\": \"PAID\" }\n  },\n  \"collapse\": {\n    \"field\": \"category\"\n  },\n  \"sort\": [\n    { \"price\": \"desc\" },\n    { \"order_id\": \"asc\" }\n  ]\n}\n",
+      "status": "passed",
+      "operation": "collapse · sort",
+      "namespace": "POST /catalog_orders/_search",
+      "inputSha256": "ae706ec756426a60f0abc8e0fc4ca2d8fc7bc91c1b1b41172a1936fb0a5e63dc",
+      "result": [
+        {
+          "_id": "ORD-0008",
+          "price": 890,
+          "created_at": "2026-10-01T01:02:00Z",
+          "category": "database",
+          "title": "Columnar Vector Executor",
+          "order_id": "ORD-0008",
+          "fields": {
+            "category": [
+              "database"
+            ]
+          },
+          "_sort": [
+            890,
+            "ORD-0008"
+          ]
+        },
+        {
+          "_id": "ORD-0005",
+          "price": 780,
+          "created_at": "2026-10-01T00:28:00Z",
+          "category": "security",
+          "title": "Zero Trust KMS Proxy",
+          "order_id": "ORD-0005",
+          "fields": {
+            "category": [
+              "security"
+            ]
+          },
+          "_sort": [
+            780,
+            "ORD-0005"
+          ]
+        },
+        {
+          "_id": "ORD-0016",
+          "price": 720,
+          "created_at": "2026-10-01T01:48:00Z",
+          "category": "storage",
+          "title": "Erasure Coding Engine",
+          "order_id": "ORD-0016",
+          "fields": {
+            "category": [
+              "storage"
+            ]
+          },
+          "_sort": [
+            720,
+            "ORD-0016"
+          ]
+        },
+        {
+          "_id": "ORD-0014",
+          "price": 670,
+          "created_at": "2026-10-01T01:32:00Z",
+          "category": "observability",
+          "title": "Continuous eBPF Profiler",
+          "order_id": "ORD-0014",
+          "fields": {
+            "category": [
+              "observability"
+            ]
+          },
+          "_sort": [
+            670,
+            "ORD-0014"
+          ]
+        }
+      ],
+      "outputSha256": "49dd3af1eb7660541567680f2befb6374ba6ab616227a6ec7ff472c3059b2d78",
+      "execution": {
+        "durationMs": 0.229,
+        "summary": "ConstantScoreQuery · 协调端 took 5 ms",
+        "metrics": [
+          {
+            "label": "产出条目",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "匹配文档 (hits.total)",
+            "value": 13,
+            "unit": "docs"
+          },
+          {
+            "label": "协调端 took",
+            "value": 5,
+            "unit": "ms"
+          }
+        ],
+        "plan": {
+          "took_ms": 5,
+          "lucene_shard_time_ms": 0.229,
+          "total_hits": 13,
+          "shards": [
+            {
+              "id": "[SWU4hfdXR_awVPfe1-OTxw][catalog_orders][0]",
+              "searches": [
+                {
+                  "query": [
+                    {
+                      "type": "ConstantScoreQuery",
+                      "description": "ConstantScore(status:PAID)",
+                      "time_in_nanos": 229175,
+                      "breakdown": {
+                        "advance": 0,
+                        "advance_count": 0,
+                        "build_scorer": 170664,
+                        "build_scorer_count": 2,
+                        "compute_max_score": 0,
+                        "compute_max_score_count": 0,
+                        "create_weight": 31319,
+                        "create_weight_count": 1,
+                        "match": 0,
+                        "match_count": 0,
+                        "next_doc": 27192,
+                        "next_doc_count": 14,
+                        "score": 0,
+                        "score_count": 0,
+                        "set_min_competitive_score": 0,
+                        "set_min_competitive_score_count": 0,
+                        "shallow_advance": 0,
+                        "shallow_advance_count": 0
+                      },
+                      "children": [
+                        {
+                          "type": "TermQuery",
+                          "description": "status:PAID",
+                          "time_in_nanos": 204752
+                        }
+                      ]
+                    }
+                  ],
+                  "collector": [
+                    {
+                      "name": "CollapsingTopDocsCollector",
+                      "reason": "search_top_hits",
+                      "time_in_nanos": 218975
+                    }
+                  ]
+                }
+              ],
+              "aggregations": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "06-nested-same-element",
+      "title": "nested 独立隐藏子文档查询防数组扁平化跨元素错配",
+      "category": "JSON 与检索",
+      "notes": [
+        "映射为 type: nested 并附带 inner_hits，精准命中同一条评价同时满足 5 星且已验真的订单（排除 ORD-0004 假阳性样本）。"
+      ],
+      "query": "{\n  \"size\": 5,\n  \"_source\": [\"order_id\", \"title\", \"category\", \"price\"],\n  \"query\": {\n    \"nested\": {\n      \"path\": \"reviews\",\n      \"query\": {\n        \"bool\": {\n          \"filter\": [\n            { \"range\": { \"reviews.rating\": { \"gte\": 5 } } },\n            { \"term\": { \"reviews.verified\": true } }\n          ]\n        }\n      },\n      \"inner_hits\": {\n        \"name\": \"matched_reviews\",\n        \"size\": 2\n      }\n    }\n  },\n  \"sort\": [\n    { \"order_id\": \"asc\" }\n  ]\n}\n",
+      "status": "passed",
+      "operation": "nested · inner_hits",
+      "namespace": "POST /catalog_orders/_search",
+      "inputSha256": "0f34800fe5f89f9045c270c749fe903da900cf702c92fa385980185f62a6091d",
+      "result": [
+        {
+          "_id": "ORD-0002",
+          "price": 620,
+          "category": "database",
+          "title": "Transactional Outbox Engine",
+          "order_id": "ORD-0002",
+          "matched_reviews": [
+            {
+              "rating": 5,
+              "verified": true,
+              "reviewer": "u-102"
+            }
+          ],
+          "_sort": [
+            "ORD-0002"
+          ]
+        },
+        {
+          "_id": "ORD-0006",
+          "price": 340,
+          "category": "observability",
+          "title": "OpenTelemetry Trace Sampler",
+          "order_id": "ORD-0006",
+          "matched_reviews": [
+            {
+              "rating": 5,
+              "verified": true,
+              "reviewer": "u-107"
+            }
+          ],
+          "_sort": [
+            "ORD-0006"
+          ]
+        },
+        {
+          "_id": "ORD-0008",
+          "price": 890,
+          "category": "database",
+          "title": "Columnar Vector Executor",
+          "order_id": "ORD-0008",
+          "matched_reviews": [
+            {
+              "rating": 5,
+              "verified": true,
+              "reviewer": "u-108"
+            }
+          ],
+          "_sort": [
+            "ORD-0008"
+          ]
+        },
+        {
+          "_id": "ORD-0012",
+          "price": 510,
+          "category": "database",
+          "title": "Saga Compensation Coordinator",
+          "order_id": "ORD-0012",
+          "matched_reviews": [
+            {
+              "rating": 5,
+              "verified": true,
+              "reviewer": "u-111"
+            }
+          ],
+          "_sort": [
+            "ORD-0012"
+          ]
+        }
+      ],
+      "outputSha256": "bb036cf4950c1647de2874ba5f7c89c90b8a8806dd88396bde04e70050d804cd",
+      "execution": {
+        "durationMs": 2.797,
+        "summary": "ConstantScoreQuery + BooleanQuery + ParentChildrenBlockJoinQuery · 协调端 took 9 ms",
+        "metrics": [
+          {
+            "label": "产出条目",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "匹配文档 (hits.total)",
+            "value": 4,
+            "unit": "docs"
+          },
+          {
+            "label": "协调端 took",
+            "value": 9,
+            "unit": "ms"
+          }
+        ],
+        "plan": {
+          "took_ms": 9,
+          "lucene_shard_time_ms": 2.797,
+          "total_hits": 4,
+          "shards": [
+            {
+              "id": "[SWU4hfdXR_awVPfe1-OTxw][catalog_orders][0]",
+              "searches": [
+                {
+                  "query": [
+                    {
+                      "type": "ConstantScoreQuery",
+                      "description": "ConstantScore(ToParentBlockJoinQuery (#IndexOrDocValuesQuery(indexQuery=reviews.rating:[5 TO 2147483647], dvQuery=reviews.rating:[5 TO 2147483647]) #reviews.verified:T))",
+                      "time_in_nanos": 847172,
+                      "breakdown": {
+                        "advance": 0,
+                        "advance_count": 0,
+                        "build_scorer": 655585,
+                        "build_scorer_count": 2,
+                        "compute_max_score": 0,
+                        "compute_max_score_count": 0,
+                        "create_weight": 141733,
+                        "create_weight_count": 1,
+                        "match": 0,
+                        "match_count": 0,
+                        "next_doc": 49854,
+                        "next_doc_count": 5,
+                        "score": 0,
+                        "score_count": 0,
+                        "set_min_competitive_score": 0,
+                        "set_min_competitive_score_count": 0,
+                        "shallow_advance": 0,
+                        "shallow_advance_count": 0
+                      },
+                      "children": [
+                        {
+                          "type": "OpenSearchToParentBlockJoinQuery",
+                          "description": "ToParentBlockJoinQuery (#IndexOrDocValuesQuery(indexQuery=reviews.rating:[5 TO 2147483647], dvQuery=reviews.rating:[5 TO 2147483647]) #reviews.verified:T)",
+                          "time_in_nanos": 828677
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BooleanQuery",
+                      "description": "#IndexOrDocValuesQuery(indexQuery=reviews.rating:[5 TO 2147483647], dvQuery=reviews.rating:[5 TO 2147483647]) #reviews.verified:T",
+                      "time_in_nanos": 1287616,
+                      "breakdown": {
+                        "advance": 20974,
+                        "advance_count": 9,
+                        "build_scorer": 1211648,
+                        "build_scorer_count": 8,
+                        "compute_max_score": 0,
+                        "compute_max_score_count": 0,
+                        "create_weight": 50441,
+                        "create_weight_count": 1,
+                        "match": 0,
+                        "match_count": 0,
+                        "next_doc": 0,
+                        "next_doc_count": 0,
+                        "score": 4553,
+                        "score_count": 4,
+                        "set_min_competitive_score": 0,
+                        "set_min_competitive_score_count": 0,
+                        "shallow_advance": 0,
+                        "shallow_advance_count": 0
+                      },
+                      "children": [
+                        {
+                          "type": "IndexOrDocValuesQuery",
+                          "description": "IndexOrDocValuesQuery(indexQuery=reviews.rating:[5 TO 2147483647], dvQuery=reviews.rating:[5 TO 2147483647])",
+                          "time_in_nanos": 494290
+                        },
+                        {
+                          "type": "TermQuery",
+                          "description": "reviews.verified:T",
+                          "time_in_nanos": 184935
+                        }
+                      ]
+                    },
+                    {
+                      "type": "ParentChildrenBlockJoinQuery",
+                      "description": "ParentChildrenBlockJoinQuery (_nested_path:reviews)",
+                      "time_in_nanos": 336390,
+                      "breakdown": {
+                        "advance": 284,
+                        "advance_count": 1,
+                        "build_scorer": 245880,
+                        "build_scorer_count": 2,
+                        "compute_max_score": 0,
+                        "compute_max_score_count": 0,
+                        "create_weight": 66966,
+                        "create_weight_count": 1,
+                        "match": 0,
+                        "match_count": 0,
+                        "next_doc": 23260,
+                        "next_doc_count": 2,
+                        "score": 0,
+                        "score_count": 0,
+                        "set_min_competitive_score": 0,
+                        "set_min_competitive_score_count": 0,
+                        "shallow_advance": 0,
+                        "shallow_advance_count": 0
+                      },
+                      "children": []
+                    },
+                    {
+                      "type": "ParentChildrenBlockJoinQuery",
+                      "description": "ParentChildrenBlockJoinQuery (_nested_path:reviews)",
+                      "time_in_nanos": 94923,
+                      "breakdown": {
+                        "advance": 0,
+                        "advance_count": 0,
+                        "build_scorer": 74242,
+                        "build_scorer_count": 2,
+                        "compute_max_score": 0,
+                        "compute_max_score_count": 0,
+                        "create_weight": 6656,
+                        "create_weight_count": 1,
+                        "match": 0,
+                        "match_count": 0,
+                        "next_doc": 14025,
+                        "next_doc_count": 2,
+                        "score": 0,
+                        "score_count": 0,
+                        "set_min_competitive_score": 0,
+                        "set_min_competitive_score_count": 0,
+                        "shallow_advance": 0,
+                        "shallow_advance_count": 0
+                      },
+                      "children": []
+                    },
+                    {
+                      "type": "ParentChildrenBlockJoinQuery",
+                      "description": "ParentChildrenBlockJoinQuery (_nested_path:reviews)",
+                      "time_in_nanos": 92983,
+                      "breakdown": {
+                        "advance": 0,
+                        "advance_count": 0,
+                        "build_scorer": 73005,
+                        "build_scorer_count": 2,
+                        "compute_max_score": 0,
+                        "compute_max_score_count": 0,
+                        "create_weight": 6648,
+                        "create_weight_count": 1,
+                        "match": 0,
+                        "match_count": 0,
+                        "next_doc": 13330,
+                        "next_doc_count": 2,
+                        "score": 0,
+                        "score_count": 0,
+                        "set_min_competitive_score": 0,
+                        "set_min_competitive_score_count": 0,
+                        "shallow_advance": 0,
+                        "shallow_advance_count": 0
+                      },
+                      "children": []
+                    },
+                    {
+                      "type": "ParentChildrenBlockJoinQuery",
+                      "description": "ParentChildrenBlockJoinQuery (_nested_path:reviews)",
+                      "time_in_nanos": 138407,
+                      "breakdown": {
+                        "advance": 0,
+                        "advance_count": 0,
+                        "build_scorer": 114910,
+                        "build_scorer_count": 2,
+                        "compute_max_score": 0,
+                        "compute_max_score_count": 0,
+                        "create_weight": 8533,
+                        "create_weight_count": 1,
+                        "match": 0,
+                        "match_count": 0,
+                        "next_doc": 14964,
+                        "next_doc_count": 2,
+                        "score": 0,
+                        "score_count": 0,
+                        "set_min_competitive_score": 0,
+                        "set_min_competitive_score_count": 0,
+                        "shallow_advance": 0,
+                        "shallow_advance_count": 0
+                      },
+                      "children": []
+                    }
+                  ],
+                  "collector": [
+                    {
+                      "name": "SimpleFieldCollector",
+                      "reason": "search_top_hits",
+                      "time_in_nanos": 163190
+                    }
+                  ]
+                }
+              ],
+              "aggregations": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "07-flat-object-dynamic-labels",
+      "title": "OpenSearch 专属 flat_object 动态键值标签检索防映射爆炸",
+      "category": "JSON 与检索",
+      "notes": [
+        "OpenSearch 使用 type: flat_object（区别于 Elasticsearch 的 flattened）收纳不可控的动态键值对象，支持 labels.env 点号路径过滤且不膨胀字段映射表。"
+      ],
+      "query": "{\n  \"size\": 5,\n  \"_source\": [\"order_id\", \"title\", \"labels\", \"price\"],\n  \"query\": {\n    \"bool\": {\n      \"filter\": [\n        { \"term\": { \"labels.env\": \"prod\" } },\n        { \"term\": { \"labels.tenant_tier\": \"enterprise\" } }\n      ]\n    }\n  },\n  \"sort\": [\n    { \"order_id\": \"asc\" }\n  ]\n}\n",
+      "status": "passed",
+      "operation": "flat_object · bool.filter",
+      "namespace": "POST /catalog_orders/_search",
+      "inputSha256": "f5eb8ecdc7ecb832b1d1f6eb522171259b81fd17e988ac93b8f13913ac1e843a",
+      "result": [
+        {
+          "_id": "ORD-0002",
+          "price": 620,
+          "title": "Transactional Outbox Engine",
+          "order_id": "ORD-0002",
+          "labels": {
+            "tenant_tier": "enterprise",
+            "env": "prod",
+            "region": "cn-east"
+          },
+          "_sort": [
+            "ORD-0002"
+          ]
+        },
+        {
+          "_id": "ORD-0005",
+          "price": 780,
+          "title": "Zero Trust KMS Proxy",
+          "order_id": "ORD-0005",
+          "labels": {
+            "tenant_tier": "enterprise",
+            "env": "prod",
+            "region": "cn-north"
+          },
+          "_sort": [
+            "ORD-0005"
+          ]
+        },
+        {
+          "_id": "ORD-0006",
+          "price": 340,
+          "title": "OpenTelemetry Trace Sampler",
+          "order_id": "ORD-0006",
+          "labels": {
+            "tenant_tier": "enterprise",
+            "env": "prod",
+            "region": "ap-sg"
+          },
+          "_sort": [
+            "ORD-0006"
+          ]
+        },
+        {
+          "_id": "ORD-0008",
+          "price": 890,
+          "title": "Columnar Vector Executor",
+          "order_id": "ORD-0008",
+          "labels": {
+            "tenant_tier": "enterprise",
+            "env": "prod",
+            "region": "cn-east"
+          },
+          "_sort": [
+            "ORD-0008"
+          ]
+        },
+        {
+          "_id": "ORD-0012",
+          "price": 510,
+          "title": "Saga Compensation Coordinator",
+          "order_id": "ORD-0012",
+          "labels": {
+            "tenant_tier": "enterprise",
+            "env": "prod",
+            "region": "cn-north"
+          },
+          "_sort": [
+            "ORD-0012"
+          ]
+        }
+      ],
+      "outputSha256": "0bedc1efeec2b3f944ee543d55a44f2cf03799b7e7aaab22d2b1a3c83b3b5a4d",
+      "execution": {
+        "durationMs": 0.309,
+        "summary": "ConstantScoreQuery · 协调端 took 5 ms",
+        "metrics": [
+          {
+            "label": "产出条目",
+            "value": 5,
+            "unit": "rows"
+          },
+          {
+            "label": "匹配文档 (hits.total)",
+            "value": 6,
+            "unit": "docs"
+          },
+          {
+            "label": "协调端 took",
+            "value": 5,
+            "unit": "ms"
+          }
+        ],
+        "plan": {
+          "took_ms": 5,
+          "lucene_shard_time_ms": 0.309,
+          "total_hits": 6,
+          "shards": [
+            {
+              "id": "[SWU4hfdXR_awVPfe1-OTxw][catalog_orders][0]",
+              "searches": [
+                {
+                  "query": [
+                    {
+                      "type": "ConstantScoreQuery",
+                      "description": "ConstantScore(#labels._valueAndPath:labels.env=prod #labels._valueAndPath:labels.tenant_tier=enterprise)",
+                      "time_in_nanos": 308643,
+                      "breakdown": {
+                        "advance": 0,
+                        "advance_count": 0,
+                        "build_scorer": 209256,
+                        "build_scorer_count": 2,
+                        "compute_max_score": 0,
+                        "compute_max_score_count": 0,
+                        "create_weight": 58981,
+                        "create_weight_count": 1,
+                        "match": 0,
+                        "match_count": 0,
+                        "next_doc": 40406,
+                        "next_doc_count": 7,
+                        "score": 0,
+                        "score_count": 0,
+                        "set_min_competitive_score": 0,
+                        "set_min_competitive_score_count": 0,
+                        "shallow_advance": 0,
+                        "shallow_advance_count": 0
+                      },
+                      "children": [
+                        {
+                          "type": "BooleanQuery",
+                          "description": "#labels._valueAndPath:labels.env=prod #labels._valueAndPath:labels.tenant_tier=enterprise",
+                          "time_in_nanos": 285943
+                        }
+                      ]
+                    }
+                  ],
+                  "collector": [
+                    {
+                      "name": "SimpleFieldCollector",
+                      "reason": "search_top_hits",
+                      "time_in_nanos": 138522
+                    }
+                  ]
+                }
+              ],
+              "aggregations": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "08-wildcard-and-bm25",
+      "title": "wildcard 3-gram 前导通配叠加 match BM25 全文相关性检索",
+      "category": "JSON 与检索",
+      "notes": [
+        "在专用 wildcard 类型字段上执行 *checkout/retry* 前导通配过滤，并叠加 summary 字段的 BM25 算分排序。"
+      ],
+      "query": "{\n  \"size\": 5,\n  \"_source\": [\"order_id\", \"title\", \"trace_path\", \"summary\", \"price\"],\n  \"query\": {\n    \"bool\": {\n      \"must\": [\n        {\n          \"match\": {\n            \"summary\": {\n              \"query\": \"distributed transaction retry\"\n            }\n          }\n        }\n      ],\n      \"filter\": [\n        { \"term\": { \"status\": \"PAID\" } },\n        { \"wildcard\": { \"trace_path\": \"*checkout/retry*\" } }\n      ]\n    }\n  }\n}\n",
+      "status": "passed",
+      "operation": "wildcard · match (BM25)",
+      "namespace": "POST /catalog_orders/_search",
+      "inputSha256": "1251b47b3aa26632b3cc880b7c69bb9e0c9a740235abfb94aaa5e7b3c41b2ccb",
+      "result": [
+        {
+          "_id": "ORD-0012",
+          "_score": 2.109,
+          "summary": "Idempotent distributed transaction retry and saga rollback orchestrator",
+          "price": 510,
+          "trace_path": "/svc/order/checkout/retry/saga",
+          "title": "Saga Compensation Coordinator",
+          "order_id": "ORD-0012"
+        },
+        {
+          "_id": "ORD-0002",
+          "_score": 1.9943,
+          "summary": "Reliable distributed transaction retry outbox worker for payment events",
+          "price": 620,
+          "trace_path": "/svc/payment/checkout/retry/v2",
+          "title": "Transactional Outbox Engine",
+          "order_id": "ORD-0002"
+        },
+        {
+          "_id": "ORD-0006",
+          "_score": 1.3128,
+          "summary": "Tail based trace sampling with distributed transaction correlation",
+          "price": 340,
+          "trace_path": "/svc/obs/checkout/retry/sampler",
+          "title": "OpenTelemetry Trace Sampler",
+          "order_id": "ORD-0006"
+        }
+      ],
+      "outputSha256": "129da4c0b57d0ad335548a668ed4aa3d1e97b52bc800ca35e05b04e4dfb20778",
+      "execution": {
+        "durationMs": 4.7,
+        "summary": "BooleanQuery · 协调端 took 12 ms",
+        "metrics": [
+          {
+            "label": "产出条目",
+            "value": 3,
+            "unit": "rows"
+          },
+          {
+            "label": "匹配文档 (hits.total)",
+            "value": 3,
+            "unit": "docs"
+          },
+          {
+            "label": "协调端 took",
+            "value": 12,
+            "unit": "ms"
+          }
+        ],
+        "plan": {
+          "took_ms": 12,
+          "lucene_shard_time_ms": 4.7,
+          "total_hits": 3,
+          "shards": [
+            {
+              "id": "[SWU4hfdXR_awVPfe1-OTxw][catalog_orders][0]",
+              "searches": [
+                {
+                  "query": [
+                    {
+                      "type": "BooleanQuery",
+                      "description": "(#status:PAID #WildcardMatchingQuery(trace_path:\"*checkout/retry*\") summary:distributed summary:transaction summary:retry)~1",
+                      "time_in_nanos": 4700218,
+                      "breakdown": {
+                        "advance": 0,
+                        "advance_count": 0,
+                        "build_scorer": 2775911,
+                        "build_scorer_count": 2,
+                        "compute_max_score": 0,
+                        "compute_max_score_count": 0,
+                        "create_weight": 1325298,
+                        "create_weight_count": 1,
+                        "match": 433616,
+                        "match_count": 3,
+                        "next_doc": 121694,
+                        "next_doc_count": 4,
+                        "score": 43699,
+                        "score_count": 3,
+                        "set_min_competitive_score": 0,
+                        "set_min_competitive_score_count": 0,
+                        "shallow_advance": 0,
+                        "shallow_advance_count": 0
+                      },
+                      "children": [
+                        {
+                          "type": "TermQuery",
+                          "description": "status:PAID",
+                          "time_in_nanos": 796742
+                        },
+                        {
+                          "type": "WildcardMatchingQuery",
+                          "description": "WildcardMatchingQuery(trace_path:\"*checkout/retry*\")",
+                          "time_in_nanos": 1047905
+                        },
+                        {
+                          "type": "TermQuery",
+                          "description": "summary:distributed",
+                          "time_in_nanos": 276054
+                        },
+                        {
+                          "type": "TermQuery",
+                          "description": "summary:transaction",
+                          "time_in_nanos": 78218
+                        },
+                        {
+                          "type": "TermQuery",
+                          "description": "summary:retry",
+                          "time_in_nanos": 50542
+                        }
+                      ]
+                    }
+                  ],
+                  "collector": [
+                    {
+                      "name": "TopScoreDocCollector",
+                      "reason": "search_top_hits",
+                      "time_in_nanos": 66806
+                    }
+                  ]
+                }
+              ],
+              "aggregations": []
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

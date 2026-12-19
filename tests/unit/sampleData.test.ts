@@ -10,10 +10,14 @@ function dataset(language = 'sql', result: unknown = []) {
 }
 
 describe('portable query snapshots', () => {
-  it('accepts SQL, JavaScript, and JSON DSL without requiring MongoDB fields', () => {
+  it('accepts all 7 multi-model query languages without requiring MongoDB fields', () => {
     expect(parseSampleDataset(dataset()).language).toBe('sql');
     expect(parseSampleDataset(dataset('javascript', null)).examples[0].result).toBeNull();
     expect(parseSampleDataset(dataset('json', [{ _id: 'ORD-0001' }])).language).toBe('json');
+    expect(parseSampleDataset(dataset('cypher', [{ node: 'svc-gw' }])).language).toBe('cypher');
+    expect(parseSampleDataset(dataset('cql', [{ tenant_id: 'cn-east' }])).language).toBe('cql');
+    expect(parseSampleDataset(dataset('flux', [{ _value: 42 }])).language).toBe('flux');
+    expect(parseSampleDataset(dataset('redis', [{ step: 1, reply: 'OK' }])).language).toBe('redis');
     expect(() => parseSampleDataset(dataset('python'))).toThrow(/查询语言/);
   });
 
@@ -101,7 +105,7 @@ describe('portable query snapshots', () => {
     expect(() => parseSampleDataset(skippedWithPlan)).toThrow(/未通过的操作不能展示执行计划/);
   });
 
-  it('validates all 11 synced public database snapshots including captured execution plans', async () => {
+  it('validates all 21 synced public database snapshots including captured execution plans', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
     for (const [filename, expectedTotal, expectedPassed, expectedWithPlan] of [
@@ -116,6 +120,16 @@ describe('portable query snapshots', () => {
       ['clickhouse.json', 8, 8, 8],
       ['timescaledb.json', 8, 8, 8],
       ['elasticsearch.json', 8, 8, 8],
+      ['tidb.json', 8, 8, 8],
+      ['cockroachdb.json', 8, 8, 8],
+      ['opensearch.json', 8, 8, 8],
+      ['couchdb.json', 8, 8, 8],
+      ['neo4j.json', 8, 8, 8],
+      ['influxdb.json', 8, 8, 8],
+      ['redis.json', 8, 8, 8],
+      ['valkey.json', 8, 8, 8],
+      ['cassandra.json', 8, 8, 8],
+      ['scylladb.json', 8, 8, 8],
     ] as const) {
       const file = path.resolve(__dirname, `../../docs/public/sample-data/${filename}`);
       const parsed = parseSampleDataset(JSON.parse(fs.readFileSync(file, 'utf8')));

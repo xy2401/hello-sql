@@ -1,0 +1,531 @@
+{
+  "schemaVersion": 1,
+  "id": "cassandra-samples",
+  "title": "Apache Cassandra 5.0 宽列分区建模、SAI 索引、LWT 与 TRACING 剖析示例",
+  "description": "覆盖单分区复合聚簇键元组游标分页、按天时间分桶复合分区键防大分区膨胀、单分区聚簇前缀 GROUP BY 聚合、STATIC 静态列单分区同读父级摘要与子明细、PER PARTITION LIMIT 分组 Top-2、Cassandra 5.0 原生 SAI (Storage-Attached Indexing) 标量与集合 CONTAINS 联合检索、独立 COUNTER 计数表以及 Paxos LWT (IF NOT EXISTS) 轻量级事务幂等写入的实测结果与 TRACING ON 微秒级链路剖析。",
+  "language": "cql",
+  "defaultExampleId": "01-partition-clustering-cursor",
+  "source": {
+    "label": "Hello Docker · Apache Cassandra 5.0 宽列分区建模、SAI 索引、LWT 与 TRACING 剖析示例",
+    "url": "https://github.com/xy2401/hello-docker/tree/main/compose/cassandra-samples",
+    "recordedAt": "2026-12-19T08:32:12.522Z",
+    "engine": "Apache Cassandra 5.0.9 · CQL & SAI Engine",
+    "runId": "20261219T083201Z-635",
+    "license": "MIT",
+    "manifestSha256": "d59e3ef61f5100d07bd3bf8b477bffbc7a50324799e6568a8ce2a56799ee852a",
+    "recordedManifestSha256": "d59e3ef61f5100d07bd3bf8b477bffbc7a50324799e6568a8ce2a56799ee852a",
+    "note": "所有输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。"
+  },
+  "examples": [
+    {
+      "id": "01-partition-clustering-cursor",
+      "title": "单分区键锚定 + 复合聚簇键元组 (created_at, order_id) 游标翻页",
+      "category": "筛选与分页",
+      "notes": [
+        "CQL 不提供 OFFSET（跳行仍需顺序扫过 SSTable 与墓碑）；在固定 tenant_id 分区内按预排序聚簇列 (created_at, order_id) < (...) 推进游标或使用驱动 paging_state，严禁常规业务依赖 ALLOW FILTERING。"
+      ],
+      "query": "-- 单分区键锚定 + 复合聚簇键元组游标深分页（零 ALLOW FILTERING）\nSELECT tenant_id, created_at, order_id, customer_id, status, amount\nFROM shop_lab.orders_by_tenant\nWHERE tenant_id = 'cn-east'\n  AND (created_at, order_id) < ('2026-10-01 00:50:00+0000', 'ORD-0009')\nLIMIT 4;\n",
+      "status": "passed",
+      "operation": "Partition Key + Tuple Cursor",
+      "namespace": "shop_lab.orders_by_tenant",
+      "inputSha256": "7c44c00c00b7c4849b0deaa317ed4792b1b15fc7501afd70ba7c5953e285058c",
+      "result": [
+        {
+          "tenant_id": "cn-east",
+          "created_at": "2026-10-01 00:48:00.000000+0000",
+          "order_id": "ORD-0008",
+          "customer_id": "CUST-03",
+          "status": "PAID",
+          "amount": 260
+        },
+        {
+          "tenant_id": "cn-east",
+          "created_at": "2026-10-01 00:28:00.000000+0000",
+          "order_id": "ORD-0005",
+          "customer_id": "CUST-01",
+          "status": "PAID",
+          "amount": 310
+        },
+        {
+          "tenant_id": "cn-east",
+          "created_at": "2026-10-01 00:22:00.000000+0000",
+          "order_id": "ORD-0004",
+          "customer_id": "CUST-04",
+          "status": "PAID",
+          "amount": 390
+        },
+        {
+          "tenant_id": "cn-east",
+          "created_at": "2026-10-01 00:18:00.000000+0000",
+          "order_id": "ORD-0003",
+          "customer_id": "CUST-03",
+          "status": "FAILED",
+          "amount": 150
+        }
+      ],
+      "outputSha256": "d7b233730adf8395adc206eff9aa3fc2323e51864b97be624f1dccde1ead0757",
+      "execution": {
+        "durationMs": 14.489,
+        "summary": "Executing single-partition query on orders_by_te → Acquiring sstable references [ReadStage-6] → Skipped 0/1 non-slice-intersecting sstables, inc · 14489 µs",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "Trace 事件步数",
+            "value": 10,
+            "unit": "steps"
+          },
+          {
+            "label": "链路耗时",
+            "value": 14489,
+            "unit": "µs"
+          }
+        ],
+        "plan": "Tracing session: ac4357c0-fb86-11f1-b467-ad725b353d6a\n\n activity                                                                                                                                                                                                                                                  | timestamp                  | source     | source_elapsed | client\n-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------+------------+----------------+-----------\n                                                                                                                                                                                                                                        Execute CQL3 query | 2026-12-19 08:32:05.949000 | 172.18.0.2 |              0 | 127.0.0.1\n Parsing SELECT tenant_id, created_at, order_id, customer_id, status, amount\\nFROM shop_lab.orders_by_tenant\\nWHERE tenant_id = 'cn-east'\\n  AND (created_at, order_id) < ('2026-10-01 00:50:00+0000', 'ORD-0009')\\nLIMIT 4; [Native-Transport-Requests-3] | 2026-12-19 08:32:05.952000 | 172.18.0.2 |           3562 | 127.0.0.1\n                                                                                                                                                                                                         Preparing statement [Native-Transport-Requests-3] | 2026-12-19 08:32:05.954000 | 172.18.0.2 |           4953 | 127.0.0.1\n                                                                                                                                                                                        Executing single-partition query on orders_by_tenant [ReadStage-6] | 2026-12-19 08:32:05.961000 | 172.18.0.2 |          12238 | 127.0.0.1\n                                                                                                                                                                                                                Acquiring sstable references [ReadStage-6] | 2026-12-19 08:32:05.961001 | 172.18.0.2 |          12476 | 127.0.0.1\n                                                                                                                                                                   Skipped 0/1 non-slice-intersecting sstables, included 0 due to tombstones [ReadStage-6] | 2026-12-19 08:32:05.962000 | 172.18.0.2 |          12700 | 127.0.0.1\n                                                                                                                                                                                               Partition index found for sstable 1, size = 0 [ReadStage-6] | 2026-12-19 08:32:05.962001 | 172.18.0.2 |          13098 | 127.0.0.1\n                                                                                                                                                                                                   Merged data from memtables and 1 sstables [ReadStage-6] | 2026-12-19 08:32:05.963000 | 172.18.0.2 |          13752 | 127.0.0.1\n                                                                                                                                                                                                      Read 4 live rows and 0 tombstone cells [ReadStage-6] | 2026-12-19 08:32:05.963001 | 172.18.0.2 |          13897 | 127.0.0.1\n                                                                                                                                                                                                                                          Request complete | 2026-12-19 08:32:05.963489 | 172.18.0.2 |          14489 | 127.0.0.1"
+      }
+    },
+    {
+      "id": "02-time-bucketed-partition",
+      "title": "复合时间桶分区键 ((device_id, day_bucket)) 范围读取（防单分区无限膨胀）",
+      "category": "聚合与分桶",
+      "notes": [
+        "时序写入若仅以 device_id 作分区键会导致单分区超过 100 MB 红线；将 day_bucket 拼入复合分区键 ((device_id, day_bucket)) 可把每个物理分区严格限制在单天窗口。"
+      ],
+      "query": "-- 复合时间桶分区键 ((device_id, day_bucket)) 限制单分区体积并按时间窗口切片\nSELECT device_id, day_bucket, ts, cpu_pct, mem_mb\nFROM shop_lab.telemetry_by_device_day\nWHERE device_id = 'edge-gw-01'\n  AND day_bucket = '2026-10-01'\n  AND ts >= '2026-10-01 00:00:00+0000'\n  AND ts < '2026-10-01 01:15:00+0000';\n",
+      "status": "passed",
+      "operation": "Composite Time-Bucket Partition",
+      "namespace": "shop_lab.telemetry_by_device_day",
+      "inputSha256": "4f7d25ab12c3e5ada6cd3732a6a87d379797d1684f337015f05bfd8da2208b3d",
+      "result": [
+        {
+          "device_id": "edge-gw-01",
+          "day_bucket": "2026-10-01",
+          "ts": "2026-10-01 00:05:00.000000+0000",
+          "cpu_pct": 41.2,
+          "mem_mb": 1820
+        },
+        {
+          "device_id": "edge-gw-01",
+          "day_bucket": "2026-10-01",
+          "ts": "2026-10-01 00:20:00.000000+0000",
+          "cpu_pct": 46.8,
+          "mem_mb": 1940
+        },
+        {
+          "device_id": "edge-gw-01",
+          "day_bucket": "2026-10-01",
+          "ts": "2026-10-01 00:35:00.000000+0000",
+          "cpu_pct": 52.5,
+          "mem_mb": 2110
+        },
+        {
+          "device_id": "edge-gw-01",
+          "day_bucket": "2026-10-01",
+          "ts": "2026-10-01 01:05:00.000000+0000",
+          "cpu_pct": 48,
+          "mem_mb": 2030
+        }
+      ],
+      "outputSha256": "367f023e456a3fa2ede11337f2188205da24bcd0c63c76b7e94150a6d867f968",
+      "execution": {
+        "durationMs": 6.039,
+        "summary": "Executing single-partition query on telemetry_by → Acquiring sstable references [ReadStage-5] → Skipped 0/1 non-slice-intersecting sstables, inc · 6039 µs",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "Trace 事件步数",
+            "value": 10,
+            "unit": "steps"
+          },
+          {
+            "label": "链路耗时",
+            "value": 6039,
+            "unit": "µs"
+          }
+        ],
+        "plan": "Tracing session: ac8ff120-fb86-11f1-b467-ad725b353d6a\n\n activity                                                                                                                                                                                                                                                                        | timestamp                  | source     | source_elapsed | client\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------+------------+----------------+-----------\n                                                                                                                                                                                                                                                              Execute CQL3 query | 2026-12-19 08:32:06.450000 | 172.18.0.2 |              0 | 127.0.0.1\n Parsing SELECT device_id, day_bucket, ts, cpu_pct, mem_mb\\nFROM shop_lab.telemetry_by_device_day\\nWHERE device_id = 'edge-gw-01'\\n  AND day_bucket = '2026-10-01'\\n  AND ts >= '2026-10-01 00:00:00+0000'\\n  AND ts < '2026-10-01 01:15:00+0000'; [Native-Transport-Requests-1] | 2026-12-19 08:32:06.450001 | 172.18.0.2 |            433 | 127.0.0.1\n                                                                                                                                                                                                                               Preparing statement [Native-Transport-Requests-1] | 2026-12-19 08:32:06.451000 | 172.18.0.2 |            824 | 127.0.0.1\n                                                                                                                                                                                                       Executing single-partition query on telemetry_by_device_day [ReadStage-5] | 2026-12-19 08:32:06.454000 | 172.18.0.2 |           4554 | 127.0.0.1\n                                                                                                                                                                                                                                      Acquiring sstable references [ReadStage-5] | 2026-12-19 08:32:06.455000 | 172.18.0.2 |           4740 | 127.0.0.1\n                                                                                                                                                                                         Skipped 0/1 non-slice-intersecting sstables, included 0 due to tombstones [ReadStage-5] | 2026-12-19 08:32:06.455001 | 172.18.0.2 |           4841 | 127.0.0.1\n                                                                                                                                                                                                                     Partition index found for sstable 1, size = 0 [ReadStage-5] | 2026-12-19 08:32:06.455002 | 172.18.0.2 |           5108 | 127.0.0.1\n                                                                                                                                                                                                                         Merged data from memtables and 1 sstables [ReadStage-5] | 2026-12-19 08:32:06.455003 | 172.18.0.2 |           5570 | 127.0.0.1\n                                                                                                                                                                                                                            Read 4 live rows and 0 tombstone cells [ReadStage-5] | 2026-12-19 08:32:06.456000 | 172.18.0.2 |           5700 | 127.0.0.1\n                                                                                                                                                                                                                                                                Request complete | 2026-12-19 08:32:06.456039 | 172.18.0.2 |           6039 | 127.0.0.1"
+      }
+    },
+    {
+      "id": "03-single-partition-group-by",
+      "title": "单分区内按聚簇键左前缀 bucket_15m 执行 GROUP BY 统计",
+      "category": "聚合与分桶",
+      "notes": [
+        "Cassandra 的 GROUP BY 仅允许在已通过 WHERE 等值锁定完整分区键的前提下，严格沿聚簇键从左到右的顺序分组聚合，从而免除跨节点 Shuffle。"
+      ],
+      "query": "-- 单分区内沿聚簇键前缀 bucket_15m 执行免 Shuffle GROUP BY 统计\nSELECT region, bucket_15m, count(*) AS sample_rows, sum(req_count) AS total_requests, max(p99_ms) AS peak_p99_ms\nFROM shop_lab.metrics_by_region_bucket\nWHERE region = 'cn-east'\nGROUP BY bucket_15m;\n",
+      "status": "passed",
+      "operation": "GROUP BY clustering prefix",
+      "namespace": "shop_lab.metrics_by_region_bucket",
+      "inputSha256": "d5ef295135bdd3950caa9d2d42c6c2088066a8ae347e24e5d64711f45edf009f",
+      "result": [
+        {
+          "region": "cn-east",
+          "bucket_15m": "2026-10-01 00:00:00.000000+0000",
+          "sample_rows": 2,
+          "total_requests": 455,
+          "peak_p99_ms": 48
+        },
+        {
+          "region": "cn-east",
+          "bucket_15m": "2026-10-01 00:15:00.000000+0000",
+          "sample_rows": 2,
+          "total_requests": 530,
+          "peak_p99_ms": 61
+        },
+        {
+          "region": "cn-east",
+          "bucket_15m": "2026-10-01 00:30:00.000000+0000",
+          "sample_rows": 1,
+          "total_requests": 340,
+          "peak_p99_ms": 74
+        }
+      ],
+      "outputSha256": "fde16a05d237973a4da6c54f8f3036296567b2daf60b694ba10b20b6684c2536",
+      "execution": {
+        "durationMs": 24.846,
+        "summary": "Executing single-partition query on metrics_by_r → Acquiring sstable references [ReadStage-1] → Skipped 0/1 non-slice-intersecting sstables, inc · 24846 µs",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 3,
+            "unit": "rows"
+          },
+          {
+            "label": "Trace 事件步数",
+            "value": 10,
+            "unit": "steps"
+          },
+          {
+            "label": "链路耗时",
+            "value": 24846,
+            "unit": "µs"
+          }
+        ],
+        "plan": "Tracing session: acda67a0-fb86-11f1-b467-ad725b353d6a\n\n activity                                                                                                                                                                                                                                       | timestamp                  | source     | source_elapsed | client\n------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------+------------+----------------+-----------\n                                                                                                                                                                                                                             Execute CQL3 query | 2026-12-19 08:32:06.938000 | 172.18.0.2 |              0 | 127.0.0.1\n Parsing SELECT region, bucket_15m, count(*) AS sample_rows, sum(req_count) AS total_requests, max(p99_ms) AS peak_p99_ms\\nFROM shop_lab.metrics_by_region_bucket\\nWHERE region = 'cn-east'\\nGROUP BY bucket_15m; [Native-Transport-Requests-6] | 2026-12-19 08:32:06.939000 | 172.18.0.2 |            478 | 127.0.0.1\n                                                                                                                                                                                              Preparing statement [Native-Transport-Requests-6] | 2026-12-19 08:32:06.939001 | 172.18.0.2 |           1121 | 127.0.0.1\n                                                                                                                                                                     Executing single-partition query on metrics_by_region_bucket [ReadStage-1] | 2026-12-19 08:32:06.960000 | 172.18.0.2 |          22200 | 127.0.0.1\n                                                                                                                                                                                                     Acquiring sstable references [ReadStage-1] | 2026-12-19 08:32:06.960001 | 172.18.0.2 |          22441 | 127.0.0.1\n                                                                                                                                                        Skipped 0/1 non-slice-intersecting sstables, included 0 due to tombstones [ReadStage-1] | 2026-12-19 08:32:06.961000 | 172.18.0.2 |          22537 | 127.0.0.1\n                                                                                                                                                                                    Partition index found for sstable 1, size = 0 [ReadStage-1] | 2026-12-19 08:32:06.961001 | 172.18.0.2 |          22792 | 127.0.0.1\n                                                                                                                                                                                        Merged data from memtables and 1 sstables [ReadStage-1] | 2026-12-19 08:32:06.961002 | 172.18.0.2 |          23361 | 127.0.0.1\n                                                                                                                                                                                           Read 5 live rows and 0 tombstone cells [ReadStage-1] | 2026-12-19 08:32:06.962000 | 172.18.0.2 |          23530 | 127.0.0.1\n                                                                                                                                                                                                                               Request complete | 2026-12-19 08:32:06.962846 | 172.18.0.2 |          24846 | 127.0.0.1"
+      }
+    },
+    {
+      "id": "04-static-column-parent-child",
+      "title": "STATIC 静态列一次读取同分区客户头部资料与最新订单明细（替代 JOIN）",
+      "category": "关联与窗口",
+      "notes": [
+        "CQL 不支持 JOIN；利用与分区键绑定而非聚簇行绑定的 STATIC 列存储 customer_name 与 customer_tier，单次分区顺序读即可同时带回主实体属性与前 N 条子事件。"
+      ],
+      "query": "-- STATIC 静态列单趟读取客户头部属性与最新 3 笔订单时间线（宽表反范式替代 JOIN）\nSELECT customer_id, customer_name, customer_tier, created_at, order_id, amount, status\nFROM shop_lab.customer_order_timeline\nWHERE customer_id = 'CUST-01'\nLIMIT 3;\n",
+      "status": "passed",
+      "operation": "STATIC columns · denormalized read",
+      "namespace": "shop_lab.customer_order_timeline",
+      "inputSha256": "d5f472cf4ffce71cc5bb6d90bc66315396daa0e12d5cc879d6341de6794b5c6e",
+      "result": [
+        {
+          "customer_id": "CUST-01",
+          "customer_name": "林知夏",
+          "customer_tier": "enterprise",
+          "created_at": "2026-10-01 00:50:00.000000+0000",
+          "order_id": "ORD-0009",
+          "amount": 760,
+          "status": "PAID"
+        },
+        {
+          "customer_id": "CUST-01",
+          "customer_name": "林知夏",
+          "customer_tier": "enterprise",
+          "created_at": "2026-10-01 00:28:00.000000+0000",
+          "order_id": "ORD-0005",
+          "amount": 310,
+          "status": "PAID"
+        },
+        {
+          "customer_id": "CUST-01",
+          "customer_name": "林知夏",
+          "customer_tier": "enterprise",
+          "created_at": "2026-10-01 00:05:00.000000+0000",
+          "order_id": "ORD-0001",
+          "amount": 520,
+          "status": "PAID"
+        }
+      ],
+      "outputSha256": "faec9402e66a446e00295c6b452c0c8a97fb0dd897d0db9960fe780b69f789f2",
+      "execution": {
+        "durationMs": 5.683,
+        "summary": "Executing single-partition query on customer_ord → Acquiring sstable references [ReadStage-4] → Skipped 0/1 non-slice-intersecting sstables, inc · 5683 µs",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 3,
+            "unit": "rows"
+          },
+          {
+            "label": "Trace 事件步数",
+            "value": 10,
+            "unit": "steps"
+          },
+          {
+            "label": "链路耗时",
+            "value": 5683,
+            "unit": "µs"
+          }
+        ],
+        "plan": "Tracing session: ad279d40-fb86-11f1-b467-ad725b353d6a\n\n activity                                                                                                                                                                                                     | timestamp                  | source     | source_elapsed | client\n--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------+------------+----------------+-----------\n                                                                                                                                                                                           Execute CQL3 query | 2026-12-19 08:32:07.445000 | 172.18.0.2 |              0 | 127.0.0.1\n Parsing SELECT customer_id, customer_name, customer_tier, created_at, order_id, amount, status\\nFROM shop_lab.customer_order_timeline\\nWHERE customer_id = 'CUST-01'\\nLIMIT 3; [Native-Transport-Requests-6] | 2026-12-19 08:32:07.445000 | 172.18.0.2 |            841 | 127.0.0.1\n                                                                                                                                                            Preparing statement [Native-Transport-Requests-6] | 2026-12-19 08:32:07.447000 | 172.18.0.2 |           2082 | 127.0.0.1\n                                                                                                                                    Executing single-partition query on customer_order_timeline [ReadStage-4] | 2026-12-19 08:32:07.448000 | 172.18.0.2 |           3868 | 127.0.0.1\n                                                                                                                                                                   Acquiring sstable references [ReadStage-4] | 2026-12-19 08:32:07.449000 | 172.18.0.2 |           4049 | 127.0.0.1\n                                                                                                                      Skipped 0/1 non-slice-intersecting sstables, included 0 due to tombstones [ReadStage-4] | 2026-12-19 08:32:07.449001 | 172.18.0.2 |           4158 | 127.0.0.1\n                                                                                                                                                  Partition index found for sstable 1, size = 0 [ReadStage-4] | 2026-12-19 08:32:07.449002 | 172.18.0.2 |           4548 | 127.0.0.1\n                                                                                                                                                      Merged data from memtables and 1 sstables [ReadStage-4] | 2026-12-19 08:32:07.450000 | 172.18.0.2 |           4990 | 127.0.0.1\n                                                                                                                                                         Read 4 live rows and 0 tombstone cells [ReadStage-4] | 2026-12-19 08:32:07.450001 | 172.18.0.2 |           5108 | 127.0.0.1\n                                                                                                                                                                                             Request complete | 2026-12-19 08:32:07.450683 | 172.18.0.2 |           5683 | 127.0.0.1"
+      }
+    },
+    {
+      "id": "05-per-partition-limit-topn",
+      "title": "PER PARTITION LIMIT 2 一次取回多个品类各自的销量 Top-2 商品",
+      "category": "关联与窗口",
+      "notes": [
+        "建表时以 WITH CLUSTERING ORDER BY (revenue DESC, sku ASC) 物理预排好序，查询时使用 PER PARTITION LIMIT 2 让存储引擎在每个分区读满前 2 行即刻短路返回。"
+      ],
+      "query": "-- 预排序聚簇表 + PER PARTITION LIMIT 2 取每个品类销售额前 2 名商品\nSELECT category, revenue, sku, title\nFROM shop_lab.top_products_by_category\nWHERE category IN ('database', 'observability', 'security')\nPER PARTITION LIMIT 2;\n",
+      "status": "passed",
+      "operation": "IN (...) · PER PARTITION LIMIT 2",
+      "namespace": "shop_lab.top_products_by_category",
+      "inputSha256": "778aa7e66507555ca3988edd7e9bc6e68be790d906851fe114178e3269158b5a",
+      "result": [
+        {
+          "category": "database",
+          "revenue": 19200,
+          "sku": "SKU-CASS-SAI",
+          "title": "Storage-Attached Index Engine"
+        },
+        {
+          "category": "database",
+          "revenue": 15800,
+          "sku": "SKU-PAXOS-KV",
+          "title": "Linearizable LWT Consensus"
+        },
+        {
+          "category": "observability",
+          "revenue": 13400,
+          "sku": "SKU-TRACE-AGENT",
+          "title": "Coordinator Trace Collector"
+        },
+        {
+          "category": "observability",
+          "revenue": 9100,
+          "sku": "SKU-METRIC-EXPORTER",
+          "title": "JMX Prometheus Exporter"
+        },
+        {
+          "category": "security",
+          "revenue": 16100,
+          "sku": "SKU-MTLS-MESH",
+          "title": "Internode mTLS Guard"
+        },
+        {
+          "category": "security",
+          "revenue": 11500,
+          "sku": "SKU-AUDIT-LOG",
+          "title": "CQL Audit Trail Sink"
+        }
+      ],
+      "outputSha256": "840956d1bf21e2fca3262d8ff2c5902be3b8e193544e8c0b9edbb3d809a2fd21",
+      "execution": {
+        "durationMs": 10.419,
+        "summary": "Executing single-partition query on top_products → Acquiring sstable references [ReadStage-16] → Skipped 0/1 non-slice-intersecting sstables, inc · 10419 µs",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "Trace 事件步数",
+            "value": 22,
+            "unit": "steps"
+          },
+          {
+            "label": "链路耗时",
+            "value": 10419,
+            "unit": "µs"
+          }
+        ],
+        "plan": "Tracing session: ad6e9150-fb86-11f1-b467-ad725b353d6a\n\n activity                                                                                                                                                                                                | timestamp                  | source     | source_elapsed | client\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------+------------+----------------+-----------\n                                                                                                                                                                                      Execute CQL3 query | 2026-12-19 08:32:07.909000 | 172.18.0.2 |              0 | 127.0.0.1\n Parsing SELECT category, revenue, sku, title\\nFROM shop_lab.top_products_by_category\\nWHERE category IN ('database', 'observability', 'security')\\nPER PARTITION LIMIT 2; [Native-Transport-Requests-1] | 2026-12-19 08:32:07.909001 | 172.18.0.2 |            410 | 127.0.0.1\n                                                                                                                                                       Preparing statement [Native-Transport-Requests-1] | 2026-12-19 08:32:07.910000 | 172.18.0.2 |            832 | 127.0.0.1\n                                                                                                                             Executing single-partition query on top_products_by_category [ReadStage-16] | 2026-12-19 08:32:07.915000 | 172.18.0.2 |           6000 | 127.0.0.1\n                                                                                                                                                             Acquiring sstable references [ReadStage-16] | 2026-12-19 08:32:07.915001 | 172.18.0.2 |           6248 | 127.0.0.1\n                                                                                                                Skipped 0/1 non-slice-intersecting sstables, included 0 due to tombstones [ReadStage-16] | 2026-12-19 08:32:07.915002 | 172.18.0.2 |           6336 | 127.0.0.1\n                                                                                                                                            Partition index found for sstable 1, size = 0 [ReadStage-16] | 2026-12-19 08:32:07.916000 | 172.18.0.2 |           6573 | 127.0.0.1\n                                                                                                                                                Merged data from memtables and 1 sstables [ReadStage-16] | 2026-12-19 08:32:07.916001 | 172.18.0.2 |           6868 | 127.0.0.1\n                                                                                                                                                   Read 2 live rows and 0 tombstone cells [ReadStage-16] | 2026-12-19 08:32:07.916002 | 172.18.0.2 |           6941 | 127.0.0.1\n                                                                                                                              Executing single-partition query on top_products_by_category [ReadStage-2] | 2026-12-19 08:32:07.917000 | 172.18.0.2 |           7735 | 127.0.0.1\n                                                                                                                                                              Acquiring sstable references [ReadStage-2] | 2026-12-19 08:32:07.917001 | 172.18.0.2 |           7917 | 127.0.0.1\n                                                                                                                 Skipped 0/1 non-slice-intersecting sstables, included 0 due to tombstones [ReadStage-2] | 2026-12-19 08:32:07.917002 | 172.18.0.2 |           8019 | 127.0.0.1\n                                                                                                                                             Partition index found for sstable 1, size = 0 [ReadStage-2] | 2026-12-19 08:32:07.917003 | 172.18.0.2 |           8307 | 127.0.0.1\n                                                                                                                                                 Merged data from memtables and 1 sstables [ReadStage-2] | 2026-12-19 08:32:07.918000 | 172.18.0.2 |           8589 | 127.0.0.1\n                                                                                                                                                    Read 2 live rows and 0 tombstone cells [ReadStage-2] | 2026-12-19 08:32:07.918001 | 172.18.0.2 |           8673 | 127.0.0.1\n                                                                                                                              Executing single-partition query on top_products_by_category [ReadStage-2] | 2026-12-19 08:32:07.918002 | 172.18.0.2 |           9380 | 127.0.0.1\n                                                                                                                                                              Acquiring sstable references [ReadStage-2] | 2026-12-19 08:32:07.918003 | 172.18.0.2 |           9498 | 127.0.0.1\n                                                                                                                 Skipped 0/1 non-slice-intersecting sstables, included 0 due to tombstones [ReadStage-2] | 2026-12-19 08:32:07.919000 | 172.18.0.2 |           9569 | 127.0.0.1\n                                                                                                                                             Partition index found for sstable 1, size = 0 [ReadStage-2] | 2026-12-19 08:32:07.919001 | 172.18.0.2 |           9744 | 127.0.0.1\n                                                                                                                                                 Merged data from memtables and 1 sstables [ReadStage-2] | 2026-12-19 08:32:07.919002 | 172.18.0.2 |           9985 | 127.0.0.1\n                                                                                                                                                    Read 2 live rows and 0 tombstone cells [ReadStage-2] | 2026-12-19 08:32:07.919003 | 172.18.0.2 |          10160 | 127.0.0.1\n                                                                                                                                                                                        Request complete | 2026-12-19 08:32:07.919419 | 172.18.0.2 |          10419 | 127.0.0.1"
+      }
+    },
+    {
+      "id": "06-sai-index-and-collection",
+      "title": "Cassandra 5.0 原生 SAI 索引同时加速状态过滤与标签集合 CONTAINS",
+      "category": "JSON 与全文检索",
+      "notes": [
+        "Cassandra 5.0 正式引入 Storage-Attached Indexing (USING 'sai') 取代旧 2i/SASI；优先在 WHERE 中锚定分区键 tenant_id 后叠加 SAI 二级索引列与 SET<TEXT> CONTAINS，避免全环散射。"
+      ],
+      "query": "-- Cassandra 5.0 SAI (Storage-Attached Indexing) 单分区内联合过滤 status 与 SET CONTAINS\nSELECT tenant_id, created_at, order_id, customer_id, amount, tags\nFROM shop_lab.orders_by_tenant\nWHERE tenant_id = 'cn-east'\n  AND status = 'PAID'\n  AND tags CONTAINS 'annual';\n",
+      "status": "passed",
+      "operation": "SAI (USING 'sai') · CONTAINS",
+      "namespace": "shop_lab.orders_by_tenant",
+      "inputSha256": "8c2f6411d6f3220fa96b2645c3b3eb10182ddac6b3ec375d671e1a34cbe9685f",
+      "result": [
+        {
+          "tenant_id": "cn-east",
+          "created_at": "2026-10-01 01:05:00.000000+0000",
+          "order_id": "ORD-0010",
+          "customer_id": "CUST-02",
+          "amount": 1080,
+          "tags": [
+            "annual",
+            "vip"
+          ]
+        },
+        {
+          "tenant_id": "cn-east",
+          "created_at": "2026-10-01 00:50:00.000000+0000",
+          "order_id": "ORD-0009",
+          "customer_id": "CUST-01",
+          "amount": 760,
+          "tags": [
+            "annual",
+            "vip"
+          ]
+        },
+        {
+          "tenant_id": "cn-east",
+          "created_at": "2026-10-01 00:28:00.000000+0000",
+          "order_id": "ORD-0005",
+          "customer_id": "CUST-01",
+          "amount": 310,
+          "tags": [
+            "annual"
+          ]
+        },
+        {
+          "tenant_id": "cn-east",
+          "created_at": "2026-10-01 00:05:00.000000+0000",
+          "order_id": "ORD-0001",
+          "customer_id": "CUST-01",
+          "amount": 520,
+          "tags": [
+            "annual",
+            "vip"
+          ]
+        }
+      ],
+      "outputSha256": "0c0791232637789bfdc4d988c424555be203e8543f5d16975068c51f9e013ca2",
+      "execution": {
+        "durationMs": 38.756,
+        "summary": "Index mean cardinalities are idx_orders_status_s → Index mean cardinalities are idx_orders_status_s → Executing read on shop_lab.orders_by_tenant usin · 38756 µs",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "Trace 事件步数",
+            "value": 14,
+            "unit": "steps"
+          },
+          {
+            "label": "链路耗时",
+            "value": 38756,
+            "unit": "µs"
+          }
+        ],
+        "plan": "Tracing session: adbc1510-fb86-11f1-b467-ad725b353d6a\n\n activity                                                                                                                                                                                                                   | timestamp                  | source     | source_elapsed | client\n----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------+------------+----------------+-----------\n                                                                                                                                                                                                         Execute CQL3 query | 2026-12-19 08:32:08.417000 | 172.18.0.2 |              0 | 127.0.0.1\n Parsing SELECT tenant_id, created_at, order_id, customer_id, amount, tags\\nFROM shop_lab.orders_by_tenant\\nWHERE tenant_id = 'cn-east'\\n  AND status = 'PAID'\\n  AND tags CONTAINS 'annual'; [Native-Transport-Requests-2] | 2026-12-19 08:32:08.418000 | 172.18.0.2 |            392 | 127.0.0.1\n                                                                                                                                                                          Preparing statement [Native-Transport-Requests-2] | 2026-12-19 08:32:08.418001 | 172.18.0.2 |            863 | 127.0.0.1\n                                         Index mean cardinalities are idx_orders_status_sai,idx_orders_tags_sai:9223372036854775807. Scanning with idx_orders_status_sai,idx_orders_tags_sai. [Native-Transport-Requests-2] | 2026-12-19 08:32:08.425000 | 172.18.0.2 |           7321 | 127.0.0.1\n                                         Index mean cardinalities are idx_orders_status_sai,idx_orders_tags_sai:9223372036854775807. Scanning with idx_orders_status_sai,idx_orders_tags_sai. [Native-Transport-Requests-2] | 2026-12-19 08:32:08.426000 | 172.18.0.2 |           8138 | 127.0.0.1\n                                                                                                          Executing read on shop_lab.orders_by_tenant using indexes idx_orders_status_sai,idx_orders_tags_sai [ReadStage-1] | 2026-12-19 08:32:08.431000 | 172.18.0.2 |          13077 | 127.0.0.1\n                                                                                                                                                         Executing single-partition query on orders_by_tenant [ReadStage-1] | 2026-12-19 08:32:08.449000 | 172.18.0.2 |          31241 | 127.0.0.1\n                                                                                                                                                                                 Acquiring sstable references [ReadStage-1] | 2026-12-19 08:32:08.449001 | 172.18.0.2 |          31887 | 127.0.0.1\n                                                                                                                                    Skipped 0/1 non-slice-intersecting sstables, included 0 due to tombstones [ReadStage-1] | 2026-12-19 08:32:08.450000 | 172.18.0.2 |          32236 | 127.0.0.1\n                                                                                                                                                                        Key cache hit for sstable 1, size = 0 [ReadStage-1] | 2026-12-19 08:32:08.450001 | 172.18.0.2 |          32375 | 127.0.0.1\n                                                                                                                                                                    Merged data from memtables and 1 sstables [ReadStage-1] | 2026-12-19 08:32:08.453000 | 172.18.0.2 |          35795 | 127.0.0.1\n                                                                                                                                                                       Read 4 live rows and 0 tombstone cells [ReadStage-1] | 2026-12-19 08:32:08.454000 | 172.18.0.2 |          36770 | 127.0.0.1\n                                                                  Index query accessed memtable indexes, 2 SSTable indexes, and 2 segments, post-filtered 4 rows in 1 partition, and took 27380 microseconds. [ReadStage-1] | 2026-12-19 08:32:08.455000 | 172.18.0.2 |          37879 | 127.0.0.1\n                                                                                                                                                                                                           Request complete | 2026-12-19 08:32:08.455756 | 172.18.0.2 |          38756 | 127.0.0.1"
+      }
+    },
+    {
+      "id": "07-counter-table-quota-stats",
+      "title": "专用 COUNTER 计数表读取各接口累计调用量与限流拒绝次数",
+      "category": "聚合与分桶",
+      "notes": [
+        "CQL 规定含 COUNTER 列的表除主键外不得包含任何普通列，且更新只支持 SET col = col + N（网络超时重试非幂等，高精度扣费需改用 LWT）。"
+      ],
+      "query": "-- 读取专用 COUNTER 计数表中的网关路由调用量与限流拦截累计值\nSELECT tenant_id, route, allowed_calls, throttled_calls\nFROM shop_lab.api_gateway_counters\nWHERE tenant_id = 'cn-east';\n",
+      "status": "passed",
+      "operation": "COUNTER table lookup",
+      "namespace": "shop_lab.api_gateway_counters",
+      "inputSha256": "4fc9f101e88c26dc6295061d1498b3fd7f42ef5306717fce2b50ae6845bba705",
+      "result": [
+        {
+          "tenant_id": "cn-east",
+          "route": "/api/v2/orders",
+          "allowed_calls": 1420,
+          "throttled_calls": 12
+        },
+        {
+          "tenant_id": "cn-east",
+          "route": "/api/v2/payments",
+          "allowed_calls": 890,
+          "throttled_calls": 3
+        }
+      ],
+      "outputSha256": "fda750a5f1cb62069b25e614d96d01a9749cf8ee939d4012fb014fc9f2188dc2",
+      "execution": {
+        "durationMs": 3.907,
+        "summary": "Executing single-partition query on api_gateway_ → Acquiring sstable references [ReadStage-1] → Skipped 0/1 non-slice-intersecting sstables, inc · 3907 µs",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 2,
+            "unit": "rows"
+          },
+          {
+            "label": "Trace 事件步数",
+            "value": 10,
+            "unit": "steps"
+          },
+          {
+            "label": "链路耗时",
+            "value": 3907,
+            "unit": "µs"
+          }
+        ],
+        "plan": "Tracing session: ae124b60-fb86-11f1-b467-ad725b353d6a\n\n activity                                                                                                                                                         | timestamp                  | source     | source_elapsed | client\n------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------+------------+----------------+-----------\n                                                                                                                                               Execute CQL3 query | 2026-12-19 08:32:08.982000 | 172.18.0.2 |              0 | 127.0.0.1\n Parsing SELECT tenant_id, route, allowed_calls, throttled_calls\\nFROM shop_lab.api_gateway_counters\\nWHERE tenant_id = 'cn-east'; [Native-Transport-Requests-14] | 2026-12-19 08:32:08.982001 | 172.18.0.2 |            380 | 127.0.0.1\n                                                                                                               Preparing statement [Native-Transport-Requests-14] | 2026-12-19 08:32:08.983000 | 172.18.0.2 |           1213 | 127.0.0.1\n                                                                                           Executing single-partition query on api_gateway_counters [ReadStage-1] | 2026-12-19 08:32:08.984000 | 172.18.0.2 |           2325 | 127.0.0.1\n                                                                                                                       Acquiring sstable references [ReadStage-1] | 2026-12-19 08:32:08.984001 | 172.18.0.2 |           2437 | 127.0.0.1\n                                                                          Skipped 0/1 non-slice-intersecting sstables, included 0 due to tombstones [ReadStage-1] | 2026-12-19 08:32:08.984002 | 172.18.0.2 |           2582 | 127.0.0.1\n                                                                                                      Partition index found for sstable 1, size = 0 [ReadStage-1] | 2026-12-19 08:32:08.985000 | 172.18.0.2 |           2839 | 127.0.0.1\n                                                                                                          Merged data from memtables and 1 sstables [ReadStage-1] | 2026-12-19 08:32:08.985001 | 172.18.0.2 |           3318 | 127.0.0.1\n                                                                                                             Read 2 live rows and 0 tombstone cells [ReadStage-1] | 2026-12-19 08:32:08.985002 | 172.18.0.2 |           3430 | 127.0.0.1\n                                                                                                                                                 Request complete | 2026-12-19 08:32:08.985907 | 172.18.0.2 |           3907 | 127.0.0.1"
+      }
+    },
+    {
+      "id": "08-lwt-if-not-exists-idempotent",
+      "title": "Paxos 轻量级事务 INSERT ... IF NOT EXISTS 幂等防重与 [applied] 核验",
+      "category": "幂等写入与并发",
+      "notes": [
+        "常规 CQL INSERT 本质是不检查旧值的盲写 Upsert；需要严格唯一防重时使用 IF NOT EXISTS 触发单分区 Paxos 协议：已存在键返回 [applied] = False 并附带当前已生效行快照。"
+      ],
+      "query": "-- Paxos 轻量级事务 (LWT)：对已存在幂等单重复提交返回 [applied] = False 与既有记录快照\nINSERT INTO shop_lab.payment_idempotency (idempotency_key, order_id, status, amount)\nVALUES ('IDEM-EVT-9001', 'ORD-9999-DUP', 'RETRY_BLOCKED', 999)\nIF NOT EXISTS;\n",
+      "status": "passed",
+      "operation": "LWT · IF NOT EXISTS",
+      "namespace": "shop_lab.payment_idempotency",
+      "inputSha256": "ea78b7d228a99c9da385b8c38c53583c7f3482107ad07845cb90a073253da103",
+      "result": [
+        {
+          "[applied]": false,
+          "idempotency_key": "IDEM-EVT-9001",
+          "amount": 520,
+          "order_id": "ORD-0001",
+          "status": "PAID"
+        }
+      ],
+      "outputSha256": "a5f1797bac5739f1b91216af80f8915e8724cbdab91f56239ac7ebe379a4fe48",
+      "execution": {
+        "durationMs": 30.579,
+        "summary": "Executing single-partition query on paxos [Mutat → Merging memtable contents [MutationStage-3] → Read 0 live rows and 0 tombstone cells [Mutation · 30579 µs",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 1,
+            "unit": "rows"
+          },
+          {
+            "label": "Trace 事件步数",
+            "value": 23,
+            "unit": "steps"
+          },
+          {
+            "label": "链路耗时",
+            "value": 30579,
+            "unit": "µs"
+          }
+        ],
+        "plan": "Tracing session: ae56f580-fb86-11f1-b467-ad725b353d6a\n\n activity                                                                                                                                                                                                                                                                                                                                                                                                               | timestamp                  | source     | source_elapsed | client\n------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------+------------+----------------+-----------\n                                                                                                                                                                                                                                                                                                                                                                                                     Execute CQL3 query | 2026-12-19 08:32:09.432000 | 172.18.0.2 |              0 | 127.0.0.1\n                                                                                                                                                                                                             Parsing INSERT INTO shop_lab.payment_idempotency (idempotency_key, order_id, status, amount)\\nVALUES ('IDEM-EVT-9001', 'ORD-9999-DUP', 'RETRY_BLOCKED', 999)\\nIF NOT EXISTS; [Native-Transport-Requests-8] | 2026-12-19 08:32:09.433000 | 172.18.0.2 |            315 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                                                      Preparing statement [Native-Transport-Requests-8] | 2026-12-19 08:32:09.433001 | 172.18.0.2 |            681 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                           Preparing ae57dfe2-fb86-11f1-8dc2-b46b2f6672c4 [Native-Transport-Requests-8] | 2026-12-19 08:32:09.438000 | 172.18.0.2 |           5994 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                                            Executing single-partition query on paxos [MutationStage-3] | 2026-12-19 08:32:09.442000 | 172.18.0.2 |          10004 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                                                         Acquiring sstable references [MutationStage-3] | 2026-12-19 08:32:09.443000 | 172.18.0.2 |          10190 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                                                            Merging memtable contents [MutationStage-3] | 2026-12-19 08:32:09.443001 | 172.18.0.2 |          10257 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                                               Read 0 live rows and 0 tombstone cells [MutationStage-3] | 2026-12-19 08:32:09.443002 | 172.18.0.2 |          10438 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                                Promising ballot ae57dfe2-fb86-11f1-8dc2-b46b2f6672c4 [MutationStage-3] | 2026-12-19 08:32:09.445000 | 172.18.0.2 |          13020 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                                                               Appending to commitlog [MutationStage-3] | 2026-12-19 08:32:09.447000 | 172.18.0.2 |          14448 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                                                             Adding to paxos memtable [MutationStage-3] | 2026-12-19 08:32:09.447001 | 172.18.0.2 |          14741 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                             Reading existing values for CAS precondition [Native-Transport-Requests-8] | 2026-12-19 08:32:09.455000 | 172.18.0.2 |          22976 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                                  Executing single-partition query on payment_idempotency [ReadStage-3] | 2026-12-19 08:32:09.456000 | 172.18.0.2 |          23438 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                                                             Acquiring sstable references [ReadStage-3] | 2026-12-19 08:32:09.456001 | 172.18.0.2 |          23651 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                                                                Merging memtable contents [ReadStage-3] | 2026-12-19 08:32:09.456002 | 172.18.0.2 |          23727 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                                            Partition index found for sstable 1, size = 0 [ReadStage-3] | 2026-12-19 08:32:09.456003 | 172.18.0.2 |          24004 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                                                   Read 1 live rows and 0 tombstone cells [ReadStage-3] | 2026-12-19 08:32:09.457000 | 172.18.0.2 |          24359 | 127.0.0.1\n CAS precondition does not match current values [shop_lab.payment_idempotency] key=IDEM-EVT-9001 partition_deletion=deletedAt=-9223372036854775808, localDeletion=9223372036854775807 columns=[[] | [amount order_id status]]\\n    Row[info=[ts=1797669120055033] ]: EMPTY | [amount=520 ts=1797669120055033], [order_id=ORD-0001 ts=1797669120055033], [status=PAID ts=1797669120055033] [Native-Transport-Requests-8] | 2026-12-19 08:32:09.458000 | 172.18.0.2 |          25152 | 127.0.0.1\n                                                                                                                                                                                                                                                                                     CAS precondition is met; proposing client-requested updates for ae57dfe2-fb86-11f1-8dc2-b46b2f6672c4 [Native-Transport-Requests-8] | 2026-12-19 08:32:09.458001 | 172.18.0.2 |          25317 | 127.0.0.1\n                                                                                                                                                                                                                                                                             Accepting proposal Accepted(140169619294380002:ae57dfe2-fb86-11f1-8dc2-b46b2f6672c4, 1442880000000000:key=IDEM-EVT-9001) [MutationStage-2] | 2026-12-19 08:32:09.459000 | 172.18.0.2 |          27069 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                                                               Appending to commitlog [MutationStage-2] | 2026-12-19 08:32:09.461000 | 172.18.0.2 |          28222 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                                                             Adding to paxos memtable [MutationStage-2] | 2026-12-19 08:32:09.461001 | 172.18.0.2 |          28664 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                                                        CAS did not apply [Native-Transport-Requests-8] | 2026-12-19 08:32:09.463000 | 172.18.0.2 |          30165 | 127.0.0.1\n                                                                                                                                                                                                                                                                                                                                                                                                       Request complete | 2026-12-19 08:32:09.462579 | 172.18.0.2 |          30579 | 127.0.0.1"
+      }
+    }
+  ]
+}

@@ -1,0 +1,1081 @@
+{
+  "schemaVersion": 1,
+  "id": "couchdb-samples",
+  "title": "Apache CouchDB 3.5 Mango 查询、MapReduce 视图与 MVCC 示例",
+  "description": "覆盖 Mango 复合 JSON 索引与左闭右开范围过滤、确定性复合键深分页游标、显式 null 与字段缺失 ($exists) 语义区分、数组 $all/$in 匹配、对象数组 $elemMatch 同元素约束、partial_filter_selector 部分索引裁剪、Design Document MapReduce 视图内置 Erlang _stats 聚合以及 _bulk_docs MVCC _rev 乐观并发写入的实测结果与 _explain / execution_stats 剖析。",
+  "language": "json",
+  "defaultExampleId": "01-mango-composite-range",
+  "source": {
+    "label": "Hello Docker · Apache CouchDB 3.5 Mango 查询、MapReduce 视图与 MVCC 示例",
+    "url": "https://github.com/xy2401/hello-docker/tree/main/compose/couchdb-samples",
+    "recordedAt": "2026-12-19T08:16:07.575Z",
+    "engine": "Apache CouchDB 3.5.2 · Mango & MapReduce REST",
+    "runId": "20261219T081606Z-97",
+    "license": "MIT",
+    "manifestSha256": "67257b673c7da90c9f82a4d3fb527bba50c670e38f05849746bb247ef3b159cc",
+    "recordedManifestSha256": "67257b673c7da90c9f82a4d3fb527bba50c670e38f05849746bb247ef3b159cc",
+    "note": "所有输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。"
+  },
+  "examples": [
+    {
+      "id": "01-mango-composite-range",
+      "title": "Mango 复合索引精确匹配与时间范围过滤",
+      "category": "筛选与分页",
+      "notes": [
+        "显式绑定 use_index: [\"ddoc-orders\", \"idx-type-status-created\"]，按最左前缀 (doc_type, status, created_at) 顺序扫描 B-Tree 索引并开启 execution_stats 核验零多余回表。"
+      ],
+      "query": "{\n  \"selector\": {\n    \"doc_type\": \"order\",\n    \"status\": \"PAID\",\n    \"created_at\": {\n      \"$gte\": \"2026-10-01T00:00:00Z\",\n      \"$lt\": \"2026-10-01T00:45:00Z\"\n    }\n  },\n  \"fields\": [\"_id\", \"customer_id\", \"category\", \"region\", \"amount\", \"created_at\"],\n  \"sort\": [\n    { \"doc_type\": \"asc\" },\n    { \"status\": \"asc\" },\n    { \"created_at\": \"asc\" }\n  ],\n  \"limit\": 5,\n  \"use_index\": [\"ddoc-orders\", \"idx-type-status-created\"],\n  \"execution_stats\": true\n}\n",
+      "status": "passed",
+      "operation": "_find · use_index",
+      "namespace": "POST /shop_lab/_find",
+      "inputSha256": "ab305e675123be8e37a3ff4af0a45cebaf0353d7ce7000dbdf7e4092667655b8",
+      "result": [
+        {
+          "_id": "ORD-0001",
+          "customer_id": "CUST-01",
+          "category": "database",
+          "region": "cn-east",
+          "amount": 520,
+          "created_at": "2026-10-01T00:05:00Z"
+        },
+        {
+          "_id": "ORD-0002",
+          "customer_id": "CUST-02",
+          "category": "database",
+          "region": "cn-south",
+          "amount": 680,
+          "created_at": "2026-10-01T00:12:00Z"
+        },
+        {
+          "_id": "ORD-0004",
+          "customer_id": "CUST-04",
+          "category": "database",
+          "region": "cn-east",
+          "amount": 390,
+          "created_at": "2026-10-01T00:22:00Z"
+        },
+        {
+          "_id": "ORD-0005",
+          "customer_id": "CUST-01",
+          "category": "observability",
+          "region": "cn-east",
+          "amount": 240,
+          "created_at": "2026-10-01T00:25:00Z"
+        },
+        {
+          "_id": "ORD-0006",
+          "customer_id": "CUST-02",
+          "category": "security",
+          "region": "cn-south",
+          "amount": 860,
+          "created_at": "2026-10-01T00:31:00Z"
+        }
+      ],
+      "outputSha256": "fb4dc757f301c330dd57b05e8a8dca3feff7be740481d4126b0fd2397a2426bd",
+      "execution": {
+        "durationMs": 5.794,
+        "summary": "Mango 索引 _design/ddoc-orders/idx-type-status-created · 扫描键 6 / 读文档 6",
+        "metrics": [
+          {
+            "label": "返回文档数",
+            "value": 5,
+            "unit": "docs"
+          },
+          {
+            "label": "扫描索引键",
+            "value": 6,
+            "unit": "keys"
+          },
+          {
+            "label": "读取完整文档",
+            "value": 6,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "dbname": "shop_lab",
+          "index": {
+            "ddoc": "_design/ddoc-orders",
+            "name": "idx-type-status-created",
+            "type": "json",
+            "def": {
+              "fields": [
+                {
+                  "doc_type": "asc"
+                },
+                {
+                  "status": "asc"
+                },
+                {
+                  "created_at": "asc"
+                }
+              ]
+            }
+          },
+          "mrargs": {
+            "start_key": [
+              "order",
+              "PAID",
+              "2026-10-01T00:00:00Z"
+            ],
+            "end_key": [
+              "order",
+              "PAID",
+              "2026-10-01T00:45:00Z",
+              "<MAX>"
+            ],
+            "direction": "fwd",
+            "include_docs": true
+          },
+          "selector": {
+            "$and": [
+              {
+                "doc_type": {
+                  "$eq": "order"
+                }
+              },
+              {
+                "status": {
+                  "$eq": "PAID"
+                }
+              },
+              {
+                "$and": [
+                  {
+                    "created_at": {
+                      "$gte": "2026-10-01T00:00:00Z"
+                    }
+                  },
+                  {
+                    "created_at": {
+                      "$lt": "2026-10-01T00:45:00Z"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "opts": {
+            "use_index": [
+              "ddoc-orders",
+              "idx-type-status-created"
+            ],
+            "limit": 5,
+            "BookmarkReturned": true
+          },
+          "warning": null,
+          "execution_stats": {
+            "total_keys_examined": 6,
+            "total_docs_examined": 6,
+            "total_quorum_docs_examined": 0,
+            "results_returned": 5,
+            "execution_time_ms": 5.794
+          }
+        }
+      }
+    },
+    {
+      "id": "02-mango-keyset-cursor",
+      "title": "复合排序键确定性游标深分页（替代高偏移 skip）",
+      "category": "筛选与分页",
+      "notes": [
+        "CouchDB 的 skip 仍需在分片层线性遍历跳过前序键；使用复合索引范围锚点 (created_at > 上页末尾时间) 或响应返回的 bookmark 令牌可保持恒定延迟。"
+      ],
+      "query": "{\n  \"selector\": {\n    \"doc_type\": \"order\",\n    \"status\": \"PAID\",\n    \"created_at\": {\n      \"$gt\": \"2026-10-01T00:25:00Z\"\n    }\n  },\n  \"fields\": [\"_id\", \"customer_id\", \"category\", \"amount\", \"created_at\"],\n  \"sort\": [\n    { \"doc_type\": \"asc\" },\n    { \"status\": \"asc\" },\n    { \"created_at\": \"asc\" }\n  ],\n  \"limit\": 4,\n  \"use_index\": [\"ddoc-orders\", \"idx-type-status-created\"],\n  \"execution_stats\": true\n}\n",
+      "status": "passed",
+      "operation": "_find · keyset cursor",
+      "namespace": "POST /shop_lab/_find",
+      "inputSha256": "9562af177e04b1a503b7f78dfda3b6aa05be2c5917839db6448e1c5a9e42e255",
+      "result": [
+        {
+          "_id": "ORD-0006",
+          "customer_id": "CUST-02",
+          "category": "security",
+          "amount": 860,
+          "created_at": "2026-10-01T00:31:00Z"
+        },
+        {
+          "_id": "ORD-0007",
+          "customer_id": "CUST-04",
+          "category": "database",
+          "amount": 750,
+          "created_at": "2026-10-01T00:38:00Z"
+        },
+        {
+          "_id": "ORD-0008",
+          "customer_id": "CUST-03",
+          "category": "observability",
+          "amount": 190,
+          "created_at": "2026-10-01T00:49:00Z"
+        },
+        {
+          "_id": "ORD-0010",
+          "customer_id": "CUST-02",
+          "category": "database",
+          "amount": 920,
+          "created_at": "2026-10-01T01:04:00Z"
+        }
+      ],
+      "outputSha256": "9f5e679206570f82e8dbb1d43cbbde183f5e1153eae2fcb5e8c566cd5500edcd",
+      "execution": {
+        "durationMs": 1.51,
+        "summary": "Mango 索引 _design/ddoc-orders/idx-type-status-created · 扫描键 5 / 读文档 5",
+        "metrics": [
+          {
+            "label": "返回文档数",
+            "value": 4,
+            "unit": "docs"
+          },
+          {
+            "label": "扫描索引键",
+            "value": 5,
+            "unit": "keys"
+          },
+          {
+            "label": "读取完整文档",
+            "value": 5,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "dbname": "shop_lab",
+          "index": {
+            "ddoc": "_design/ddoc-orders",
+            "name": "idx-type-status-created",
+            "type": "json",
+            "def": {
+              "fields": [
+                {
+                  "doc_type": "asc"
+                },
+                {
+                  "status": "asc"
+                },
+                {
+                  "created_at": "asc"
+                }
+              ]
+            }
+          },
+          "mrargs": {
+            "start_key": [
+              "order",
+              "PAID",
+              "2026-10-01T00:25:00Z"
+            ],
+            "end_key": [
+              "order",
+              "PAID",
+              "<MAX>"
+            ],
+            "direction": "fwd",
+            "include_docs": true
+          },
+          "selector": {
+            "$and": [
+              {
+                "doc_type": {
+                  "$eq": "order"
+                }
+              },
+              {
+                "status": {
+                  "$eq": "PAID"
+                }
+              },
+              {
+                "created_at": {
+                  "$gt": "2026-10-01T00:25:00Z"
+                }
+              }
+            ]
+          },
+          "opts": {
+            "use_index": [
+              "ddoc-orders",
+              "idx-type-status-created"
+            ],
+            "limit": 4,
+            "BookmarkReturned": true
+          },
+          "warning": null,
+          "execution_stats": {
+            "total_keys_examined": 5,
+            "total_docs_examined": 5,
+            "total_quorum_docs_examined": 0,
+            "results_returned": 4,
+            "execution_time_ms": 1.51
+          }
+        }
+      }
+    },
+    {
+      "id": "03-null-vs-missing-exists",
+      "title": "区分显式 JSON null、空字符串与字段缺失 ($exists)",
+      "category": "筛选与分页",
+      "notes": [
+        "与 MongoDB { f: null } 同时命中缺失字段不同，CouchDB Mango 中 { \"coupon_code\": null } 仅匹配显式写入 null 的文档，不含缺失字段或空字符串文档。"
+      ],
+      "query": "{\n  \"selector\": {\n    \"doc_type\": \"customer\",\n    \"$or\": [\n      { \"coupon_code\": { \"$eq\": null } },\n      { \"coupon_code\": { \"$exists\": false } }\n    ]\n  },\n  \"fields\": [\"_id\", \"name\", \"tier\", \"coupon_code\", \"null_semantics_note\"],\n  \"execution_stats\": true\n}\n",
+      "status": "passed",
+      "operation": "_find · $eq null · $exists",
+      "namespace": "POST /shop_lab/_find",
+      "inputSha256": "f5adf0e0589ad1842a1dcb62ec475585881094b4798208f12a621c6c26bf670a",
+      "result": [
+        {
+          "_id": "CUST-02",
+          "name": "周叙白",
+          "tier": "vip",
+          "coupon_code": null,
+          "null_semantics_note": "显式写入 JSON null"
+        },
+        {
+          "_id": "CUST-04",
+          "name": "许清嘉",
+          "tier": "vip",
+          "null_semantics_note": "完全省略 coupon_code 字段（$exists: false）"
+        }
+      ],
+      "outputSha256": "271e8ce0296e1c4beb532e7e30060049ea7332c73dd999246954ed2b02ef96a2",
+      "execution": {
+        "durationMs": 2.096,
+        "summary": "Mango 索引 _all_docs/_all_docs · 扫描键 17 / 读文档 17",
+        "metrics": [
+          {
+            "label": "返回文档数",
+            "value": 2,
+            "unit": "docs"
+          },
+          {
+            "label": "扫描索引键",
+            "value": 17,
+            "unit": "keys"
+          },
+          {
+            "label": "读取完整文档",
+            "value": 17,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "dbname": "shop_lab",
+          "index": {
+            "ddoc": null,
+            "name": "_all_docs",
+            "type": "special",
+            "def": {
+              "fields": [
+                {
+                  "_id": "asc"
+                }
+              ]
+            }
+          },
+          "mrargs": {
+            "start_key": null,
+            "end_key": "<MAX>",
+            "direction": "fwd",
+            "include_docs": true
+          },
+          "selector": {
+            "$and": [
+              {
+                "doc_type": {
+                  "$eq": "customer"
+                }
+              },
+              {
+                "$or": [
+                  {
+                    "coupon_code": {
+                      "$eq": null
+                    }
+                  },
+                  {
+                    "coupon_code": {
+                      "$exists": false
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "opts": {
+            "use_index": [],
+            "limit": 25,
+            "BookmarkReturned": true
+          },
+          "warning": "No matching index found, create an index to optimize query time.",
+          "execution_stats": {
+            "total_keys_examined": 17,
+            "total_docs_examined": 17,
+            "total_quorum_docs_examined": 0,
+            "results_returned": 2,
+            "execution_time_ms": 2.096
+          }
+        }
+      }
+    },
+    {
+      "id": "04-array-all-and-in",
+      "title": "标签数组 $all 全包含与枚举字段 $in 联合筛选",
+      "category": "JSON 与全文检索",
+      "notes": [
+        "利用复合索引先收窄 doc_type 与 status，再在内存选择器阶段执行 tags 数组的 $all 全包含及 region 的 $in 集合过滤。"
+      ],
+      "query": "{\n  \"selector\": {\n    \"doc_type\": \"order\",\n    \"status\": \"PAID\",\n    \"region\": {\n      \"$in\": [\"cn-east\", \"cn-south\"]\n    },\n    \"tags\": {\n      \"$all\": [\"vip\", \"annual\"]\n    }\n  },\n  \"fields\": [\"_id\", \"customer_id\", \"region\", \"amount\", \"tags\", \"created_at\"],\n  \"use_index\": [\"ddoc-orders\", \"idx-type-status-created\"],\n  \"execution_stats\": true\n}\n",
+      "status": "passed",
+      "operation": "_find · $all · $in",
+      "namespace": "POST /shop_lab/_find",
+      "inputSha256": "187a33c0491d774acdbb659d09a76429b184b8a2bb28bb3c77a87ba061c7c4fb",
+      "result": [
+        {
+          "_id": "ORD-0001",
+          "customer_id": "CUST-01",
+          "region": "cn-east",
+          "amount": 520,
+          "tags": [
+            "vip",
+            "annual",
+            "ha"
+          ],
+          "created_at": "2026-10-01T00:05:00Z"
+        },
+        {
+          "_id": "ORD-0002",
+          "customer_id": "CUST-02",
+          "region": "cn-south",
+          "amount": 680,
+          "tags": [
+            "vip",
+            "annual"
+          ],
+          "created_at": "2026-10-01T00:12:00Z"
+        },
+        {
+          "_id": "ORD-0006",
+          "customer_id": "CUST-02",
+          "region": "cn-south",
+          "amount": 860,
+          "tags": [
+            "vip",
+            "annual",
+            "zero-trust"
+          ],
+          "created_at": "2026-10-01T00:31:00Z"
+        },
+        {
+          "_id": "ORD-0010",
+          "customer_id": "CUST-02",
+          "region": "cn-east",
+          "amount": 920,
+          "tags": [
+            "vip",
+            "annual",
+            "enterprise"
+          ],
+          "created_at": "2026-10-01T01:04:00Z"
+        }
+      ],
+      "outputSha256": "b5a9933a255ae266da1aeafe65b53178e890b4c3e7a4e60b37c1ed39a08bd541",
+      "execution": {
+        "durationMs": 1.67,
+        "summary": "Mango 索引 _all_docs/_all_docs · 扫描键 17 / 读文档 17",
+        "metrics": [
+          {
+            "label": "返回文档数",
+            "value": 4,
+            "unit": "docs"
+          },
+          {
+            "label": "扫描索引键",
+            "value": 17,
+            "unit": "keys"
+          },
+          {
+            "label": "读取完整文档",
+            "value": 17,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "dbname": "shop_lab",
+          "index": {
+            "ddoc": null,
+            "name": "_all_docs",
+            "type": "special",
+            "def": {
+              "fields": [
+                {
+                  "_id": "asc"
+                }
+              ]
+            }
+          },
+          "mrargs": {
+            "start_key": null,
+            "end_key": "<MAX>",
+            "direction": "fwd",
+            "include_docs": true
+          },
+          "selector": {
+            "$and": [
+              {
+                "doc_type": {
+                  "$eq": "order"
+                }
+              },
+              {
+                "status": {
+                  "$eq": "PAID"
+                }
+              },
+              {
+                "region": {
+                  "$in": [
+                    "cn-east",
+                    "cn-south"
+                  ]
+                }
+              },
+              {
+                "tags": {
+                  "$all": [
+                    "vip",
+                    "annual"
+                  ]
+                }
+              }
+            ]
+          },
+          "opts": {
+            "use_index": [
+              "ddoc-orders",
+              "idx-type-status-created"
+            ],
+            "limit": 25,
+            "BookmarkReturned": true
+          },
+          "warning": "_design/ddoc-orders, idx-type-status-created was not used because it is not a valid index for this query.\nNo matching index found, create an index to optimize query time.",
+          "execution_stats": {
+            "total_keys_examined": 17,
+            "total_docs_examined": 17,
+            "total_quorum_docs_examined": 0,
+            "results_returned": 4,
+            "execution_time_ms": 1.67
+          }
+        }
+      }
+    },
+    {
+      "id": "05-elem-match-object-array",
+      "title": "对象数组 $elemMatch 单元素多条件匹配（防跨元素误命中）",
+      "category": "JSON 与全文检索",
+      "notes": [
+        "要求同一条订单明细元素同时满足 category = \"database\"、qty >= 2 且 unit_price >= 200，精准剔除 ORD-0004 跨明细凑条件假阳性文档。"
+      ],
+      "query": "{\n  \"selector\": {\n    \"doc_type\": \"order\",\n    \"status\": \"PAID\",\n    \"items\": {\n      \"$elemMatch\": {\n        \"category\": \"database\",\n        \"qty\": { \"$gte\": 2 },\n        \"unit_price\": { \"$gte\": 200 }\n      }\n    }\n  },\n  \"fields\": [\"_id\", \"customer_id\", \"amount\", \"items\"],\n  \"use_index\": [\"ddoc-orders\", \"idx-type-status-created\"],\n  \"execution_stats\": true\n}\n",
+      "status": "passed",
+      "operation": "_find · $elemMatch",
+      "namespace": "POST /shop_lab/_find",
+      "inputSha256": "4a257d682cb40e227846186a3796ce666b17f0bc5910f308300c20b417385462",
+      "result": [
+        {
+          "_id": "ORD-0001",
+          "customer_id": "CUST-01",
+          "amount": 520,
+          "items": [
+            {
+              "sku": "DB-RAFT-01",
+              "category": "database",
+              "qty": 2,
+              "unit_price": 260
+            }
+          ]
+        },
+        {
+          "_id": "ORD-0002",
+          "customer_id": "CUST-02",
+          "amount": 680,
+          "items": [
+            {
+              "sku": "DB-MVCC-02",
+              "category": "database",
+              "qty": 2,
+              "unit_price": 340
+            }
+          ]
+        },
+        {
+          "_id": "ORD-0007",
+          "customer_id": "CUST-04",
+          "amount": 750,
+          "items": [
+            {
+              "sku": "DB-SHARD-03",
+              "category": "database",
+              "qty": 3,
+              "unit_price": 250
+            }
+          ]
+        },
+        {
+          "_id": "ORD-0010",
+          "customer_id": "CUST-02",
+          "amount": 920,
+          "items": [
+            {
+              "sku": "DB-CLUSTER-09",
+              "category": "database",
+              "qty": 2,
+              "unit_price": 460
+            }
+          ]
+        }
+      ],
+      "outputSha256": "fd74cb40552563acc49b1c42b8fafb57e0b0ec225dfb07b6f17f9b514504d506",
+      "execution": {
+        "durationMs": 2.081,
+        "summary": "Mango 索引 _all_docs/_all_docs · 扫描键 17 / 读文档 17",
+        "metrics": [
+          {
+            "label": "返回文档数",
+            "value": 4,
+            "unit": "docs"
+          },
+          {
+            "label": "扫描索引键",
+            "value": 17,
+            "unit": "keys"
+          },
+          {
+            "label": "读取完整文档",
+            "value": 17,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "dbname": "shop_lab",
+          "index": {
+            "ddoc": null,
+            "name": "_all_docs",
+            "type": "special",
+            "def": {
+              "fields": [
+                {
+                  "_id": "asc"
+                }
+              ]
+            }
+          },
+          "mrargs": {
+            "start_key": null,
+            "end_key": "<MAX>",
+            "direction": "fwd",
+            "include_docs": true
+          },
+          "selector": {
+            "$and": [
+              {
+                "doc_type": {
+                  "$eq": "order"
+                }
+              },
+              {
+                "status": {
+                  "$eq": "PAID"
+                }
+              },
+              {
+                "items": {
+                  "$elemMatch": {
+                    "$and": [
+                      {
+                        "category": {
+                          "$eq": "database"
+                        }
+                      },
+                      {
+                        "qty": {
+                          "$gte": 2
+                        }
+                      },
+                      {
+                        "unit_price": {
+                          "$gte": 200
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "opts": {
+            "use_index": [
+              "ddoc-orders",
+              "idx-type-status-created"
+            ],
+            "limit": 25,
+            "BookmarkReturned": true
+          },
+          "warning": "_design/ddoc-orders, idx-type-status-created was not used because it is not a valid index for this query.\nNo matching index found, create an index to optimize query time.",
+          "execution_stats": {
+            "total_keys_examined": 17,
+            "total_docs_examined": 17,
+            "total_quorum_docs_examined": 0,
+            "results_returned": 4,
+            "execution_time_ms": 2.081
+          }
+        }
+      }
+    },
+    {
+      "id": "06-partial-filter-index",
+      "title": "partial_filter_selector 部分索引只收录高价值已支付订单",
+      "category": "执行计划与校验",
+      "notes": [
+        "通过创建带 partial_filter_selector (status = PAID 且 amount >= 300) 的稀疏 Mango 索引并显式指定 use_index，避免低价值与失败订单写入二级索引。"
+      ],
+      "query": "{\n  \"selector\": {\n    \"doc_type\": \"order\",\n    \"status\": \"PAID\",\n    \"amount\": {\n      \"$gte\": 400\n    },\n    \"created_at\": {\n      \"$gte\": \"2026-10-01T00:00:00Z\"\n    }\n  },\n  \"fields\": [\"_id\", \"customer_id\", \"category\", \"amount\", \"created_at\"],\n  \"sort\": [\n    { \"amount\": \"desc\" },\n    { \"created_at\": \"desc\" }\n  ],\n  \"use_index\": [\"ddoc-partial-high-value\", \"idx-paid-high-amount\"],\n  \"execution_stats\": true\n}\n",
+      "status": "passed",
+      "operation": "_find · partial_filter_selector",
+      "namespace": "POST /shop_lab/_find",
+      "inputSha256": "cac555dab35b9d441f302b478b3cd65bf34332ea9601d51ae82b75908be7a532",
+      "result": [
+        {
+          "_id": "ORD-0010",
+          "customer_id": "CUST-02",
+          "category": "database",
+          "amount": 920,
+          "created_at": "2026-10-01T01:04:00Z"
+        },
+        {
+          "_id": "ORD-0006",
+          "customer_id": "CUST-02",
+          "category": "security",
+          "amount": 860,
+          "created_at": "2026-10-01T00:31:00Z"
+        },
+        {
+          "_id": "ORD-0007",
+          "customer_id": "CUST-04",
+          "category": "database",
+          "amount": 750,
+          "created_at": "2026-10-01T00:38:00Z"
+        },
+        {
+          "_id": "ORD-0002",
+          "customer_id": "CUST-02",
+          "category": "database",
+          "amount": 680,
+          "created_at": "2026-10-01T00:12:00Z"
+        },
+        {
+          "_id": "ORD-0001",
+          "customer_id": "CUST-01",
+          "category": "database",
+          "amount": 520,
+          "created_at": "2026-10-01T00:05:00Z"
+        }
+      ],
+      "outputSha256": "ea975e6133a29fc8150625b8abfdb97f290bf8e1b4470b4f06ea698b8d1a769e",
+      "execution": {
+        "durationMs": 3.099,
+        "summary": "Mango 索引 _design/ddoc-partial-high-value/idx-paid-high-amount · 扫描键 5 / 读文档 5",
+        "metrics": [
+          {
+            "label": "返回文档数",
+            "value": 5,
+            "unit": "docs"
+          },
+          {
+            "label": "扫描索引键",
+            "value": 5,
+            "unit": "keys"
+          },
+          {
+            "label": "读取完整文档",
+            "value": 5,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "dbname": "shop_lab",
+          "index": {
+            "ddoc": "_design/ddoc-partial-high-value",
+            "name": "idx-paid-high-amount",
+            "type": "json",
+            "def": {
+              "fields": [
+                {
+                  "amount": "asc"
+                },
+                {
+                  "created_at": "asc"
+                }
+              ],
+              "partial_filter_selector": {
+                "$and": [
+                  {
+                    "doc_type": {
+                      "$eq": "order"
+                    }
+                  },
+                  {
+                    "status": {
+                      "$eq": "PAID"
+                    }
+                  },
+                  {
+                    "amount": {
+                      "$gte": 300
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "mrargs": {
+            "start_key": [
+              "<MAX>"
+            ],
+            "end_key": [
+              400,
+              "2026-10-01T00:00:00Z"
+            ],
+            "direction": "rev",
+            "include_docs": true
+          },
+          "selector": {
+            "$and": [
+              {
+                "doc_type": {
+                  "$eq": "order"
+                }
+              },
+              {
+                "status": {
+                  "$eq": "PAID"
+                }
+              },
+              {
+                "amount": {
+                  "$gte": 400
+                }
+              },
+              {
+                "created_at": {
+                  "$gte": "2026-10-01T00:00:00Z"
+                }
+              }
+            ]
+          },
+          "opts": {
+            "use_index": [
+              "ddoc-partial-high-value",
+              "idx-paid-high-amount"
+            ],
+            "limit": 25,
+            "BookmarkReturned": true
+          },
+          "warning": null,
+          "execution_stats": {
+            "total_keys_examined": 5,
+            "total_docs_examined": 5,
+            "total_quorum_docs_examined": 0,
+            "results_returned": 5,
+            "execution_time_ms": 3.099
+          }
+        }
+      }
+    },
+    {
+      "id": "07-mapreduce-grouped-stats",
+      "title": "MapReduce 视图按品类与 15 分钟桶预聚合（内置 Erlang _stats）",
+      "category": "聚合与分桶",
+      "notes": [
+        "CouchDB Mango /_find 不提供原生 GROUP BY；生产统计应使用 Design Document MapReduce 视图配合原生 C/Erlang 实现的 _stats 归约器增量维护 sum/count/min/max。"
+      ],
+      "query": "{\n  \"group\": true,\n  \"group_level\": 2,\n  \"startkey\": [\"database\"],\n  \"endkey\": [\"security\", {}]\n}\n",
+      "status": "passed",
+      "operation": "_view · group_level · _stats",
+      "namespace": "POST /shop_lab/_design/analytics/_view/sales_by_category_bucket",
+      "inputSha256": "0905c1e2f24f31bef2833a841f0e456daf7df05f6b5e3e8e7a3ea566c1d08512",
+      "result": [
+        {
+          "category": "database",
+          "bucket_15m": "2026-10-01T00:00:00Z",
+          "count": 2,
+          "sum_amount": 1200,
+          "min_amount": 520,
+          "max_amount": 680
+        },
+        {
+          "category": "database",
+          "bucket_15m": "2026-10-01T00:15:00Z",
+          "count": 1,
+          "sum_amount": 390,
+          "min_amount": 390,
+          "max_amount": 390
+        },
+        {
+          "category": "database",
+          "bucket_15m": "2026-10-01T00:30:00Z",
+          "count": 1,
+          "sum_amount": 750,
+          "min_amount": 750,
+          "max_amount": 750
+        },
+        {
+          "category": "database",
+          "bucket_15m": "2026-10-01T01:00:00Z",
+          "count": 1,
+          "sum_amount": 920,
+          "min_amount": 920,
+          "max_amount": 920
+        },
+        {
+          "category": "observability",
+          "bucket_15m": "2026-10-01T00:15:00Z",
+          "count": 1,
+          "sum_amount": 240,
+          "min_amount": 240,
+          "max_amount": 240
+        },
+        {
+          "category": "observability",
+          "bucket_15m": "2026-10-01T00:45:00Z",
+          "count": 1,
+          "sum_amount": 190,
+          "min_amount": 190,
+          "max_amount": 190
+        },
+        {
+          "category": "security",
+          "bucket_15m": "2026-10-01T00:30:00Z",
+          "count": 1,
+          "sum_amount": 860,
+          "min_amount": 860,
+          "max_amount": 860
+        }
+      ],
+      "outputSha256": "781bd9fc6c5cb7753487fc2b200ee5819500f206afbf75296ca4847d11b596b8",
+      "execution": {
+        "durationMs": 9.688,
+        "summary": "MapReduce B-Tree View (_stats) · 返回 7 个分组桶",
+        "metrics": [
+          {
+            "label": "返回分组数",
+            "value": 7,
+            "unit": "groups"
+          },
+          {
+            "label": "活跃视图体积",
+            "value": 595,
+            "unit": "B"
+          },
+          {
+            "label": "请求耗时",
+            "value": 9.688,
+            "unit": "ms"
+          }
+        ],
+        "plan": {
+          "endpoint": "POST /shop_lab/_design/analytics/_view/sales_by_category_bucket",
+          "engine": "mapreduce_btree_view",
+          "reducer": "_stats (native Erlang)",
+          "elapsed_ms": 9.688,
+          "view_index": {
+            "language": "javascript",
+            "signature": "fc350afb6350020b1b5d0cde06ff4c0a",
+            "disk_size": 697,
+            "active_size": 595,
+            "update_seq": 17
+          }
+        }
+      }
+    },
+    {
+      "id": "08-mvcc-bulk-docs-upsert",
+      "title": "_bulk_docs 批量原子提交与 MVCC _rev 乐观并发冲突检测",
+      "category": "幂等写入与并发",
+      "notes": [
+        "CouchDB 所有更新必须携带当前最新 _rev；_bulk_docs 对携带正确 _rev 的更新推进到 2-... 版本，对缺失或过期 _rev 的并发写单条返回 error: \"conflict\" 而不中断整批其他文档。"
+      ],
+      "query": "{\n  \"docs\": [\n    {\n      \"_id\": \"TX-IDEMPOTENT-01\",\n      \"event_id\": \"EVT-9001\",\n      \"tenant\": \"cn-east\",\n      \"status\": \"APPLIED\",\n      \"amount\": 260\n    },\n    {\n      \"_id\": \"TX-IDEMPOTENT-02\",\n      \"event_id\": \"EVT-9002\",\n      \"tenant\": \"cn-south\",\n      \"status\": \"APPLIED\",\n      \"amount\": 420\n    }\n  ]\n}\n",
+      "status": "passed",
+      "operation": "_bulk_docs · MVCC _rev",
+      "namespace": "POST /shop_lab_tx/_bulk_docs",
+      "inputSha256": "a02e7370732369e02b3cb676a06b2443f58f27542fe98e471ea426efccf1a76b",
+      "result": [
+        {
+          "id": "TX-IDEMPOTENT-01",
+          "error": "conflict",
+          "reason": "Document update conflict."
+        },
+        {
+          "ok": true,
+          "id": "TX-IDEMPOTENT-02",
+          "rev": "1-67ea7ca2639a4ca423c7911418c2b2ff"
+        }
+      ],
+      "outputSha256": "e031d926a98b8a3e53c39dad200d5e89c1f9f1ec1708f3a0636bc14022ad64c3",
+      "execution": {
+        "durationMs": 25.023,
+        "summary": "_bulk_docs MVCC 校验：成功写入 1 条，拦截冲突 1 条",
+        "metrics": [
+          {
+            "label": "提交批次条数",
+            "value": 2,
+            "unit": "docs"
+          },
+          {
+            "label": "成功写入",
+            "value": 1,
+            "unit": "docs"
+          },
+          {
+            "label": "MVCC 冲突拦截",
+            "value": 1,
+            "unit": "docs"
+          }
+        ],
+        "plan": {
+          "endpoint": "POST /shop_lab_tx/_bulk_docs",
+          "concurrency_model": "MVCC _id + _rev optimistic concurrency (non-atomic per-doc conflict isolation)",
+          "elapsed_ms": 25.023,
+          "batch_size": 2,
+          "applied_count": 1,
+          "conflict_rejected_count": 1,
+          "persisted_docs_snapshot": [
+            {
+              "id": "TX-IDEMPOTENT-01",
+              "rev": "1-cb8727c33a78e308a1d796a4aaea7811",
+              "doc": {
+                "_id": "TX-IDEMPOTENT-01",
+                "_rev": "1-cb8727c33a78e308a1d796a4aaea7811",
+                "event_id": "EVT-9001",
+                "tenant": "cn-east",
+                "status": "APPLIED",
+                "amount": 260
+              }
+            },
+            {
+              "id": "TX-IDEMPOTENT-02",
+              "rev": "1-67ea7ca2639a4ca423c7911418c2b2ff",
+              "doc": {
+                "_id": "TX-IDEMPOTENT-02",
+                "_rev": "1-67ea7ca2639a4ca423c7911418c2b2ff",
+                "event_id": "EVT-9002",
+                "tenant": "cn-south",
+                "status": "APPLIED",
+                "amount": 420
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

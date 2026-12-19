@@ -1,0 +1,656 @@
+{
+  "schemaVersion": 1,
+  "id": "cockroachdb-samples",
+  "title": "CockroachDB 25.2 分布式强一致 SQL 与 EXPLAIN ANALYZE 示例",
+  "description": "覆盖 STORING 覆盖索引免回表行值游标深分页、与单机 PG 分叉的默认 ASC NULLS FIRST 排序规则、generate_series + FILTER 空桶补零、LEFT JOIN LATERAL 横向 Top-N、防环递归 CTE、AS OF SYSTEM TIME 免锁历史快照窗口 Top-N、JSONB INVERTED INDEX 倒排包含检索以及原生免读盲写 UPSERT ... RETURNING 的实测结果与 EXPLAIN ANALYZE (KV spans / rows decoded) 执行计划。",
+  "language": "sql",
+  "defaultExampleId": "01-covering-storing-keyset",
+  "source": {
+    "label": "Hello Docker · CockroachDB 25.2 分布式强一致 SQL 与 EXPLAIN ANALYZE 示例",
+    "url": "https://github.com/xy2401/hello-docker/tree/main/compose/cockroachdb-samples",
+    "recordedAt": "2026-12-19T08:11:45.600Z",
+    "engine": "CockroachDB CCL v25.2.0 (x86_64-pc-linux-gnu, built 2025/05/15 21:07:44, go1.23.7 X:nocoverageredesign) · cockroach sql",
+    "runId": "20261219T081137Z-519",
+    "license": "MIT",
+    "manifestSha256": "40fe60cae1b2ccb57edd1e19770849dec1463bc329895b282395d079f45dd51a",
+    "recordedManifestSha256": "40fe60cae1b2ccb57edd1e19770849dec1463bc329895b282395d079f45dd51a",
+    "note": "所有输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。"
+  },
+  "examples": [
+    {
+      "id": "01-covering-storing-keyset",
+      "title": "STORING 覆盖索引免回表 RPC 与行值游标深分页",
+      "category": "筛选与分页",
+      "notes": [
+        "通过 INDEX idx_orders_cursor (...) STORING (customer_id, coupon_code, total_cents) 将投影列内联到二级索引 KV 值中，在 EXPLAIN ANALYZE 中可确认直接 LIMITED SCAN 而无额外 index join 回表 RPC。"
+      ],
+      "query": "-- 命中 STORING 覆盖索引 idx_orders_cursor 实现零回表 RPC 行值游标深分页\nSELECT\n  id,\n  customer_id,\n  status,\n  coupon_code,\n  total_cents,\n  to_char(created_at, 'YYYY-MM-DD HH24:MI:SS') AS created_at_utc\nFROM orders\nWHERE status = 'PAID'\n  AND coupon_code IS NOT DISTINCT FROM NULL\n  AND (created_at, id) < ('2026-10-01 07:00:00+00'::timestamptz, 840)\nORDER BY created_at DESC, id DESC\nLIMIT 6;\n",
+      "status": "passed",
+      "operation": "STORING Index · Keyset",
+      "namespace": "shop_lab.public.orders",
+      "inputSha256": "aec66be439529532e95002f6d40e8223bca31ce6a190a281c8abcfcb6f7f593b",
+      "result": [
+        {
+          "coupon_code": null,
+          "created_at_utc": "2026-10-01 06:59:30",
+          "customer_id": 14,
+          "id": 839,
+          "status": "PAID",
+          "total_cents": 15541
+        },
+        {
+          "coupon_code": null,
+          "created_at_utc": "2026-10-01 06:59:00",
+          "customer_id": 13,
+          "id": 838,
+          "status": "PAID",
+          "total_cents": 7622
+        },
+        {
+          "coupon_code": null,
+          "created_at_utc": "2026-10-01 06:57:30",
+          "customer_id": 10,
+          "id": 835,
+          "status": "PAID",
+          "total_cents": 68865
+        },
+        {
+          "coupon_code": null,
+          "created_at_utc": "2026-10-01 06:55:00",
+          "customer_id": 5,
+          "id": 830,
+          "status": "PAID",
+          "total_cents": 29270
+        },
+        {
+          "coupon_code": null,
+          "created_at_utc": "2026-10-01 06:54:30",
+          "customer_id": 1,
+          "id": 829,
+          "status": "PAID",
+          "total_cents": 21351
+        },
+        {
+          "coupon_code": null,
+          "created_at_utc": "2026-10-01 06:53:30",
+          "customer_id": 2,
+          "id": 827,
+          "status": "PAID",
+          "total_cents": 5513
+        }
+      ],
+      "outputSha256": "17e5d436cd746f1a59293424512c2afcf2b46d70e5535c7cf5d160e1e81a27f0",
+      "execution": {
+        "durationMs": 1,
+        "summary": "render ← limit ← filter ← scan · spans: [/'PAID'/'2026-10-01 07:00:00+00'/839 - /'PAID']",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "KV 解码行数",
+            "value": 11,
+            "unit": "rows"
+          },
+          {
+            "label": "物理算子数",
+            "value": 4,
+            "unit": "ops"
+          }
+        ],
+        "plan": "info\n--------------------------------------------------------------------------------------------------\n  planning time: 308µs\n  execution time: 1ms\n  distribution: local\n  vectorized: true\n  plan type: generic, reused\n  rows decoded from KV: 11 (595 B, 1 gRPC calls)\n  cumulative time spent in KV: 426µs\n  maximum memory usage: 30 KiB\n  DistSQL network usage: 0 B (0 messages)\n  sql cpu time: 85µs\n  isolation level: serializable\n  priority: normal\n  quality of service: regular\n\n  • render\n  │\n  └── • limit\n      │ count: 6\n      │\n      └── • filter\n          │ sql nodes: n1\n          │ actual row count: 6\n          │ execution time: 42µs\n          │ sql cpu time: 42µs\n          │ estimated row count: 381\n          │ filter: coupon_code IS NULL\n          │\n          └── • scan\n                sql nodes: n1\n                kv nodes: n1\n                actual row count: 11\n                KV time: 426µs\n                KV rows decoded: 11\n                KV bytes read: 595 B\n                KV gRPC calls: 1\n                estimated max memory allocated: 20 KiB\n                sql cpu time: 38µs\n                estimated row count: 11 - 654 (54% of the table; stats collected 38 seconds ago)\n                table: orders@idx_orders_cursor\n                spans: [/'PAID'/'2026-10-01 07:00:00+00'/839 - /'PAID']"
+      }
+    },
+    {
+      "id": "02-null-order-divergence",
+      "title": "验证与 PostgreSQL 的关键分叉：ASC 默认 NULLS FIRST",
+      "category": "筛选与分页",
+      "notes": [
+        "不同于单机 PostgreSQL（ASC 默认 NULL 置底），CockroachDB 底层按 KV 字节序将 NULL 编码为最小值（ASC 默认 NULLS FIRST）；迁移时须显式声明 NULLS LAST 将未发货订单排在末尾。"
+      ],
+      "query": "-- CockroachDB 升序默认 NULLS FIRST（与单机 PG 相反），显式加 NULLS LAST 将未发货订单置底\nSELECT\n  id,\n  status,\n  to_char(shipped_at, 'YYYY-MM-DD HH24:MI:SS') AS shipped_at_utc,\n  total_cents\nFROM orders\nWHERE id BETWEEN 1 AND 8\nORDER BY shipped_at ASC NULLS LAST, id ASC;\n",
+      "status": "passed",
+      "operation": "ORDER BY · NULLS LAST",
+      "namespace": "shop_lab.public.orders",
+      "inputSha256": "f6a3a06a114a2046c47882b8d9d1fc731aa32822fe5285f7178d1e333ae86739",
+      "result": [
+        {
+          "id": 1,
+          "shipped_at_utc": "2026-10-01 00:10:45",
+          "status": "PAID",
+          "total_cents": 9419
+        },
+        {
+          "id": 2,
+          "shipped_at_utc": "2026-10-01 00:11:30",
+          "status": "PAID",
+          "total_cents": 17338
+        },
+        {
+          "id": 4,
+          "shipped_at_utc": "2026-10-01 00:13:00",
+          "status": "PAID",
+          "total_cents": 33176
+        },
+        {
+          "id": 5,
+          "shipped_at_utc": "2026-10-01 00:13:45",
+          "status": "PAID",
+          "total_cents": 41095
+        },
+        {
+          "id": 7,
+          "shipped_at_utc": "2026-10-01 00:15:15",
+          "status": "CANCELLED",
+          "total_cents": 56933
+        },
+        {
+          "id": 8,
+          "shipped_at_utc": "2026-10-01 00:16:00",
+          "status": "PAID",
+          "total_cents": 64852
+        },
+        {
+          "id": 3,
+          "shipped_at_utc": null,
+          "status": "PAID",
+          "total_cents": 25257
+        },
+        {
+          "id": 6,
+          "shipped_at_utc": null,
+          "status": "PAID",
+          "total_cents": 49014
+        }
+      ],
+      "outputSha256": "c5cf06c80dbdbdf0f56e0a4ac08c00619ad90e329ad51dbdb2c5b617dafbacf4",
+      "execution": {
+        "durationMs": 0.943,
+        "summary": "sort ← render ← scan · spans: [/1 - /8]",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 8,
+            "unit": "rows"
+          },
+          {
+            "label": "KV 解码行数",
+            "value": 8,
+            "unit": "rows"
+          },
+          {
+            "label": "物理算子数",
+            "value": 3,
+            "unit": "ops"
+          }
+        ],
+        "plan": "info\n-----------------------------------------------------------------------------------------\n  planning time: 317µs\n  execution time: 943µs\n  distribution: local\n  vectorized: true\n  plan type: generic, reused\n  rows decoded from KV: 8 (937 B, 1 gRPC calls)\n  cumulative time spent in KV: 535µs\n  maximum memory usage: 40 KiB\n  DistSQL network usage: 0 B (0 messages)\n  sql cpu time: 190µs\n  isolation level: serializable\n  priority: normal\n  quality of service: regular\n\n  • sort\n  │ sql nodes: n1\n  │ actual row count: 8\n  │ execution time: 100µs\n  │ estimated max memory allocated: 10 KiB\n  │ sql cpu time: 100µs\n  │ estimated row count: 8\n  │ order: +nulls_ordering_shipped_at,+shipped_at,+id\n  │\n  └── • render\n      │\n      └── • scan\n            sql nodes: n1\n            kv nodes: n1\n            actual row count: 8\n            KV time: 535µs\n            KV rows decoded: 8\n            KV bytes read: 937 B\n            KV gRPC calls: 1\n            estimated max memory allocated: 20 KiB\n            sql cpu time: 90µs\n            estimated row count: 8 (0.67% of the table; stats collected 39 seconds ago)\n            table: orders@orders_pkey\n            spans: [/1 - /8]"
+      }
+    },
+    {
+      "id": "03-filter-gapfill-series",
+      "title": "generate_series 时间轴 + FILTER 条件聚合空桶补零",
+      "category": "聚合与分桶",
+      "notes": [
+        "利用 generate_series 构造连续 15 分钟刻度轴左连接业务聚合，对 00:45 空白窗口自动补 0。"
+      ],
+      "query": "-- generate_series 连续 15 分钟时间轴 + FILTER 条件聚合空桶补 0\nWITH spine AS (\n  SELECT generate_series(\n    '2026-10-01 00:00:00+00'::timestamptz,\n    '2026-10-01 01:45:00+00'::timestamptz,\n    INTERVAL '15 minutes'\n  ) AS bucket\n),\nagg AS (\n  SELECT\n    (\n      '2026-10-01 00:00:00+00'::timestamptz\n      + (floor(extract(epoch FROM created_at - '2026-10-01 00:00:00+00'::timestamptz) / 900) * 900) * INTERVAL '1 second'\n    ) AS bucket,\n    count(*) AS total_requests,\n    count(*) FILTER (WHERE http_status >= 500) AS error_5xx,\n    count(DISTINCT client_id) AS unique_clients,\n    round(avg(latency_ms)::numeric, 1) AS avg_latency_ms\n  FROM api_logs\n  WHERE created_at >= '2026-10-01 00:00:00+00'\n    AND created_at <  '2026-10-01 02:00:00+00'\n  GROUP BY 1\n)\nSELECT\n  to_char(s.bucket, 'YYYY-MM-DD HH24:MI:SS') AS bucket_utc,\n  COALESCE(a.total_requests, 0) AS total_requests,\n  COALESCE(a.error_5xx, 0) AS error_5xx,\n  COALESCE(a.unique_clients, 0) AS unique_clients,\n  a.avg_latency_ms\nFROM spine AS s\nLEFT JOIN agg AS a USING (bucket)\nORDER BY s.bucket;\n",
+      "status": "passed",
+      "operation": "FILTER · generate_series",
+      "namespace": "shop_lab.public.api_logs",
+      "inputSha256": "96c60b6771c3eefe7ae6c4e0fc5e9ad1eea46edc7fdcadc916742aee672afa9d",
+      "result": [
+        {
+          "avg_latency_ms": 114.5,
+          "bucket_utc": "2026-10-01 00:00:00",
+          "error_5xx": 5,
+          "total_requests": 64,
+          "unique_clients": 64
+        },
+        {
+          "avg_latency_ms": 124.4,
+          "bucket_utc": "2026-10-01 00:15:00",
+          "error_5xx": 5,
+          "total_requests": 64,
+          "unique_clients": 64
+        },
+        {
+          "avg_latency_ms": 120.5,
+          "bucket_utc": "2026-10-01 00:30:00",
+          "error_5xx": 6,
+          "total_requests": 64,
+          "unique_clients": 64
+        },
+        {
+          "avg_latency_ms": null,
+          "bucket_utc": "2026-10-01 00:45:00",
+          "error_5xx": 0,
+          "total_requests": 0,
+          "unique_clients": 0
+        },
+        {
+          "avg_latency_ms": 129.1,
+          "bucket_utc": "2026-10-01 01:00:00",
+          "error_5xx": 6,
+          "total_requests": 64,
+          "unique_clients": 64
+        },
+        {
+          "avg_latency_ms": 114.9,
+          "bucket_utc": "2026-10-01 01:15:00",
+          "error_5xx": 6,
+          "total_requests": 64,
+          "unique_clients": 64
+        },
+        {
+          "avg_latency_ms": 124.8,
+          "bucket_utc": "2026-10-01 01:30:00",
+          "error_5xx": 5,
+          "total_requests": 64,
+          "unique_clients": 64
+        },
+        {
+          "avg_latency_ms": 116.4,
+          "bucket_utc": "2026-10-01 01:45:00",
+          "error_5xx": 5,
+          "total_requests": 51,
+          "unique_clients": 51
+        }
+      ],
+      "outputSha256": "b9ccb807298f80dc91563a15d52e93aaa3994edb8243c2afed73f3a3fd17b713",
+      "execution": {
+        "durationMs": 2,
+        "summary": "render ← sort ← render ← hash join · spans: FULL SCAN",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 8,
+            "unit": "rows"
+          },
+          {
+            "label": "KV 解码行数",
+            "value": 435,
+            "unit": "rows"
+          },
+          {
+            "label": "物理算子数",
+            "value": 4,
+            "unit": "ops"
+          }
+        ],
+        "plan": "info\n------------------------------------------------------------------------------------------------------------------------------\n  planning time: 534µs\n  execution time: 2ms\n  distribution: local\n  vectorized: true\n  plan type: generic, reused\n  rows decoded from KV: 435 (21 KiB, 1 gRPC calls)\n  cumulative time spent in KV: 706µs\n  maximum memory usage: 280 KiB\n  DistSQL network usage: 0 B (0 messages)\n  sql cpu time: 1ms\n  isolation level: serializable\n  priority: normal\n  quality of service: regular\n\n  • render\n  │\n  └── • sort\n      │ sql nodes: n1\n      │ actual row count: 8\n      │ execution time: 83µs\n      │ estimated max memory allocated: 10 KiB\n      │ sql cpu time: 83µs\n      │ estimated row count: 10\n      │ order: +bucket\n      │\n      └── • render\n          │\n          └── • hash join (right outer)\n              │ sql nodes: n1\n              │ actual row count: 8\n              │ execution time: 47µs\n              │ estimated max memory allocated: 40 KiB\n              │ sql cpu time: 47µs\n              │ estimated row count: 10\n              │ equality: (bucket) = (generate_series)\n              │\n              ├── • render\n              │   │\n              │   └── • group (hash)\n              │       │ sql nodes: n1\n              │       │ actual row count: 7\n              │       │ execution time: 412µs\n              │       │ estimated max memory allocated: 20 KiB\n              │       │ sql cpu time: 412µs\n              │       │ estimated row count: 435\n              │       │ group by: bucket\n              │       │\n              │       └── • render\n              │           │\n              │           └── • filter\n              │               │ sql nodes: n1\n              │               │ actual row count: 435\n              │               │ execution time: 479µs\n              │               │ sql cpu time: 479µs\n              │               │ estimated row count: 435\n              │               │ filter: (created_at >= '2026-10-01 00:00:00+00') AND (created_at < '2026-10-01 02:00:00+00')\n              │               │\n              │               └── • scan\n              │                     sql nodes: n1\n              │                     kv nodes: n1\n              │                     actual row count: 435\n              │                     KV time: 706µs\n              │                     KV rows decoded: 435\n              │                     KV bytes read: 21 KiB\n              │                     KV gRPC calls: 1\n              │                     estimated max memory allocated: 70 KiB\n              │                     sql cpu time: 102µs\n              │                     estimated row count: 435 (100% of the table; stats collected 39 seconds ago)\n              │                     table: api_logs@api_logs_pkey\n              │                     spans: FULL SCAN\n              │\n              └── • project set\n                  │ sql nodes: n1\n                  │ actual row count: 8\n                  │ execution time: 63µs\n                  │ sql cpu time: 63µs\n                  │ estimated row count: 10\n                  │\n                  └── • emptyrow\n                        sql nodes: n1\n                        actual row count: 1\n                        execution time: 1µs\n                        sql cpu time: 1µs"
+      }
+    },
+    {
+      "id": "04-lateral-top-orders",
+      "title": "LEFT JOIN LATERAL 横向获取每位 VIP 客户前 2 笔高额订单",
+      "category": "关联与窗口",
+      "notes": [
+        "优化器自动将 LATERAL Top-N 子查询改写为高效的分布式索引前缀扫描，并保留无订单的 Customer-004。"
+      ],
+      "query": "-- LEFT JOIN LATERAL 横向取每位 VIP 客户金额最高前 2 笔已付订单（保留无订单的 Customer-004）\nSELECT\n  c.id AS customer_id,\n  c.name AS customer_name,\n  o.id AS order_id,\n  o.total_cents,\n  to_char(o.created_at, 'YYYY-MM-DD HH24:MI:SS') AS order_time\nFROM customers AS c\nLEFT JOIN LATERAL (\n  SELECT id, total_cents, created_at\n  FROM orders AS ord\n  WHERE ord.customer_id = c.id\n    AND ord.status = 'PAID'\n  ORDER BY ord.total_cents DESC, ord.id DESC\n  LIMIT 2\n) AS o ON TRUE\nWHERE c.tier = 'VIP'\nORDER BY c.id ASC, o.total_cents DESC NULLS LAST;\n",
+      "status": "passed",
+      "operation": "LEFT JOIN LATERAL",
+      "namespace": "shop_lab.public.customers ⋈ orders",
+      "inputSha256": "ed0bb791a97f0a98855064291d0a0b3860ae4bf7b86bccc132adc34a17aa48ff",
+      "result": [
+        {
+          "customer_id": 1,
+          "customer_name": "Customer-001",
+          "order_id": 118,
+          "order_time": "2026-10-01 00:59:00",
+          "total_cents": 85942
+        },
+        {
+          "customer_id": 1,
+          "customer_name": "Customer-001",
+          "order_id": 236,
+          "order_time": "2026-10-01 01:58:00",
+          "total_cents": 85384
+        },
+        {
+          "customer_id": 2,
+          "customer_name": "Customer-002",
+          "order_id": 60,
+          "order_time": "2026-10-01 00:30:00",
+          "total_cents": 51640
+        },
+        {
+          "customer_id": 2,
+          "customer_name": "Customer-002",
+          "order_id": 178,
+          "order_time": "2026-10-01 01:29:00",
+          "total_cents": 51082
+        },
+        {
+          "customer_id": 3,
+          "customer_name": "Customer-003",
+          "order_id": 61,
+          "order_time": "2026-10-01 00:30:30",
+          "total_cents": 59559
+        },
+        {
+          "customer_id": 3,
+          "customer_name": "Customer-003",
+          "order_id": 179,
+          "order_time": "2026-10-01 01:29:30",
+          "total_cents": 59001
+        },
+        {
+          "customer_id": 4,
+          "customer_name": "Customer-004",
+          "order_id": null,
+          "order_time": null,
+          "total_cents": null
+        }
+      ],
+      "outputSha256": "ab8cda24081cc5ead92e60b3b7dd628d5ddb3ad1dba210adfd713f9d09affdc2",
+      "execution": {
+        "durationMs": 5,
+        "summary": "sort ← render ← apply join ← filter · spans: FULL SCAN",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 7,
+            "unit": "rows"
+          },
+          {
+            "label": "KV 解码行数",
+            "value": 60,
+            "unit": "rows"
+          },
+          {
+            "label": "物理算子数",
+            "value": 4,
+            "unit": "ops"
+          }
+        ],
+        "plan": "info\n-------------------------------------------------------------------------------------------------\n  planning time: 395µs\n  execution time: 5ms\n  distribution: local\n  vectorized: true\n  plan type: generic, reused\n  rows decoded from KV: 60 (2.9 KiB, 1 gRPC calls)\n  cumulative time spent in KV: 582µs\n  maximum memory usage: 50 KiB\n  DistSQL network usage: 0 B (0 messages)\n  sql cpu time: 3ms\n  isolation level: serializable\n  priority: normal\n  quality of service: regular\n\n  • sort\n  │ sql nodes: n1\n  │ actual row count: 7\n  │ execution time: 52µs\n  │ estimated max memory allocated: 10 KiB\n  │ sql cpu time: 52µs\n  │ estimated row count: 8\n  │ order: +id,-total_cents\n  │\n  └── • render\n      │\n      └── • apply join (left outer)\n          │ sql nodes: n1\n          │ actual row count: 7\n          │ execution time: 4ms\n          │ sql cpu time: 3ms\n          │ estimated row count: 8\n          │\n          └── • filter\n              │ sql nodes: n1\n              │ actual row count: 4\n              │ execution time: 5µs\n              │ sql cpu time: 5µs\n              │ estimated row count: 4\n              │ filter: tier = 'VIP'\n              │\n              └── • scan\n                    sql nodes: n1\n                    kv nodes: n1\n                    actual row count: 60\n                    KV time: 582µs\n                    KV rows decoded: 60\n                    KV bytes read: 2.9 KiB\n                    KV gRPC calls: 1\n                    estimated max memory allocated: 20 KiB\n                    sql cpu time: 42µs\n                    estimated row count: 60 (100% of the table; stats collected 40 seconds ago)\n                    table: customers@customers_pkey\n                    spans: FULL SCAN"
+      }
+    },
+    {
+      "id": "05-recursive-cte-hierarchy",
+      "title": "递归 CTE 数组路径追踪与有向图防环遍历",
+      "category": "关联与窗口",
+      "notes": [
+        "利用强类型 INT8[] 数组列 visited 与 NOT (e.child_id = ANY(w.visited)) 精确阻断 4 -> 2 环路。"
+      ],
+      "query": "-- 递归 CTE 用 INT8[] 数组记录访问路径并阻断 4 -> 2 有向图环路\nWITH RECURSIVE walk (node_id, node_name, depth, visited, path_str) AS (\n  SELECT\n    1::INT8,\n    'Multi-Region 路由层'::STRING,\n    1::INT8,\n    ARRAY[1::INT8],\n    '/1/'::STRING\n  UNION ALL\n  SELECT\n    e.child_id,\n    e.child_name,\n    w.depth + 1,\n    array_append(w.visited, e.child_id),\n    w.path_str || e.child_id::STRING || '/'\n  FROM category_edges AS e\n  INNER JOIN walk AS w ON e.parent_id = w.node_id\n  WHERE w.depth < 10\n    AND NOT (e.child_id = ANY(w.visited))\n)\nSELECT node_id, node_name, depth, path_str\nFROM walk\nORDER BY depth, node_id;\n",
+      "status": "passed",
+      "operation": "WITH RECURSIVE · ANY(visited)",
+      "namespace": "shop_lab.public.category_edges",
+      "inputSha256": "bfcfef402c8f8e0db41e7540a6b6ded5f1ee6f5b307c3066fcd28cb5c6789e7b",
+      "result": [
+        {
+          "depth": 1,
+          "node_id": 1,
+          "node_name": "Multi-Region 路由层",
+          "path_str": "/1/"
+        },
+        {
+          "depth": 2,
+          "node_id": 2,
+          "node_name": "SQL 优化与分片协调层",
+          "path_str": "/1/2/"
+        },
+        {
+          "depth": 2,
+          "node_id": 3,
+          "node_name": "HLC 混合逻辑时钟层",
+          "path_str": "/1/3/"
+        },
+        {
+          "depth": 3,
+          "node_id": 4,
+          "node_name": "Multi-Raft Range 复制层",
+          "path_str": "/1/2/4/"
+        },
+        {
+          "depth": 4,
+          "node_id": 5,
+          "node_name": "Pebble LSM 存储层",
+          "path_str": "/1/2/4/5/"
+        }
+      ],
+      "outputSha256": "3a6383bfd325fd04acd71b8c5b2ba1355f250df62b5c34d21cbedf25a8bd73bd",
+      "execution": {
+        "durationMs": 3,
+        "summary": "sort ← render ← recursive cte ← values",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 5,
+            "unit": "rows"
+          },
+          {
+            "label": "KV 解码行数",
+            "value": 0,
+            "unit": "rows"
+          },
+          {
+            "label": "物理算子数",
+            "value": 4,
+            "unit": "ops"
+          }
+        ],
+        "plan": "info\n--------------------------------------------\n  planning time: 271µs\n  execution time: 3ms\n  distribution: local\n  vectorized: true\n  plan type: generic, reused\n  maximum memory usage: 30 KiB\n  DistSQL network usage: 0 B (0 messages)\n  sql cpu time: 2ms\n  isolation level: serializable\n  priority: normal\n  quality of service: regular\n\n  • sort\n  │ sql nodes: n1\n  │ actual row count: 5\n  │ execution time: 42µs\n  │ estimated max memory allocated: 10 KiB\n  │ sql cpu time: 42µs\n  │ order: +depth,+node_id\n  │\n  └── • render\n      │\n      └── • recursive cte\n          │ sql nodes: n1\n          │ actual row count: 5\n          │ execution time: 2ms\n          │ sql cpu time: 2ms\n          │\n          └── • values\n                sql nodes: n1\n                actual row count: 1\n                execution time: 75µs\n                sql cpu time: 75µs\n                size: 4 columns, 1 row"
+      }
+    },
+    {
+      "id": "06-as-of-system-time-topn",
+      "title": "AS OF SYSTEM TIME 免锁历史快照读与窗口分组 Top-N",
+      "category": "关联与窗口",
+      "notes": [
+        "在 SERIALIZABLE 强一致集群中，分析查询附加 AS OF SYSTEM TIME '-1s' 可直接无锁读取 MVCC 历史版本，避免阻塞在线高频写入事务。"
+      ],
+      "query": "-- 顶层 SELECT FROM 子句附加 AS OF SYSTEM TIME '-1s' 执行免锁历史 MVCC 快照读\nSELECT category, sku, product_name, revenue_cents, rn\nFROM (\n  SELECT\n    category,\n    sku,\n    product_name,\n    revenue_cents,\n    ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue_cents DESC, sku ASC) AS rn\n  FROM product_sales\n) AS ranked\nAS OF SYSTEM TIME '-1s'\nWHERE rn <= 2\nORDER BY category ASC, rn ASC;\n",
+      "status": "passed",
+      "operation": "AS OF SYSTEM TIME · ROW_NUMBER()",
+      "namespace": "shop_lab.public.product_sales",
+      "inputSha256": "1985f2d9a9a6819c6d573a8d3d929b018a3766f2e7821b5475ecf9958c390afb",
+      "result": [
+        {
+          "category": "多活容灾组件",
+          "product_name": "Regional by Row 行级地域归属",
+          "revenue_cents": 1580000,
+          "rn": 1,
+          "sku": "SKU-CRDB-01"
+        },
+        {
+          "category": "多活容灾组件",
+          "product_name": "Follower Reads 就近历史读",
+          "revenue_cents": 1240000,
+          "rn": 2,
+          "sku": "SKU-CRDB-02"
+        },
+        {
+          "category": "数据流集成",
+          "product_name": "Changefeed Kafka 实时订阅",
+          "revenue_cents": 1120000,
+          "rn": 1,
+          "sku": "SKU-CDC-11"
+        },
+        {
+          "category": "数据流集成",
+          "product_name": "分布式增量云备份套件",
+          "revenue_cents": 870000,
+          "rn": 2,
+          "sku": "SKU-CDC-12"
+        }
+      ],
+      "outputSha256": "8c644fbc4514fc7a7c4ead8f0bf5562e24c55dd6a22e1a2a7007178c20ad0280",
+      "execution": {
+        "durationMs": 0.981,
+        "summary": "sort ← filter ← window ← scan · spans: FULL SCAN",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "KV 解码行数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "物理算子数",
+            "value": 4,
+            "unit": "ops"
+          }
+        ],
+        "plan": "info\n--------------------------------------------------------------------------------------------\n  planning time: 402µs\n  execution time: 981µs\n  distribution: local\n  vectorized: true\n  plan type: generic, reused\n  rows decoded from KV: 6 (575 B, 1 gRPC calls)\n  cumulative time spent in KV: 493µs\n  maximum memory usage: 50 KiB\n  DistSQL network usage: 0 B (0 messages)\n  sql cpu time: 107µs\n  isolation level: serializable\n  priority: normal\n  quality of service: regular\n  historical: AS OF SYSTEM TIME 2026-12-19 08:11:42.37507\n\n  • sort\n  │ sql nodes: n1\n  │ actual row count: 4\n  │ execution time: 18µs\n  │ estimated max memory allocated: 10 KiB\n  │ sql cpu time: 18µs\n  │ estimated row count: 2\n  │ order: +category,+row_number\n  │\n  └── • filter\n      │ sql nodes: n1\n      │ actual row count: 4\n      │ execution time: 4µs\n      │ sql cpu time: 4µs\n      │ estimated row count: 2\n      │ filter: row_number <= 2\n      │\n      └── • window\n          │ sql nodes: n1\n          │ actual row count: 6\n          │ execution time: 49µs\n          │ estimated max memory allocated: 10 KiB\n          │ sql cpu time: 49µs\n          │ estimated row count: 6\n          │\n          └── • scan\n                sql nodes: n1\n                kv nodes: n1\n                actual row count: 6\n                KV time: 493µs\n                KV rows decoded: 6\n                KV bytes read: 575 B\n                KV gRPC calls: 1\n                estimated max memory allocated: 20 KiB\n                sql cpu time: 37µs\n                estimated row count: 6 (100% of the table; stats collected 41 seconds ago)\n                table: product_sales@product_sales_pkey\n                spans: FULL SCAN"
+      }
+    },
+    {
+      "id": "07-jsonb-inverted-index",
+      "title": "INVERTED INDEX 倒排索引加速 JSONB 对象与数组包含查询",
+      "category": "JSON 与检索",
+      "notes": [
+        "命中 idx_orders_payload_inv 倒排索引执行 payload @> '{...}' 包含检索，在执行计划中可观察到 inverted filter 与受限 KV spans。"
+      ],
+      "query": "-- 命中 INVERTED INDEX 倒排索引加速 JSONB 嵌套对象与标签数组包含过滤\nSELECT\n  id,\n  customer_id,\n  payload->>'channel' AS channel,\n  payload->'tags' AS tags,\n  total_cents\nFROM orders\nWHERE payload @> '{\"channel\": \"enterprise_api\", \"tags\": [\"flash_sale\"]}'::jsonb\nORDER BY id ASC\nLIMIT 6;\n",
+      "status": "passed",
+      "operation": "INVERTED INDEX · @>",
+      "namespace": "shop_lab.public.orders",
+      "inputSha256": "d4fac96aafe27cfbd4f39e14193f6771f51d028f829e111b9d037a254d3837b6",
+      "result": [
+        {
+          "channel": "enterprise_api",
+          "customer_id": 22,
+          "id": 80,
+          "tags": [
+            "flash_sale",
+            "featured"
+          ],
+          "total_cents": 40020
+        },
+        {
+          "channel": "enterprise_api",
+          "customer_id": 43,
+          "id": 160,
+          "tags": [
+            "flash_sale",
+            "featured"
+          ],
+          "total_cents": 78540
+        },
+        {
+          "channel": "enterprise_api",
+          "customer_id": 5,
+          "id": 240,
+          "tags": [
+            "flash_sale",
+            "featured"
+          ],
+          "total_cents": 32060
+        },
+        {
+          "channel": "enterprise_api",
+          "customer_id": 26,
+          "id": 320,
+          "tags": [
+            "flash_sale",
+            "featured"
+          ],
+          "total_cents": 70580
+        },
+        {
+          "channel": "enterprise_api",
+          "customer_id": 47,
+          "id": 400,
+          "tags": [
+            "flash_sale",
+            "featured"
+          ],
+          "total_cents": 24100
+        },
+        {
+          "channel": "enterprise_api",
+          "customer_id": 9,
+          "id": 480,
+          "tags": [
+            "flash_sale",
+            "featured"
+          ],
+          "total_cents": 62620
+        }
+      ],
+      "outputSha256": "f2dc9faadabb9b25f3f98592a7aadd8280d6aa8bb862cca878e385b16ba6f29d",
+      "execution": {
+        "durationMs": 1,
+        "summary": "render ← top-k ← filter ← index join · spans: 1 span",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "KV 解码行数",
+            "value": 30,
+            "unit": "rows"
+          },
+          {
+            "label": "物理算子数",
+            "value": 4,
+            "unit": "ops"
+          }
+        ],
+        "plan": "info\n-------------------------------------------------------------------------------------------------\n  planning time: 305µs\n  execution time: 1ms\n  distribution: local\n  vectorized: true\n  plan type: generic, reused\n  rows decoded from KV: 30 (2.5 KiB, 2 gRPC calls)\n  cumulative time spent in KV: 797µs\n  maximum memory usage: 90 KiB\n  DistSQL network usage: 0 B (0 messages)\n  sql cpu time: 275µs\n  isolation level: serializable\n  priority: normal\n  quality of service: regular\n\n  • render\n  │\n  └── • top-k\n      │ sql nodes: n1\n      │ actual row count: 6\n      │ execution time: 87µs\n      │ estimated max memory allocated: 10 KiB\n      │ sql cpu time: 87µs\n      │ estimated row count: 6\n      │ order: +id\n      │ k: 6\n      │\n      └── • filter\n          │ sql nodes: n1\n          │ actual row count: 15\n          │ execution time: 57µs\n          │ sql cpu time: 57µs\n          │ estimated row count: 15\n          │ filter: payload @> '{\"channel\": \"enterprise_api\", \"tags\": [\"flash_sale\"]}'\n          │\n          └── • index join (streamer)\n              │ sql nodes: n1\n              │ kv nodes: n1\n              │ actual row count: 15\n              │ KV time: 390µs\n              │ KV rows decoded: 15\n              │ KV bytes read: 1.8 KiB\n              │ KV gRPC calls: 1\n              │ estimated max memory allocated: 40 KiB\n              │ estimated max sql temp disk usage: 0 B\n              │ sql cpu time: 105µs\n              │ estimated row count: 15\n              │ table: orders@orders_pkey\n              │\n              └── • scan\n                    sql nodes: n1\n                    kv nodes: n1\n                    actual row count: 15\n                    KV time: 407µs\n                    KV rows decoded: 15\n                    KV bytes read: 791 B\n                    KV gRPC calls: 1\n                    estimated max memory allocated: 20 KiB\n                    sql cpu time: 26µs\n                    estimated row count: 15 (1.3% of the table; stats collected 42 seconds ago)\n                    table: orders@idx_orders_payload_inv\n                    spans: 1 span"
+      }
+    },
+    {
+      "id": "08-native-upsert-returning",
+      "title": "原生 UPSERT 免读盲写覆盖并 RETURNING 最新行",
+      "category": "幂等写入",
+      "notes": [
+        "提供完整主键与表列时，CockroachDB 专有的 UPSERT INTO 无需先读取旧行检查冲突，直接下发单趟 KV Put 批次并原子 RETURNING（回滚事务隔离采集）。"
+      ],
+      "query": "-- CockroachDB 专有免读盲写 UPSERT INTO 单批次覆盖并 RETURNING 最新配额状态\nUPSERT INTO api_quotas (app_id, daily_limit, used_calls, updated_at)\nVALUES\n  ('app-checkout', 60000, 1650, '2026-10-01 09:30:00+00'::timestamptz),\n  ('app-crdb-cdc', 25000, 90, '2026-10-01 09:30:00+00'::timestamptz)\nRETURNING app_id, daily_limit, used_calls, to_char(updated_at, 'YYYY-MM-DD HH24:MI:SS') AS updated_at_utc;\n",
+      "status": "passed",
+      "operation": "UPSERT · RETURNING",
+      "namespace": "shop_lab.public.api_quotas（事务回滚隔离）",
+      "inputSha256": "fcbbbd74754c7a0e503633f87e4ea7ac7a588f676366f0a0c45511bf46049d84",
+      "result": [
+        {
+          "app_id": "app-checkout",
+          "daily_limit": 60000,
+          "updated_at_utc": "2026-10-01 09:30:00",
+          "used_calls": 1650
+        },
+        {
+          "app_id": "app-crdb-cdc",
+          "daily_limit": 25000,
+          "updated_at_utc": "2026-10-01 09:30:00",
+          "used_calls": 90
+        }
+      ],
+      "outputSha256": "349f0d040868ab7abdf6336a20983dd5864c7527e61f0230444a53aab3475c38",
+      "execution": {
+        "durationMs": 1,
+        "summary": "render ← upsert ← values",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 2,
+            "unit": "rows"
+          },
+          {
+            "label": "KV 解码行数",
+            "value": 0,
+            "unit": "rows"
+          },
+          {
+            "label": "物理算子数",
+            "value": 3,
+            "unit": "ops"
+          }
+        ],
+        "plan": "info\n-----------------------------------------------------------------------\n  planning time: 589µs\n  execution time: 1ms\n  distribution: local\n  vectorized: true\n  plan type: custom\n  maximum memory usage: 30 KiB\n  DistSQL network usage: 0 B (0 messages)\n  isolation level: serializable\n  priority: normal\n  quality of service: regular\n\n  • render\n  │\n  └── • upsert\n      │ estimated row count: 2\n      │ into: api_quotas(app_id, daily_limit, used_calls, updated_at)\n      │\n      └── • values\n            sql nodes: n1\n            actual row count: 2\n            execution time: 30µs\n            size: 4 columns, 2 rows"
+      }
+    }
+  ]
+}

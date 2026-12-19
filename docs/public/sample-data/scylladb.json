@@ -1,0 +1,526 @@
+{
+  "schemaVersion": 1,
+  "id": "scylladb-samples",
+  "title": "ScyllaDB 2025.2 Shard-per-Core 宽列查询、BYPASS CACHE、本地二级索引与 TRACING 示例",
+  "description": "覆盖单分片复合聚簇键元组游标深分页、BYPASS CACHE 冷数据范围扫描防污染行缓存、单分区聚簇前缀 GROUP BY、STATIC 静态列父子同读、PER PARTITION LIMIT 2 分组 Top-2、ScyllaDB 专属本地二级索引 ((tenant_id), status) 单核命中、WRITETIME 单元格微秒时间戳与非冻结集合检视以及 LWT (IF NOT EXISTS) 线性一致防重的实测结果与带 [shard 0] 核级标识的 TRACING 剖析。",
+  "language": "cql",
+  "defaultExampleId": "01-shard-aware-clustering-cursor",
+  "source": {
+    "label": "Hello Docker · ScyllaDB 2025.2 Shard-per-Core 宽列查询、BYPASS CACHE、本地二级索引与 TRACING 示例",
+    "url": "https://github.com/xy2401/hello-docker/tree/main/compose/scylladb-samples",
+    "recordedAt": "2026-12-19T08:37:28.108Z",
+    "engine": "ScyllaDB 2025.2.5-0.20251209.104cad142440 · Seastar Shard-per-Core CQL",
+    "runId": "20261219T083722Z-1181",
+    "license": "MIT",
+    "manifestSha256": "44dd8cba960774b6a489130e592e0b7ae03f9cafedf6ab316db9d72106a54495",
+    "recordedManifestSha256": "44dd8cba960774b6a489130e592e0b7ae03f9cafedf6ab316db9d72106a54495",
+    "note": "所有输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。"
+  },
+  "examples": [
+    {
+      "id": "01-shard-aware-clustering-cursor",
+      "title": "Shard-Aware 分区路由 + 复合聚簇键元组游标深分页",
+      "category": "筛选与分页",
+      "notes": [
+        "ScyllaDB 采用 Seastar Shard-per-Core 架构，带完整分区键 tenant_id 的请求可由驱动直连对应 CPU 核；结合 (created_at, order_id) < (...) 聚簇游标避免高跳过扫描。"
+      ],
+      "query": "-- Shard-Aware 单分区锚定 + 复合聚簇键元组游标分页\nSELECT tenant_id, created_at, order_id, customer_id, status, amount\nFROM shop_lab.orders_by_tenant\nWHERE tenant_id = 'cn-east'\n  AND (created_at, order_id) < ('2026-10-01 00:50:00+0000', 'ORD-0009')\nLIMIT 4;\n",
+      "status": "passed",
+      "operation": "Single-Shard Partition + Tuple Cursor",
+      "namespace": "shop_lab.orders_by_tenant",
+      "inputSha256": "f3fe84facd39203a69f3c3002e2ff9d854f3c7f15a856a2acb0bd9bd31012729",
+      "result": [
+        {
+          "tenant_id": "cn-east",
+          "created_at": "2026-10-01 00:48:00.000000+0000",
+          "order_id": "ORD-0008",
+          "customer_id": "CUST-03",
+          "status": "PAID",
+          "amount": 260
+        },
+        {
+          "tenant_id": "cn-east",
+          "created_at": "2026-10-01 00:28:00.000000+0000",
+          "order_id": "ORD-0005",
+          "customer_id": "CUST-01",
+          "status": "PAID",
+          "amount": 310
+        },
+        {
+          "tenant_id": "cn-east",
+          "created_at": "2026-10-01 00:22:00.000000+0000",
+          "order_id": "ORD-0004",
+          "customer_id": "CUST-04",
+          "status": "PAID",
+          "amount": 390
+        },
+        {
+          "tenant_id": "cn-east",
+          "created_at": "2026-10-01 00:18:00.000000+0000",
+          "order_id": "ORD-0003",
+          "customer_id": "CUST-03",
+          "status": "FAILED",
+          "amount": 150
+        }
+      ],
+      "outputSha256": "d7b233730adf8395adc206eff9aa3fc2323e51864b97be624f1dccde1ead0757",
+      "execution": {
+        "durationMs": 0.586,
+        "summary": "[shard 0/sl:default] · 16 步事件 · 586 µs",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "Trace 事件步数",
+            "value": 16,
+            "unit": "steps"
+          },
+          {
+            "label": "链路耗时",
+            "value": 586,
+            "unit": "µs"
+          }
+        ],
+        "plan": "Tracing session: 6a4c5460-fb87-11f1-9701-85c86bb9f110\n\n activity                                                                                                                                                                                          | timestamp                        | source     | source_elapsed | client\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------+------------+----------------+------------\n                                                                                                                                                                                Execute CQL3 query |       2026-12-19 08:37:24.774000 | 172.18.0.2 |              0 | 172.18.0.2\n                                                                                                                                                          Parsing a statement [shard 0/sl:default] | 2026-12-19 08:37:24.774130+00:00 | 172.18.0.2 |              1 | 172.18.0.2\n                                                                                                                     Processing a statement for authenticated user: anonymous [shard 0/sl:default] | 2026-12-19 08:37:24.774451+00:00 | 172.18.0.2 |            322 | 172.18.0.2\n                                                                                                                                        Executing read query (reversed false) [shard 0/sl:default] | 2026-12-19 08:37:24.774481+00:00 | 172.18.0.2 |            351 | 172.18.0.2\n Creating read executor for token -8494342940202712337 with all: [df514096-65d2-42a4-981d-0a54518b147e] targets: [df514096-65d2-42a4-981d-0a54518b147e] repair decision: NONE [shard 0/sl:default] | 2026-12-19 08:37:24.774508+00:00 | 172.18.0.2 |            379 | 172.18.0.2\n                                                    Creating never_speculating_read_executor - speculative retry is disabled or there are no extra replicas to speculate with [shard 0/sl:default] | 2026-12-19 08:37:24.774510+00:00 | 172.18.0.2 |            381 | 172.18.0.2\n                                                                                                                                                  read_data: querying locally [shard 0/sl:default] | 2026-12-19 08:37:24.774512+00:00 | 172.18.0.2 |            383 | 172.18.0.2\n                                                                                               Start querying singular range {{-8494342940202712337, pk{0007636e2d65617374}}} [shard 0/sl:default] | 2026-12-19 08:37:24.774523+00:00 | 172.18.0.2 |            394 | 172.18.0.2\n                                                                                                               [reader concurrency semaphore sl:default] admitted immediately [shard 0/sl:default] | 2026-12-19 08:37:24.774526+00:00 | 172.18.0.2 |            397 | 172.18.0.2\n                                                                                                                     [reader concurrency semaphore sl:default] executing read [shard 0/sl:default] | 2026-12-19 08:37:24.774567+00:00 | 172.18.0.2 |            438 | 172.18.0.2\n                                   Querying cache for range {{-8494342940202712337, pk{0007636e2d65617374}}} and slice [(ckp{0008000001a0f4f08ac000084f52442d30303039},+inf)] [shard 0/sl:default] | 2026-12-19 08:37:24.774583+00:00 | 172.18.0.2 |            454 | 172.18.0.2\n                    Page stats: 1 partition(s), 0 static row(s) (0 live, 0 dead), 4 clustering row(s) (4 live, 0 dead), 0 range tombstone(s) and 24 cell(s) (17 live, 7 dead) [shard 0/sl:default] | 2026-12-19 08:37:24.774665+00:00 | 172.18.0.2 |            535 | 172.18.0.2\n                                                                                                                Caching querier with key c6e1a232-d71e-4b17-9205-dd0ef9366102 [shard 0/sl:default] | 2026-12-19 08:37:24.774674+00:00 | 172.18.0.2 |            544 | 172.18.0.2\n                                                                                                                                                             Querying is done [shard 0/sl:default] | 2026-12-19 08:37:24.774682+00:00 | 172.18.0.2 |            553 | 172.18.0.2\n                                                                                                                                         Done processing - preparing a result [shard 0/sl:default] | 2026-12-19 08:37:24.774704+00:00 | 172.18.0.2 |            574 | 172.18.0.2\n                                                                                                                                                                                  Request complete |       2026-12-19 08:37:24.774586 | 172.18.0.2 |            586 | 172.18.0.2"
+      }
+    },
+    {
+      "id": "02-time-bucketed-bypass-cache",
+      "title": "时间分桶分区扫描叠加 ScyllaDB 专属 BYPASS CACHE（防冲刷热行缓存）",
+      "category": "筛选与分页",
+      "notes": [
+        "ScyllaDB 使用统一内存行缓存（Row Cache）而不依赖 OS Page Cache；后台巡检或历史冷区间回溯追加 BYPASS CACHE 可绕过缓存写入路径，保护在线热点分区命中率。"
+      ],
+      "query": "-- 时间分桶分区范围扫描 + ScyllaDB 专属 BYPASS CACHE 防止冷扫描驱逐在线热点行缓存\nSELECT device_id, day_bucket, ts, cpu_pct, mem_mb\nFROM shop_lab.telemetry_by_device_day\nWHERE device_id = 'edge-gw-01'\n  AND day_bucket = '2026-10-01'\n  AND ts >= '2026-10-01 00:00:00+0000'\n  AND ts < '2026-10-01 01:15:00+0000'\nBYPASS CACHE;\n",
+      "status": "passed",
+      "operation": "Time-Bucket Partition · BYPASS CACHE",
+      "namespace": "shop_lab.telemetry_by_device_day",
+      "inputSha256": "50fd468631a3348f1499843425bf4d10c93253e287f774321fc1d362544a794d",
+      "result": [
+        {
+          "device_id": "edge-gw-01",
+          "day_bucket": "2026-10-01",
+          "ts": "2026-10-01 00:05:00.000000+0000",
+          "cpu_pct": 39.4,
+          "mem_mb": 1760
+        },
+        {
+          "device_id": "edge-gw-01",
+          "day_bucket": "2026-10-01",
+          "ts": "2026-10-01 00:20:00.000000+0000",
+          "cpu_pct": 44.2,
+          "mem_mb": 1890
+        },
+        {
+          "device_id": "edge-gw-01",
+          "day_bucket": "2026-10-01",
+          "ts": "2026-10-01 00:35:00.000000+0000",
+          "cpu_pct": 51,
+          "mem_mb": 2040
+        },
+        {
+          "device_id": "edge-gw-01",
+          "day_bucket": "2026-10-01",
+          "ts": "2026-10-01 01:05:00.000000+0000",
+          "cpu_pct": 46.5,
+          "mem_mb": 1950
+        }
+      ],
+      "outputSha256": "7415e659be2648017147eb5a92be7d32a051659e5eeccfdda063faeec8520866",
+      "execution": {
+        "durationMs": 0.558,
+        "summary": "[shard 0/sl:default] · 14 步事件 · 558 µs",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "Trace 事件步数",
+            "value": 14,
+            "unit": "steps"
+          },
+          {
+            "label": "链路耗时",
+            "value": 558,
+            "unit": "µs"
+          }
+        ],
+        "plan": "Tracing session: 6a71ddc0-fb87-11f1-9701-85c86bb9f110\n\n activity                                                                                                                                                                                          | timestamp                        | source     | source_elapsed | client\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------+------------+----------------+------------\n                                                                                                                                                                                Execute CQL3 query |       2026-12-19 08:37:25.020000 | 172.18.0.2 |              0 | 172.18.0.2\n                                                                                                                                                          Parsing a statement [shard 0/sl:default] | 2026-12-19 08:37:25.020194+00:00 | 172.18.0.2 |              1 | 172.18.0.2\n                                                                                                                     Processing a statement for authenticated user: anonymous [shard 0/sl:default] | 2026-12-19 08:37:25.020561+00:00 | 172.18.0.2 |            368 | 172.18.0.2\n                                                                                                                                        Executing read query (reversed false) [shard 0/sl:default] | 2026-12-19 08:37:25.020593+00:00 | 172.18.0.2 |            400 | 172.18.0.2\n Creating read executor for token -4897235686426377799 with all: [df514096-65d2-42a4-981d-0a54518b147e] targets: [df514096-65d2-42a4-981d-0a54518b147e] repair decision: NONE [shard 0/sl:default] | 2026-12-19 08:37:25.020611+00:00 | 172.18.0.2 |            419 | 172.18.0.2\n                                                    Creating never_speculating_read_executor - speculative retry is disabled or there are no extra replicas to speculate with [shard 0/sl:default] | 2026-12-19 08:37:25.020613+00:00 | 172.18.0.2 |            420 | 172.18.0.2\n                                                                                                                                                  read_data: querying locally [shard 0/sl:default] | 2026-12-19 08:37:25.020615+00:00 | 172.18.0.2 |            422 | 172.18.0.2\n                                                                 Start querying singular range {{-4897235686426377799, pk{000a656467652d67772d3031000a323032362d31302d3031}}} [shard 0/sl:default] | 2026-12-19 08:37:25.020624+00:00 | 172.18.0.2 |            431 | 172.18.0.2\n                                                                                                               [reader concurrency semaphore sl:default] admitted immediately [shard 0/sl:default] | 2026-12-19 08:37:25.020626+00:00 | 172.18.0.2 |            433 | 172.18.0.2\n                                                                                                                     [reader concurrency semaphore sl:default] executing read [shard 0/sl:default] | 2026-12-19 08:37:25.020630+00:00 | 172.18.0.2 |            437 | 172.18.0.2\n                      Page stats: 1 partition(s), 0 static row(s) (0 live, 0 dead), 4 clustering row(s) (4 live, 0 dead), 0 range tombstone(s) and 8 cell(s) (8 live, 0 dead) [shard 0/sl:default] | 2026-12-19 08:37:25.020717+00:00 | 172.18.0.2 |            524 | 172.18.0.2\n                                                                                                                                                             Querying is done [shard 0/sl:default] | 2026-12-19 08:37:25.020725+00:00 | 172.18.0.2 |            533 | 172.18.0.2\n                                                                                                                                         Done processing - preparing a result [shard 0/sl:default] | 2026-12-19 08:37:25.020739+00:00 | 172.18.0.2 |            547 | 172.18.0.2\n                                                                                                                                                                                  Request complete |       2026-12-19 08:37:25.020558 | 172.18.0.2 |            558 | 172.18.0.2"
+      }
+    },
+    {
+      "id": "03-single-partition-group-by",
+      "title": "单分片内沿聚簇键左前缀 bucket_15m 执行零跨核 GROUP BY 聚合",
+      "category": "聚合与分桶",
+      "notes": [
+        "在等值锁定 region 分区后按聚簇前缀 bucket_15m 流式归约，全程在单个 Seastar shard 内顺序完成，不产生跨分片内存拷贝。"
+      ],
+      "query": "-- 单分区内沿聚簇键前缀 bucket_15m 执行单 Shard 零跨核 GROUP BY 聚合\nSELECT region, bucket_15m, count(*) AS sample_rows, sum(req_count) AS total_requests, max(p99_ms) AS peak_p99_ms\nFROM shop_lab.metrics_by_region_bucket\nWHERE region = 'cn-east'\nGROUP BY bucket_15m;\n",
+      "status": "passed",
+      "operation": "GROUP BY clustering prefix",
+      "namespace": "shop_lab.metrics_by_region_bucket",
+      "inputSha256": "9c66595ec7dfb034a10b8a02721eba1d6cddbec61a45ddab5df9449f54286544",
+      "result": [
+        {
+          "region": "cn-east",
+          "bucket_15m": "2026-10-01 00:00:00.000000+0000",
+          "sample_rows": 2,
+          "total_requests": 490,
+          "peak_p99_ms": 32
+        },
+        {
+          "region": "cn-east",
+          "bucket_15m": "2026-10-01 00:15:00.000000+0000",
+          "sample_rows": 2,
+          "total_requests": 570,
+          "peak_p99_ms": 41
+        },
+        {
+          "region": "cn-east",
+          "bucket_15m": "2026-10-01 00:30:00.000000+0000",
+          "sample_rows": 1,
+          "total_requests": 360,
+          "peak_p99_ms": 47
+        }
+      ],
+      "outputSha256": "e0e1264e93a9a4784d94fb72837e3d50e54f3eecb32844171e1a7486bfc2cd7a",
+      "execution": {
+        "durationMs": 0.376,
+        "summary": "[shard 0/sl:default] · 15 步事件 · 376 µs",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 3,
+            "unit": "rows"
+          },
+          {
+            "label": "Trace 事件步数",
+            "value": 15,
+            "unit": "steps"
+          },
+          {
+            "label": "链路耗时",
+            "value": 376,
+            "unit": "µs"
+          }
+        ],
+        "plan": "Tracing session: 6a971900-fb87-11f1-9701-85c86bb9f110\n\n activity                                                                                                                                                                                          | timestamp                        | source     | source_elapsed | client\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------+------------+----------------+------------\n                                                                                                                                                                                Execute CQL3 query |       2026-12-19 08:37:25.264000 | 172.18.0.2 |              0 | 172.18.0.2\n                                                                                                                                                          Parsing a statement [shard 0/sl:default] | 2026-12-19 08:37:25.264431+00:00 | 172.18.0.2 |              1 | 172.18.0.2\n                                                                                                                     Processing a statement for authenticated user: anonymous [shard 0/sl:default] | 2026-12-19 08:37:25.264635+00:00 | 172.18.0.2 |            205 | 172.18.0.2\n                                                                                                                                        Executing read query (reversed false) [shard 0/sl:default] | 2026-12-19 08:37:25.264654+00:00 | 172.18.0.2 |            225 | 172.18.0.2\n Creating read executor for token -8494342940202712337 with all: [df514096-65d2-42a4-981d-0a54518b147e] targets: [df514096-65d2-42a4-981d-0a54518b147e] repair decision: NONE [shard 0/sl:default] | 2026-12-19 08:37:25.264674+00:00 | 172.18.0.2 |            244 | 172.18.0.2\n                                                    Creating never_speculating_read_executor - speculative retry is disabled or there are no extra replicas to speculate with [shard 0/sl:default] | 2026-12-19 08:37:25.264675+00:00 | 172.18.0.2 |            245 | 172.18.0.2\n                                                                                                                                                  read_data: querying locally [shard 0/sl:default] | 2026-12-19 08:37:25.264677+00:00 | 172.18.0.2 |            247 | 172.18.0.2\n                                                                                               Start querying singular range {{-8494342940202712337, pk{0007636e2d65617374}}} [shard 0/sl:default] | 2026-12-19 08:37:25.264686+00:00 | 172.18.0.2 |            256 | 172.18.0.2\n                                                                                                               [reader concurrency semaphore sl:default] admitted immediately [shard 0/sl:default] | 2026-12-19 08:37:25.264689+00:00 | 172.18.0.2 |            259 | 172.18.0.2\n                                                                                                                     [reader concurrency semaphore sl:default] executing read [shard 0/sl:default] | 2026-12-19 08:37:25.264693+00:00 | 172.18.0.2 |            263 | 172.18.0.2\n                                                                           Querying cache for range {{-8494342940202712337, pk{0007636e2d65617374}}} and slice [(-inf, +inf)] [shard 0/sl:default] | 2026-12-19 08:37:25.264705+00:00 | 172.18.0.2 |            275 | 172.18.0.2\n                    Page stats: 1 partition(s), 0 static row(s) (0 live, 0 dead), 5 clustering row(s) (5 live, 0 dead), 0 range tombstone(s) and 10 cell(s) (10 live, 0 dead) [shard 0/sl:default] | 2026-12-19 08:37:25.264729+00:00 | 172.18.0.2 |            299 | 172.18.0.2\n                                                                                                                                                             Querying is done [shard 0/sl:default] | 2026-12-19 08:37:25.264735+00:00 | 172.18.0.2 |            305 | 172.18.0.2\n                                                                                                                                         Done processing - preparing a result [shard 0/sl:default] | 2026-12-19 08:37:25.264799+00:00 | 172.18.0.2 |            369 | 172.18.0.2\n                                                                                                                                                                                  Request complete |       2026-12-19 08:37:25.264376 | 172.18.0.2 |            376 | 172.18.0.2"
+      }
+    },
+    {
+      "id": "04-static-column-parent-child",
+      "title": "STATIC 静态列一次读取客户头部信息与最新订单明细",
+      "category": "关联与窗口",
+      "notes": [
+        "将客户姓名与等级建模为分区级 STATIC 列，配合聚簇倒序 LIMIT 3 在一次单核磁盘/缓存读取中同时返回父子两层数据。"
+      ],
+      "query": "-- STATIC 静态列单次读取客户头部信息与最新 3 笔订单明细\nSELECT customer_id, customer_name, customer_tier, created_at, order_id, amount, status\nFROM shop_lab.customer_order_timeline\nWHERE customer_id = 'CUST-01'\nLIMIT 3;\n",
+      "status": "passed",
+      "operation": "STATIC columns · single-partition read",
+      "namespace": "shop_lab.customer_order_timeline",
+      "inputSha256": "8c5f59c5a8dcd9c24e9d275fe4562bcb40260f553af61b95ff8596df36b6e63f",
+      "result": [
+        {
+          "customer_id": "CUST-01",
+          "customer_name": "林知夏",
+          "customer_tier": "enterprise",
+          "created_at": "2026-10-01 00:50:00.000000+0000",
+          "order_id": "ORD-0009",
+          "amount": 760,
+          "status": "PAID"
+        },
+        {
+          "customer_id": "CUST-01",
+          "customer_name": "林知夏",
+          "customer_tier": "enterprise",
+          "created_at": "2026-10-01 00:28:00.000000+0000",
+          "order_id": "ORD-0005",
+          "amount": 310,
+          "status": "PAID"
+        },
+        {
+          "customer_id": "CUST-01",
+          "customer_name": "林知夏",
+          "customer_tier": "enterprise",
+          "created_at": "2026-10-01 00:05:00.000000+0000",
+          "order_id": "ORD-0001",
+          "amount": 520,
+          "status": "PAID"
+        }
+      ],
+      "outputSha256": "faec9402e66a446e00295c6b452c0c8a97fb0dd897d0db9960fe780b69f789f2",
+      "execution": {
+        "durationMs": 0.219,
+        "summary": "[shard 0/sl:default] · 16 步事件 · 219 µs",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 3,
+            "unit": "rows"
+          },
+          {
+            "label": "Trace 事件步数",
+            "value": 16,
+            "unit": "steps"
+          },
+          {
+            "label": "链路耗时",
+            "value": 219,
+            "unit": "µs"
+          }
+        ],
+        "plan": "Tracing session: 6abcc970-fb87-11f1-9701-85c86bb9f110\n\n activity                                                                                                                                                                                          | timestamp                        | source     | source_elapsed | client\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------+------------+----------------+------------\n                                                                                                                                                                                Execute CQL3 query |       2026-12-19 08:37:25.511000 | 172.18.0.2 |              0 | 172.18.0.2\n                                                                                                                                                          Parsing a statement [shard 0/sl:default] | 2026-12-19 08:37:25.511190+00:00 | 172.18.0.2 |              2 | 172.18.0.2\n                                                                                                                     Processing a statement for authenticated user: anonymous [shard 0/sl:default] | 2026-12-19 08:37:25.511285+00:00 | 172.18.0.2 |             97 | 172.18.0.2\n                                                                                                                                        Executing read query (reversed false) [shard 0/sl:default] | 2026-12-19 08:37:25.511304+00:00 | 172.18.0.2 |            116 | 172.18.0.2\n Creating read executor for token -2081048868270243381 with all: [df514096-65d2-42a4-981d-0a54518b147e] targets: [df514096-65d2-42a4-981d-0a54518b147e] repair decision: NONE [shard 0/sl:default] | 2026-12-19 08:37:25.511321+00:00 | 172.18.0.2 |            133 | 172.18.0.2\n                                                    Creating never_speculating_read_executor - speculative retry is disabled or there are no extra replicas to speculate with [shard 0/sl:default] | 2026-12-19 08:37:25.511322+00:00 | 172.18.0.2 |            134 | 172.18.0.2\n                                                                                                                                                  read_data: querying locally [shard 0/sl:default] | 2026-12-19 08:37:25.511324+00:00 | 172.18.0.2 |            136 | 172.18.0.2\n                                                                                               Start querying singular range {{-2081048868270243381, pk{0007435553542d3031}}} [shard 0/sl:default] | 2026-12-19 08:37:25.511332+00:00 | 172.18.0.2 |            144 | 172.18.0.2\n                                                                                                               [reader concurrency semaphore sl:default] admitted immediately [shard 0/sl:default] | 2026-12-19 08:37:25.511335+00:00 | 172.18.0.2 |            147 | 172.18.0.2\n                                                                                                                     [reader concurrency semaphore sl:default] executing read [shard 0/sl:default] | 2026-12-19 08:37:25.511338+00:00 | 172.18.0.2 |            150 | 172.18.0.2\n                                                                           Querying cache for range {{-2081048868270243381, pk{0007435553542d3031}}} and slice [(-inf, +inf)] [shard 0/sl:default] | 2026-12-19 08:37:25.511349+00:00 | 172.18.0.2 |            161 | 172.18.0.2\n                      Page stats: 1 partition(s), 1 static row(s) (1 live, 0 dead), 3 clustering row(s) (3 live, 0 dead), 0 range tombstone(s) and 8 cell(s) (8 live, 0 dead) [shard 0/sl:default] | 2026-12-19 08:37:25.511373+00:00 | 172.18.0.2 |            185 | 172.18.0.2\n                                                                                                                Caching querier with key aa0fd3b5-804e-46fd-aa25-7e3b4a64d487 [shard 0/sl:default] | 2026-12-19 08:37:25.511378+00:00 | 172.18.0.2 |            190 | 172.18.0.2\n                                                                                                                                                             Querying is done [shard 0/sl:default] | 2026-12-19 08:37:25.511384+00:00 | 172.18.0.2 |            196 | 172.18.0.2\n                                                                                                                                         Done processing - preparing a result [shard 0/sl:default] | 2026-12-19 08:37:25.511396+00:00 | 172.18.0.2 |            208 | 172.18.0.2\n                                                                                                                                                                                  Request complete |       2026-12-19 08:37:25.511219 | 172.18.0.2 |            219 | 172.18.0.2"
+      }
+    },
+    {
+      "id": "05-per-partition-limit-topn",
+      "title": "PER PARTITION LIMIT 2 多品类预排序分组 Top-2 短路读取",
+      "category": "关联与窗口",
+      "notes": [
+        "利用 CLUSTERING ORDER BY (revenue DESC, sku ASC) 物理预排序，每个品类分区仅读取头部 2 行即停止扫描。"
+      ],
+      "query": "-- 预排序聚簇表 + PER PARTITION LIMIT 2 一次读取各品类营收前 2 名商品\nSELECT category, revenue, sku, title\nFROM shop_lab.top_products_by_category\nWHERE category IN ('database', 'observability', 'security')\nPER PARTITION LIMIT 2;\n",
+      "status": "passed",
+      "operation": "IN (...) · PER PARTITION LIMIT 2",
+      "namespace": "shop_lab.top_products_by_category",
+      "inputSha256": "3ef73cc67098171d4e5c7eaba1693d16d9870a67fcd0dc757a0260e0f47a93b3",
+      "result": [
+        {
+          "category": "database",
+          "revenue": 21400,
+          "sku": "SKU-SEASTAR-CORE",
+          "title": "Shard-per-Core C++ Storage Engine"
+        },
+        {
+          "category": "database",
+          "revenue": 17600,
+          "sku": "SKU-RAFT-TABLETS",
+          "title": "Raft Schema & Tablet Scheduler"
+        },
+        {
+          "category": "observability",
+          "revenue": 14100,
+          "sku": "SKU-SHARD-TRACER",
+          "title": "Per-Shard Latency Histogram"
+        },
+        {
+          "category": "observability",
+          "revenue": 9500,
+          "sku": "SKU-CACHE-AUDITOR",
+          "title": "Row Cache Hit-Rate Inspector"
+        },
+        {
+          "category": "security",
+          "revenue": 16800,
+          "sku": "SKU-RBAC-AUTH",
+          "title": "Salted Challenge Response Auth"
+        },
+        {
+          "category": "security",
+          "revenue": 11900,
+          "sku": "SKU-KMS-ENCRYPT",
+          "title": "SSTable At-Rest Encryption"
+        }
+      ],
+      "outputSha256": "da6964c2c437083245f0adfd69240c8ab64b83d85d8fda83ea5d31e20ae31e84",
+      "execution": {
+        "durationMs": 0.326,
+        "summary": "[shard 0/sl:default] · 33 步事件 · 326 µs",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "Trace 事件步数",
+            "value": 33,
+            "unit": "steps"
+          },
+          {
+            "label": "链路耗时",
+            "value": 326,
+            "unit": "µs"
+          }
+        ],
+        "plan": "Tracing session: 6ae36440-fb87-11f1-9701-85c86bb9f110\n\n activity                                                                                                                                                                                          | timestamp                        | source     | source_elapsed | client\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------+------------+----------------+------------\n                                                                                                                                                                                Execute CQL3 query |       2026-12-19 08:37:25.764000 | 172.18.0.2 |              0 | 172.18.0.2\n                                                                                                                                                          Parsing a statement [shard 0/sl:default] | 2026-12-19 08:37:25.764816+00:00 | 172.18.0.2 |              1 | 172.18.0.2\n                                                                                                                     Processing a statement for authenticated user: anonymous [shard 0/sl:default] | 2026-12-19 08:37:25.764933+00:00 | 172.18.0.2 |            119 | 172.18.0.2\n                                                                                                                                        Executing read query (reversed false) [shard 0/sl:default] | 2026-12-19 08:37:25.764953+00:00 | 172.18.0.2 |            139 | 172.18.0.2\n  Creating read executor for token 5941960770303898287 with all: [df514096-65d2-42a4-981d-0a54518b147e] targets: [df514096-65d2-42a4-981d-0a54518b147e] repair decision: NONE [shard 0/sl:default] | 2026-12-19 08:37:25.764989+00:00 | 172.18.0.2 |            175 | 172.18.0.2\n                                                    Creating never_speculating_read_executor - speculative retry is disabled or there are no extra replicas to speculate with [shard 0/sl:default] | 2026-12-19 08:37:25.764991+00:00 | 172.18.0.2 |            176 | 172.18.0.2\n Creating read executor for token -6837015663915484856 with all: [df514096-65d2-42a4-981d-0a54518b147e] targets: [df514096-65d2-42a4-981d-0a54518b147e] repair decision: NONE [shard 0/sl:default] | 2026-12-19 08:37:25.764995+00:00 | 172.18.0.2 |            181 | 172.18.0.2\n                                                    Creating never_speculating_read_executor - speculative retry is disabled or there are no extra replicas to speculate with [shard 0/sl:default] | 2026-12-19 08:37:25.764996+00:00 | 172.18.0.2 |            181 | 172.18.0.2\n  Creating read executor for token 5788027649983417220 with all: [df514096-65d2-42a4-981d-0a54518b147e] targets: [df514096-65d2-42a4-981d-0a54518b147e] repair decision: NONE [shard 0/sl:default] | 2026-12-19 08:37:25.764997+00:00 | 172.18.0.2 |            183 | 172.18.0.2\n                                                    Creating never_speculating_read_executor - speculative retry is disabled or there are no extra replicas to speculate with [shard 0/sl:default] | 2026-12-19 08:37:25.764998+00:00 | 172.18.0.2 |            183 | 172.18.0.2\n                                                                                                                                                  read_data: querying locally [shard 0/sl:default] | 2026-12-19 08:37:25.765002+00:00 | 172.18.0.2 |            187 | 172.18.0.2\n                                                                                              Start querying singular range {{5941960770303898287, pk{00086461746162617365}}} [shard 0/sl:default] | 2026-12-19 08:37:25.765010+00:00 | 172.18.0.2 |            195 | 172.18.0.2\n                                                                                                               [reader concurrency semaphore sl:default] admitted immediately [shard 0/sl:default] | 2026-12-19 08:37:25.765013+00:00 | 172.18.0.2 |            198 | 172.18.0.2\n                                                                                                                                                  read_data: querying locally [shard 0/sl:default] | 2026-12-19 08:37:25.765016+00:00 | 172.18.0.2 |            202 | 172.18.0.2\n                                                                                   Start querying singular range {{-6837015663915484856, pk{000d6f62736572766162696c697479}}} [shard 0/sl:default] | 2026-12-19 08:37:25.765018+00:00 | 172.18.0.2 |            203 | 172.18.0.2\n                                                                                             [reader concurrency semaphore sl:default] queued because of non-empty ready list [shard 0/sl:default] | 2026-12-19 08:37:25.765019+00:00 | 172.18.0.2 |            204 | 172.18.0.2\n                                                                                                                                                  read_data: querying locally [shard 0/sl:default] | 2026-12-19 08:37:25.765020+00:00 | 172.18.0.2 |            206 | 172.18.0.2\n                                                                                              Start querying singular range {{5788027649983417220, pk{00087365637572697479}}} [shard 0/sl:default] | 2026-12-19 08:37:25.765021+00:00 | 172.18.0.2 |            207 | 172.18.0.2\n                                                                                             [reader concurrency semaphore sl:default] queued because of non-empty ready list [shard 0/sl:default] | 2026-12-19 08:37:25.765023+00:00 | 172.18.0.2 |            208 | 172.18.0.2\n                                                                                                                     [reader concurrency semaphore sl:default] executing read [shard 0/sl:default] | 2026-12-19 08:37:25.765027+00:00 | 172.18.0.2 |            212 | 172.18.0.2\n                                                                          Querying cache for range {{5941960770303898287, pk{00086461746162617365}}} and slice [(-inf, +inf)] [shard 0/sl:default] | 2026-12-19 08:37:25.765037+00:00 | 172.18.0.2 |            223 | 172.18.0.2\n                      Page stats: 1 partition(s), 0 static row(s) (0 live, 0 dead), 3 clustering row(s) (3 live, 0 dead), 0 range tombstone(s) and 3 cell(s) (3 live, 0 dead) [shard 0/sl:default] | 2026-12-19 08:37:25.765058+00:00 | 172.18.0.2 |            243 | 172.18.0.2\n                                                                                                                     [reader concurrency semaphore sl:default] executing read [shard 0/sl:default] | 2026-12-19 08:37:25.765060+00:00 | 172.18.0.2 |            246 | 172.18.0.2\n                                                               Querying cache for range {{-6837015663915484856, pk{000d6f62736572766162696c697479}}} and slice [(-inf, +inf)] [shard 0/sl:default] | 2026-12-19 08:37:25.765062+00:00 | 172.18.0.2 |            247 | 172.18.0.2\n                      Page stats: 1 partition(s), 0 static row(s) (0 live, 0 dead), 2 clustering row(s) (2 live, 0 dead), 0 range tombstone(s) and 2 cell(s) (2 live, 0 dead) [shard 0/sl:default] | 2026-12-19 08:37:25.765066+00:00 | 172.18.0.2 |            251 | 172.18.0.2\n                                                                                                                     [reader concurrency semaphore sl:default] executing read [shard 0/sl:default] | 2026-12-19 08:37:25.765067+00:00 | 172.18.0.2 |            252 | 172.18.0.2\n                                                                          Querying cache for range {{5788027649983417220, pk{00087365637572697479}}} and slice [(-inf, +inf)] [shard 0/sl:default] | 2026-12-19 08:37:25.765068+00:00 | 172.18.0.2 |            254 | 172.18.0.2\n                      Page stats: 1 partition(s), 0 static row(s) (0 live, 0 dead), 2 clustering row(s) (2 live, 0 dead), 0 range tombstone(s) and 2 cell(s) (2 live, 0 dead) [shard 0/sl:default] | 2026-12-19 08:37:25.765072+00:00 | 172.18.0.2 |            257 | 172.18.0.2\n                                                                                                                                                             Querying is done [shard 0/sl:default] | 2026-12-19 08:37:25.765075+00:00 | 172.18.0.2 |            260 | 172.18.0.2\n                                                                                                                                                             Querying is done [shard 0/sl:default] | 2026-12-19 08:37:25.765078+00:00 | 172.18.0.2 |            263 | 172.18.0.2\n                                                                                                                                                             Querying is done [shard 0/sl:default] | 2026-12-19 08:37:25.765079+00:00 | 172.18.0.2 |            264 | 172.18.0.2\n                                                                                                                                         Done processing - preparing a result [shard 0/sl:default] | 2026-12-19 08:37:25.765134+00:00 | 172.18.0.2 |            319 | 172.18.0.2\n                                                                                                                                                                                  Request complete |       2026-12-19 08:37:25.764326 | 172.18.0.2 |            326 | 172.18.0.2"
+      }
+    },
+    {
+      "id": "06-local-secondary-index-lookup",
+      "title": "ScyllaDB 本地二级索引 ((tenant_id), status) 单分片精准过滤（免全集群散射）",
+      "category": "JSON 与全文检索",
+      "notes": [
+        "全局二级索引在高并发下易退化为跨节点读放大；ScyllaDB 支持 CREATE INDEX ON tbl ((tenant_id), status) 本地二级索引，将底层物化索引表与主表对齐在同一分区键与同一 CPU Shard 上。"
+      ],
+      "query": "-- ScyllaDB 本地二级索引 ((tenant_id), status) 在单分区单 Shard 内精准定位异常订单\nSELECT tenant_id, status, created_at, order_id, customer_id, amount\nFROM shop_lab.orders_by_tenant\nWHERE tenant_id = 'cn-east'\n  AND status = 'FAILED';\n",
+      "status": "passed",
+      "operation": "Local Secondary Index ((pk), col)",
+      "namespace": "shop_lab.orders_by_tenant",
+      "inputSha256": "46d3cae200466637e9e8a542c4f3b574987ad3c72db8c73202e2a91c2be67c45",
+      "result": [
+        {
+          "tenant_id": "cn-east",
+          "status": "FAILED",
+          "created_at": "2026-10-01 00:18:00.000000+0000",
+          "order_id": "ORD-0003",
+          "customer_id": "CUST-03",
+          "amount": 150
+        }
+      ],
+      "outputSha256": "14d09e40706071ba3b05b12a8615506d90842e3b4d2fc2d98adfa18f3ec9e52b",
+      "execution": {
+        "durationMs": 0.329,
+        "summary": "[shard 0/sl:default] · 24 步事件 · 329 µs",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 1,
+            "unit": "rows"
+          },
+          {
+            "label": "Trace 事件步数",
+            "value": 24,
+            "unit": "steps"
+          },
+          {
+            "label": "链路耗时",
+            "value": 329,
+            "unit": "µs"
+          }
+        ],
+        "plan": "Tracing session: 6b07b520-fb87-11f1-9701-85c86bb9f110\n\n activity                                                                                                                                                                                          | timestamp                        | source     | source_elapsed | client\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------+------------+----------------+------------\n                                                                                                                                                                                Execute CQL3 query |       2026-12-19 08:37:26.002000 | 172.18.0.2 |              0 | 172.18.0.2\n                                                                                                                                                          Parsing a statement [shard 0/sl:default] | 2026-12-19 08:37:26.002201+00:00 | 172.18.0.2 |              1 | 172.18.0.2\n                                                                                                                     Processing a statement for authenticated user: anonymous [shard 0/sl:default] | 2026-12-19 08:37:26.002306+00:00 | 172.18.0.2 |            106 | 172.18.0.2\n                                                                                                  Consulting index idx_orders_local_status for a list of rows containing keys [shard 0/sl:default] | 2026-12-19 08:37:26.002324+00:00 | 172.18.0.2 |            124 | 172.18.0.2\n Creating read executor for token -8494342940202712337 with all: [df514096-65d2-42a4-981d-0a54518b147e] targets: [df514096-65d2-42a4-981d-0a54518b147e] repair decision: NONE [shard 0/sl:default] | 2026-12-19 08:37:26.002356+00:00 | 172.18.0.2 |            156 | 172.18.0.2\n                                                    Creating never_speculating_read_executor - speculative retry is disabled or there are no extra replicas to speculate with [shard 0/sl:default] | 2026-12-19 08:37:26.002357+00:00 | 172.18.0.2 |            157 | 172.18.0.2\n                                                                                                                                                  read_data: querying locally [shard 0/sl:default] | 2026-12-19 08:37:26.002360+00:00 | 172.18.0.2 |            159 | 172.18.0.2\n                                                                                               Start querying singular range {{-8494342940202712337, pk{0007636e2d65617374}}} [shard 0/sl:default] | 2026-12-19 08:37:26.002366+00:00 | 172.18.0.2 |            166 | 172.18.0.2\n                                                                                                               [reader concurrency semaphore sl:default] admitted immediately [shard 0/sl:default] | 2026-12-19 08:37:26.002369+00:00 | 172.18.0.2 |            169 | 172.18.0.2\n                                                                                                                     [reader concurrency semaphore sl:default] executing read [shard 0/sl:default] | 2026-12-19 08:37:26.002374+00:00 | 172.18.0.2 |            174 | 172.18.0.2\n                                                                Querying cache for range {{-8494342940202712337, pk{0007636e2d65617374}}} and slice [{ckp{00064641494c4544}}] [shard 0/sl:default] | 2026-12-19 08:37:26.002385+00:00 | 172.18.0.2 |            185 | 172.18.0.2\n                      Page stats: 1 partition(s), 0 static row(s) (0 live, 0 dead), 1 clustering row(s) (1 live, 0 dead), 0 range tombstone(s) and 0 cell(s) (0 live, 0 dead) [shard 0/sl:default] | 2026-12-19 08:37:26.002400+00:00 | 172.18.0.2 |            199 | 172.18.0.2\n                                                                                                                                                             Querying is done [shard 0/sl:default] | 2026-12-19 08:37:26.002406+00:00 | 172.18.0.2 |            206 | 172.18.0.2\n Creating read executor for token -8494342940202712337 with all: [df514096-65d2-42a4-981d-0a54518b147e] targets: [df514096-65d2-42a4-981d-0a54518b147e] repair decision: NONE [shard 0/sl:default] | 2026-12-19 08:37:26.002462+00:00 | 172.18.0.2 |            262 | 172.18.0.2\n                                                    Creating never_speculating_read_executor - speculative retry is disabled or there are no extra replicas to speculate with [shard 0/sl:default] | 2026-12-19 08:37:26.002462+00:00 | 172.18.0.2 |            262 | 172.18.0.2\n                                                                                                                                                  read_data: querying locally [shard 0/sl:default] | 2026-12-19 08:37:26.002463+00:00 | 172.18.0.2 |            262 | 172.18.0.2\n                                                                                               Start querying singular range {{-8494342940202712337, pk{0007636e2d65617374}}} [shard 0/sl:default] | 2026-12-19 08:37:26.002464+00:00 | 172.18.0.2 |            263 | 172.18.0.2\n                                                                                                               [reader concurrency semaphore sl:default] admitted immediately [shard 0/sl:default] | 2026-12-19 08:37:26.002464+00:00 | 172.18.0.2 |            264 | 172.18.0.2\n                                                                                                                     [reader concurrency semaphore sl:default] executing read [shard 0/sl:default] | 2026-12-19 08:37:26.002467+00:00 | 172.18.0.2 |            267 | 172.18.0.2\n                                        Querying cache for range {{-8494342940202712337, pk{0007636e2d65617374}}} and slice [{ckp{0008000001a0f4d33ec000084f52442d30303033}}] [shard 0/sl:default] | 2026-12-19 08:37:26.002472+00:00 | 172.18.0.2 |            272 | 172.18.0.2\n                      Page stats: 1 partition(s), 0 static row(s) (0 live, 0 dead), 1 clustering row(s) (1 live, 0 dead), 0 range tombstone(s) and 6 cell(s) (4 live, 2 dead) [shard 0/sl:default] | 2026-12-19 08:37:26.002485+00:00 | 172.18.0.2 |            284 | 172.18.0.2\n                                                                                                                                                             Querying is done [shard 0/sl:default] | 2026-12-19 08:37:26.002486+00:00 | 172.18.0.2 |            286 | 172.18.0.2\n                                                                                                                                         Done processing - preparing a result [shard 0/sl:default] | 2026-12-19 08:37:26.002522+00:00 | 172.18.0.2 |            321 | 172.18.0.2\n                                                                                                                                                                                  Request complete |       2026-12-19 08:37:26.002329 | 172.18.0.2 |            329 | 172.18.0.2"
+      }
+    },
+    {
+      "id": "07-writetime-and-collection-meta",
+      "title": "WRITETIME 单元格微秒时间戳与非冻结 SET 标签集合元数据检视",
+      "category": "JSON 与全文检索",
+      "notes": [
+        "宽列引擎以单元格微秒时间戳裁决并发冲突（Last-Write-Wins）；WRITETIME(amount) 可直接观测单元格物理写入时刻，同时读取小基数非冻结 SET 标签。"
+      ],
+      "query": "-- 读取单元格微秒写入时间戳 WRITETIME(amount) 与非冻结 SET<TEXT> 标签集合\nSELECT order_id, created_at, amount, WRITETIME(amount) AS amount_writetime_us, coupon_code, tags\nFROM shop_lab.orders_by_tenant\nWHERE tenant_id = 'cn-east'\nLIMIT 4;\n",
+      "status": "passed",
+      "operation": "WRITETIME(col) · SET<TEXT>",
+      "namespace": "shop_lab.orders_by_tenant",
+      "inputSha256": "20c5999bd0bb7c596e463cbf539892a92d0418f019e4f57740a014af5e2f4fa3",
+      "result": [
+        {
+          "order_id": "ORD-0010",
+          "created_at": "2026-10-01 01:05:00.000000+0000",
+          "amount": 1080,
+          "amount_writetime_us": 1790816700000000,
+          "coupon_code": "VIP100",
+          "tags": [
+            "annual",
+            "vip"
+          ]
+        },
+        {
+          "order_id": "ORD-0009",
+          "created_at": "2026-10-01 00:50:00.000000+0000",
+          "amount": 760,
+          "amount_writetime_us": 1790815800000000,
+          "coupon_code": "SAVE20",
+          "tags": [
+            "annual",
+            "vip"
+          ]
+        },
+        {
+          "order_id": "ORD-0008",
+          "created_at": "2026-10-01 00:48:00.000000+0000",
+          "amount": 260,
+          "amount_writetime_us": 1790815680000000,
+          "coupon_code": null,
+          "tags": [
+            "standard"
+          ]
+        },
+        {
+          "order_id": "ORD-0005",
+          "created_at": "2026-10-01 00:28:00.000000+0000",
+          "amount": 310,
+          "amount_writetime_us": 1790814480000000,
+          "coupon_code": "ANNUAL10",
+          "tags": [
+            "annual"
+          ]
+        }
+      ],
+      "outputSha256": "0eafeaf79034502d3b9fc1a4e4319823c84f85ff03778b6b1c8d53adc36a50f0",
+      "execution": {
+        "durationMs": 0.339,
+        "summary": "[shard 0/sl:default] · 16 步事件 · 339 µs",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "Trace 事件步数",
+            "value": 16,
+            "unit": "steps"
+          },
+          {
+            "label": "链路耗时",
+            "value": 339,
+            "unit": "µs"
+          }
+        ],
+        "plan": "Tracing session: 6b2c0600-fb87-11f1-9701-85c86bb9f110\n\n activity                                                                                                                                                                                          | timestamp                        | source     | source_elapsed | client\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------+------------+----------------+------------\n                                                                                                                                                                                Execute CQL3 query |       2026-12-19 08:37:26.240000 | 172.18.0.2 |              0 | 172.18.0.2\n                                                                                                                                                          Parsing a statement [shard 0/sl:default] | 2026-12-19 08:37:26.240309+00:00 | 172.18.0.2 |              1 | 172.18.0.2\n                                                                                                                     Processing a statement for authenticated user: anonymous [shard 0/sl:default] | 2026-12-19 08:37:26.240443+00:00 | 172.18.0.2 |            135 | 172.18.0.2\n                                                                                                                                        Executing read query (reversed false) [shard 0/sl:default] | 2026-12-19 08:37:26.240466+00:00 | 172.18.0.2 |            158 | 172.18.0.2\n Creating read executor for token -8494342940202712337 with all: [df514096-65d2-42a4-981d-0a54518b147e] targets: [df514096-65d2-42a4-981d-0a54518b147e] repair decision: NONE [shard 0/sl:default] | 2026-12-19 08:37:26.240487+00:00 | 172.18.0.2 |            179 | 172.18.0.2\n                                                    Creating never_speculating_read_executor - speculative retry is disabled or there are no extra replicas to speculate with [shard 0/sl:default] | 2026-12-19 08:37:26.240488+00:00 | 172.18.0.2 |            180 | 172.18.0.2\n                                                                                                                                                  read_data: querying locally [shard 0/sl:default] | 2026-12-19 08:37:26.240490+00:00 | 172.18.0.2 |            182 | 172.18.0.2\n                                                                                               Start querying singular range {{-8494342940202712337, pk{0007636e2d65617374}}} [shard 0/sl:default] | 2026-12-19 08:37:26.240499+00:00 | 172.18.0.2 |            191 | 172.18.0.2\n                                                                                                               [reader concurrency semaphore sl:default] admitted immediately [shard 0/sl:default] | 2026-12-19 08:37:26.240502+00:00 | 172.18.0.2 |            194 | 172.18.0.2\n                                                                                                                     [reader concurrency semaphore sl:default] executing read [shard 0/sl:default] | 2026-12-19 08:37:26.240507+00:00 | 172.18.0.2 |            199 | 172.18.0.2\n                                                                           Querying cache for range {{-8494342940202712337, pk{0007636e2d65617374}}} and slice [(-inf, +inf)] [shard 0/sl:default] | 2026-12-19 08:37:26.240518+00:00 | 172.18.0.2 |            210 | 172.18.0.2\n                    Page stats: 1 partition(s), 0 static row(s) (0 live, 0 dead), 4 clustering row(s) (4 live, 0 dead), 0 range tombstone(s) and 26 cell(s) (21 live, 5 dead) [shard 0/sl:default] | 2026-12-19 08:37:26.240578+00:00 | 172.18.0.2 |            270 | 172.18.0.2\n                                                                                                                Caching querier with key 75f5acba-9ed4-4905-b834-9a69dce11987 [shard 0/sl:default] | 2026-12-19 08:37:26.240584+00:00 | 172.18.0.2 |            276 | 172.18.0.2\n                                                                                                                                                             Querying is done [shard 0/sl:default] | 2026-12-19 08:37:26.240592+00:00 | 172.18.0.2 |            284 | 172.18.0.2\n                                                                                                                                         Done processing - preparing a result [shard 0/sl:default] | 2026-12-19 08:37:26.240638+00:00 | 172.18.0.2 |            330 | 172.18.0.2\n                                                                                                                                                                                  Request complete |       2026-12-19 08:37:26.240339 | 172.18.0.2 |            339 | 172.18.0.2"
+      }
+    },
+    {
+      "id": "08-lwt-if-not-exists-idempotent",
+      "title": "轻量级事务 INSERT ... IF NOT EXISTS 线性一致幂等防重与 [applied] 校验",
+      "category": "幂等写入与并发",
+      "notes": [
+        "对已生效幂等键重复执行 INSERT ... IF NOT EXISTS 时，条件不成立返回 [applied] = False 并回传当前存储行，保证扣款/发券接口严格单次生效。"
+      ],
+      "query": "-- LWT 条件幂等插入：重复幂等键返回 [applied] = False 与既有已支付记录快照\nINSERT INTO shop_lab.payment_idempotency (idempotency_key, order_id, status, amount)\nVALUES ('IDEM-EVT-9001', 'ORD-9999-DUP', 'RETRY_BLOCKED', 999)\nIF NOT EXISTS;\n",
+      "status": "passed",
+      "operation": "LWT · IF NOT EXISTS",
+      "namespace": "shop_lab.payment_idempotency",
+      "inputSha256": "cdffad8b954a0ba46092f1eb5ab8b19bc90ae070569b1f0a5b07a5534f67ebae",
+      "result": [
+        {
+          "[applied]": false,
+          "idempotency_key": "IDEM-EVT-9001",
+          "amount": 520,
+          "order_id": "ORD-0001",
+          "status": "PAID"
+        }
+      ],
+      "outputSha256": "a5f1797bac5739f1b91216af80f8915e8724cbdab91f56239ac7ebe379a4fe48",
+      "execution": {
+        "durationMs": 10.779,
+        "summary": "[shard 0/sl:default] · 32 步事件 · 10779 µs",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 1,
+            "unit": "rows"
+          },
+          {
+            "label": "Trace 事件步数",
+            "value": 32,
+            "unit": "steps"
+          },
+          {
+            "label": "链路耗时",
+            "value": 10779,
+            "unit": "µs"
+          }
+        ],
+        "plan": "Tracing session: 6b533d10-fb87-11f1-9701-85c86bb9f110\n\n activity                                                                                                                                                                     | timestamp                        | source     | source_elapsed | client\n------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------+------------+----------------+------------\n                                                                                                                                                           Execute CQL3 query |       2026-12-19 08:37:26.497000 | 172.18.0.2 |              0 | 172.18.0.2\n                                                                                                                                     Parsing a statement [shard 0/sl:default] | 2026-12-19 08:37:26.497338+00:00 | 172.18.0.2 |              1 | 172.18.0.2\n                                                                                                Processing a statement for authenticated user: anonymous [shard 0/sl:default] | 2026-12-19 08:37:26.497436+00:00 | 172.18.0.2 |             99 | 172.18.0.2\n               Create paxos_response_handler for token 192356980710535605 with live: [df514096-65d2-42a4-981d-0a54518b147e] and required participants: 1 [shard 0/sl:default] | 2026-12-19 08:37:26.497510+00:00 | 172.18.0.2 |            173 | 172.18.0.2\n                                                                                                          Preparing 6b535174-fb87-11f1-6e32-132ceb9b3f0e [shard 0/sl:default] | 2026-12-19 08:37:26.497524+00:00 | 172.18.0.2 |            187 | 172.18.0.2\n                                                                                    prepare_ballot: prepare 6b535174-fb87-11f1-6e32-132ceb9b3f0e locally [shard 0/sl:default] | 2026-12-19 08:37:26.497529+00:00 | 172.18.0.2 |            192 | 172.18.0.2\n                                                                                                   Promising ballot 6b535174-fb87-11f1-6e32-132ceb9b3f0e [shard 0/sl:default] | 2026-12-19 08:37:26.497671+00:00 | 172.18.0.2 |            334 | 172.18.0.2\n                                                                                          [reader concurrency semaphore sl:default] admitted immediately [shard 0/sl:default] | 2026-12-19 08:37:26.497721+00:00 | 172.18.0.2 |            384 | 172.18.0.2\n                                                                                                [reader concurrency semaphore sl:default] executing read [shard 0/sl:default] | 2026-12-19 08:37:26.497732+00:00 | 172.18.0.2 |            395 | 172.18.0.2\n                                            Querying cache for range {{192356980710535605, pk{000d4944454d2d4556542d39303031}}} and slice [(-inf, +inf)] [shard 0/sl:default] | 2026-12-19 08:37:26.497745+00:00 | 172.18.0.2 |            408 | 172.18.0.2\n Page stats: 1 partition(s), 0 static row(s) (0 live, 0 dead), 1 clustering row(s) (1 live, 0 dead), 0 range tombstone(s) and 3 cell(s) (3 live, 0 dead) [shard 0/sl:default] | 2026-12-19 08:37:26.497765+00:00 | 172.18.0.2 |            428 | 172.18.0.2\n                                                 prepare_ballot: got a response prepare_promise(empty, empty) from /df514096-65d2-42a4-981d-0a54518b147e [shard 0/sl:default] | 2026-12-19 08:37:26.501402+00:00 | 172.18.0.2 |           4065 | 172.18.0.2\n                                                                                                           prepare_ballot: got enough replies to proceed [shard 0/sl:default] | 2026-12-19 08:37:26.501405+00:00 | 172.18.0.2 |           4069 | 172.18.0.2\n                                                                                                            Using prefetched values for CAS precondition [shard 0/sl:default] | 2026-12-19 08:37:26.501414+00:00 | 172.18.0.2 |           4077 | 172.18.0.2\n                                                                                                          CAS precondition does not match current values [shard 0/sl:default] | 2026-12-19 08:37:26.501436+00:00 | 172.18.0.2 |           4099 | 172.18.0.2\n                                                                          accept_proposal: accept proposal(6b535174-fb87-11f1-6e32-132ceb9b3f0e) locally [shard 0/sl:default] | 2026-12-19 08:37:26.501443+00:00 | 172.18.0.2 |           4106 | 172.18.0.2\n                                                                                       Accepting proposal proposal(6b535174-fb87-11f1-6e32-132ceb9b3f0e) [shard 0/sl:default] | 2026-12-19 08:37:26.501504+00:00 | 172.18.0.2 |           4167 | 172.18.0.2\n                                                                              accept_proposal: got \"accepted\" from /df514096-65d2-42a4-981d-0a54518b147e [shard 0/sl:default] | 2026-12-19 08:37:26.503658+00:00 | 172.18.0.2 |           6321 | 172.18.0.2\n                                                                                                          accept_proposal: got enough accepts to proceed [shard 0/sl:default] | 2026-12-19 08:37:26.503661+00:00 | 172.18.0.2 |           6324 | 172.18.0.2\n                                                                   learn_decision: committing proposal(6b535174-fb87-11f1-6e32-132ceb9b3f0e) with cl=ANY [shard 0/sl:default] | 2026-12-19 08:37:26.503666+00:00 | 172.18.0.2 |           6329 | 172.18.0.2\n                                        Creating write handler for token: 192356980710535605 natural: [df514096-65d2-42a4-981d-0a54518b147e] pending: [] [shard 0/sl:default] | 2026-12-19 08:37:26.503673+00:00 | 172.18.0.2 |           6336 | 172.18.0.2\n                                                                       Creating write handler with live: [df514096-65d2-42a4-981d-0a54518b147e] dead: [] [shard 0/sl:default] | 2026-12-19 08:37:26.503674+00:00 | 172.18.0.2 |           6337 | 172.18.0.2\n                                                                                                                               Executing a learn locally [shard 0/sl:default] | 2026-12-19 08:37:26.503680+00:00 | 172.18.0.2 |           6343 | 172.18.0.2\n                                                                                      Committing decision proposal(6b535174-fb87-11f1-6e32-132ceb9b3f0e) [shard 0/sl:default] | 2026-12-19 08:37:26.503684+00:00 | 172.18.0.2 |           6347 | 172.18.0.2\n                                                                                               Got a response from /df514096-65d2-42a4-981d-0a54518b147e [shard 0/sl:default] | 2026-12-19 08:37:26.507965+00:00 | 172.18.0.2 |          10628 | 172.18.0.2\n                                                                                               prune: prune 6b535174-fb87-11f1-6e32-132ceb9b3f0e locally [shard 0/sl:default] | 2026-12-19 08:37:26.507969+00:00 | 172.18.0.2 |          10632 | 172.18.0.2\n                                                                                      Delete paxos state for ballot 6b535174-fb87-11f1-6e32-132ceb9b3f0e [shard 0/sl:default] | 2026-12-19 08:37:26.507970+00:00 | 172.18.0.2 |          10634 | 172.18.0.2\n                                                                                            Delay decision due to throttling: do not delay, resuming now [shard 0/sl:default] | 2026-12-19 08:37:26.508046+00:00 | 172.18.0.2 |          10709 | 172.18.0.2\n                                                                                                                         Mutation successfully completed [shard 0/sl:default] | 2026-12-19 08:37:26.508061+00:00 | 172.18.0.2 |          10724 | 172.18.0.2\n                                                                                                                                          CAS successful [shard 0/sl:default] | 2026-12-19 08:37:26.508070+00:00 | 172.18.0.2 |          10734 | 172.18.0.2\n                                                                                                                    Done processing - preparing a result [shard 0/sl:default] | 2026-12-19 08:37:26.508107+00:00 | 172.18.0.2 |          10770 | 172.18.0.2\n                                                                                                                                                             Request complete |       2026-12-19 08:37:26.507779 | 172.18.0.2 |          10779 | 172.18.0.2"
+      }
+    }
+  ]
+}

@@ -1,0 +1,545 @@
+{
+  "schemaVersion": 1,
+  "id": "neo4j-samples",
+  "title": "Neo4j 2025.08 Cypher 图查询、路径遍历与 PROFILE 剖析示例",
+  "description": "覆盖复合 RANGE 索引游标深分页与属性缺失 (IS NULL) 语义、UNWIND 时间轴生成与 15 分钟空桶补零、Cypher 2025 作用域 CALL (c) { ... LIMIT 2 } 横向关联 Top-N、有界变长路径 *1..4 微服务依赖防环遍历、shortestPath 最短调用链、品类分组 Top-2、TEXT 索引加速 CONTAINS 子串检索以及分步 MERGE 幂等写入（防整模式重复建点）的实测结果与 PROFILE (DbHits) 算子树剖析。",
+  "language": "cypher",
+  "defaultExampleId": "01-range-index-keyset-cursor",
+  "source": {
+    "label": "Hello Docker · Neo4j 2025.08 Cypher 图查询、路径遍历与 PROFILE 剖析示例",
+    "url": "https://github.com/xy2401/hello-docker/tree/main/compose/neo4j-samples",
+    "recordedAt": "2026-12-19T08:20:07.708Z",
+    "engine": "Neo4j 2025.08.0 · Cypher 5 (Slotted Runtime)",
+    "runId": "20261219T081948Z-794",
+    "license": "MIT",
+    "manifestSha256": "fc30f65782774b2eeede3d2adccac13d4e94ba1b284e970ef1bdd0d3768e837d",
+    "recordedManifestSha256": "fc30f65782774b2eeede3d2adccac13d4e94ba1b284e970ef1bdd0d3768e837d",
+    "note": "所有输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。"
+  },
+  "examples": [
+    {
+      "id": "01-range-index-keyset-cursor",
+      "title": "复合 RANGE 索引游标深分页与属性缺失语义",
+      "category": "筛选与分页",
+      "notes": [
+        "Neo4j 中属性设为 null 等同于物理移除该属性；通过 (status, created_at, order_id) 复合 RANGE 索引配合确定性双键游标翻页，避免大 SKIP 线性丢弃开销。"
+      ],
+      "query": "// 复合 RANGE 索引 (:Order(status, created_at, order_id)) + 双键游标深分页\nMATCH (o:Order)\nWHERE o.status = 'PAID'\n  AND (\n    o.created_at < '2026-10-01T00:50:00Z'\n    OR (o.created_at = '2026-10-01T00:50:00Z' AND o.order_id < 'ORD-0009')\n  )\nRETURN\n  o.order_id AS order_id,\n  o.customer_id AS customer_id,\n  o.amount AS amount,\n  o.created_at AS created_at,\n  coalesce(o.coupon_code, '(未绑定优惠码)') AS coupon_label\nORDER BY o.created_at DESC, o.order_id DESC\nLIMIT 5;\n",
+      "status": "passed",
+      "operation": "MATCH · RANGE INDEX · keyset",
+      "namespace": "neo4j (:Order)",
+      "inputSha256": "eb4afdb25b562c08f5a9e55ab809206344a8df5aeec5e88e1f7bdff2b4a1e9d6",
+      "result": [
+        {
+          "order_id": "ORD-0008",
+          "customer_id": "CUST-03",
+          "amount": 260,
+          "created_at": "2026-10-01T00:48:00Z",
+          "coupon_label": "(未绑定优惠码)"
+        },
+        {
+          "order_id": "ORD-0007",
+          "customer_id": "CUST-02",
+          "amount": 410,
+          "created_at": "2026-10-01T00:41:00Z",
+          "coupon_label": "(未绑定优惠码)"
+        },
+        {
+          "order_id": "ORD-0006",
+          "customer_id": "CUST-02",
+          "amount": 940,
+          "created_at": "2026-10-01T00:34:00Z",
+          "coupon_label": "ANNUAL50"
+        },
+        {
+          "order_id": "ORD-0005",
+          "customer_id": "CUST-01",
+          "amount": 310,
+          "created_at": "2026-10-01T00:28:00Z",
+          "coupon_label": "(未绑定优惠码)"
+        },
+        {
+          "order_id": "ORD-0004",
+          "customer_id": "CUST-01",
+          "amount": 890,
+          "created_at": "2026-10-01T00:22:00Z",
+          "coupon_label": "VIP100"
+        }
+      ],
+      "outputSha256": "369a945a1ef6b389a7eb539edd892ae01671fd722a562ed951b99e103f1781be",
+      "execution": {
+        "durationMs": 340.218,
+        "summary": "Projection ← CacheProperties ← Top · 总 DbHits 69",
+        "metrics": [
+          {
+            "label": "返回记录数",
+            "value": 5,
+            "unit": "rows"
+          },
+          {
+            "label": "总 DB Hits",
+            "value": 69,
+            "unit": "hits"
+          },
+          {
+            "label": "全局分配内存",
+            "value": 3328,
+            "unit": "B"
+          }
+        ],
+        "plan": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 2025.08\n\n+-------------------------------+----+-----------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------+\n| Operator                      | Id | Details                                                                                             | Estimated Rows | Rows | DB Hits | Memory (Bytes) | Page Cache Hits/Misses | Ordered by                     |\n+-------------------------------+----+-----------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------+\n| +ProduceResults               |  0 | order_id, customer_id, amount, created_at, coupon_label                                             |              0 |    5 |       0 |              0 |                    0/0 |                                |\n| |                             +----+-----------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+                                |\n| +Projection                   |  1 | cache[o.customer_id] AS customer_id, coalesce(cache[o.coupon_code], $autostring_4) AS coupon_label, |              0 |    5 |       0 |                |                    0/0 |                                |\n| |                             |    | cache[o.amount] AS amount                                                                           |                |      |         |                |                        |                                |\n| |                             +----+-----------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+                                |\n| +CacheProperties              |  2 | cache[o.customer_id], cache[o.coupon_code], cache[o.amount]                                         |              0 |    5 |      15 |                |                    0/0 |                                |\n| |                             +----+-----------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+                                |\n| +Top                          |  3 | created_at DESC, order_id DESC LIMIT 5                                                              |              0 |    5 |       0 |           2928 |                    0/0 | created_at DESC, order_id DESC |\n| |                             +----+-----------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------+\n| +Projection                   |  4 | cache[o.created_at] AS created_at, cache[o.order_id] AS order_id                                    |              0 |    7 |       7 |                |                    0/0 |                                |\n| |                             +----+-----------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------+\n| +Filter                       |  5 | (cache[o.created_at] < $autostring_1 OR cache[o.created_at] = $autostring_2)                        |              0 |    7 |       0 |                |                    0/0 |                                |\n| |                             +----+-----------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------+\n| +Distinct                     |  6 | o                                                                                                   |              0 |    7 |       0 |            320 |                    0/0 |                                |\n| |                             +----+-----------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------+\n| +Union                        |  7 |                                                                                                     |              0 |   14 |       0 |                |                    0/0 |                                |\n| |\\                            +----+-----------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------+\n| | +Filter                     |  8 | o.status = $autostring_0                                                                            |              0 |    7 |       8 |                |                    0/0 |                                |\n| | |                           +----+-----------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------+\n| | +NodeUniqueIndexSeekByRange |  9 | UNIQUE o:Order(order_id) WHERE order_id < $autostring_3, cache[o.order_id]                          |              0 |    8 |       9 |                |                    0/0 |                                |\n| |                             +----+-----------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------+\n| +Filter                       | 10 | o.status = $autostring_0 AND cache[o.created_at] < $autostring_1                                    |              0 |    7 |      19 |                |                    0/0 |                                |\n| |                             +----+-----------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------+\n| +NodeByLabelScan              | 11 | o:Order                                                                                             |             10 |   10 |      11 |                |                    0/0 |                                |\n+-------------------------------+----+-----------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------+\n\nTotal database accesses: 69, total allocated memory: 3328"
+      }
+    },
+    {
+      "id": "02-unwind-time-bucket-gapfill",
+      "title": "UNWIND 构造 15 分钟时间轴、空桶补零与条件计数",
+      "category": "聚合与分桶",
+      "notes": [
+        "利用 UNWIND range(0, 5) 生成连续 15 分钟窗口并 OPTIONAL MATCH 事件节点，对 00:45 空白桶自动输出 0（count(e) 自动忽略 null 匹配）。"
+      ],
+      "query": "// UNWIND 生成 6 个连续 15 分钟窗口 + OPTIONAL MATCH 空桶补零与条件计数\nUNWIND range(0, 5) AS slot\nWITH\n  slot,\n  datetime('2026-10-01T00:00:00Z') + duration({minutes: slot * 15}) AS bucket_start,\n  datetime('2026-10-01T00:00:00Z') + duration({minutes: (slot + 1) * 15}) AS bucket_end\nOPTIONAL MATCH (e:ApiEvent)\nWHERE datetime(e.ts) >= bucket_start AND datetime(e.ts) < bucket_end\nRETURN\n  toString(bucket_start) AS bucket_utc,\n  count(e) AS total_requests,\n  sum(CASE WHEN e IS NOT NULL AND e.status_code >= 500 THEN 1 ELSE 0 END) AS error_5xx,\n  count(DISTINCT e.client_id) AS unique_clients\nORDER BY bucket_utc ASC;\n",
+      "status": "passed",
+      "operation": "UNWIND · OPTIONAL MATCH · CASE",
+      "namespace": "neo4j (:ApiEvent)",
+      "inputSha256": "cf474d615367d6860cc526abbf60f9dbf727dd118970b9a843ba208845902cf6",
+      "result": [
+        {
+          "bucket_utc": "2026-10-01T00:00:00Z",
+          "total_requests": 2,
+          "error_5xx": 1,
+          "unique_clients": 2
+        },
+        {
+          "bucket_utc": "2026-10-01T00:15:00Z",
+          "total_requests": 2,
+          "error_5xx": 0,
+          "unique_clients": 2
+        },
+        {
+          "bucket_utc": "2026-10-01T00:30:00Z",
+          "total_requests": 1,
+          "error_5xx": 1,
+          "unique_clients": 1
+        },
+        {
+          "bucket_utc": "2026-10-01T00:45:00Z",
+          "total_requests": 0,
+          "error_5xx": 0,
+          "unique_clients": 0
+        },
+        {
+          "bucket_utc": "2026-10-01T01:00:00Z",
+          "total_requests": 2,
+          "error_5xx": 0,
+          "unique_clients": 2
+        },
+        {
+          "bucket_utc": "2026-10-01T01:15:00Z",
+          "total_requests": 0,
+          "error_5xx": 0,
+          "unique_clients": 0
+        }
+      ],
+      "outputSha256": "9b610e1b988e73676160c437d5d0a5e817637141c676dc409a9e0c9717a5233c",
+      "execution": {
+        "durationMs": 249.938,
+        "summary": "Sort ← EagerAggregation ← Apply · 总 DbHits 179",
+        "metrics": [
+          {
+            "label": "返回记录数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "总 DB Hits",
+            "value": 179,
+            "unit": "hits"
+          },
+          {
+            "label": "全局分配内存",
+            "value": 5984,
+            "unit": "B"
+          }
+        ],
+        "plan": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 2025.08\n\n+--------------------+----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------+\n| Operator           | Id | Details                                                                                              | Estimated Rows | Rows | DB Hits | Memory (Bytes) | Page Cache Hits/Misses | Ordered by     |\n+--------------------+----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------+\n| +ProduceResults    |  0 | bucket_utc, total_requests, error_5xx, unique_clients                                                |              3 |    6 |       0 |              0 |                    0/0 |                |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+                |\n| +Sort              |  1 | bucket_utc ASC                                                                                       |              3 |    6 |       0 |           2568 |                    0/0 | bucket_utc ASC |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------+\n| +EagerAggregation  |  2 | toString(bucket_start) AS bucket_utc, count(e) AS total_requests, sum(CASE                           |              3 |    6 |       7 |           3512 |                    0/0 |                |\n| |                  |    |   WHEN e IS NOT NULL AND e.status_code >= $autoint_7 THEN $autoint_8                                 |                |      |         |                |                        |                |\n| |                  |    |   ELSE $autoint_9                                                                                    |                |      |         |                |                        |                |\n| |                  |    | END) AS error_5xx, count(DISTINCT cache[e.client_id]) AS unique_clients                              |                |      |         |                |                        |                |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------+\n| +Apply             |  3 |                                                                                                      |             10 |    9 |       0 |                |                    0/0 |                |\n| |\\                 +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------+\n| | +Optional        |  4 | slot, bucket_start, bucket_end                                                                       |             10 |    9 |       0 |                |                    0/0 |                |\n| | |                +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------+\n| | +CacheProperties |  5 | cache[e.client_id]                                                                                   |              9 |    7 |       7 |                |                    0/0 |                |\n| | |                +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------+\n| | +Filter          |  6 | (datetime(cache[e.ts]) >= bucket_start AND datetime(cache[e.ts]) < bucket_end)                       |              9 |    7 |     103 |              0 |                    0/0 |                |\n| | |                +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------+\n| | +NodeByLabelScan |  7 | e:ApiEvent                                                                                           |            100 |   42 |      48 |                |                    0/0 |                |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------+\n| +Projection        |  8 | RuntimeConstant(datetime($autostring_2)) + duration({minutes: slot * $autoint_3}) AS bucket_start, R |             10 |    6 |      14 |              0 |                    0/0 |                |\n| |                  |    | untimeConstant(datetime($autostring_4)) + duration({minutes: (slot + $autoint_5) * $autoint_6}) AS b |                |      |         |                |                        |                |\n| |                  |    | ucket_end                                                                                            |                |      |         |                |                        |                |\n| |                  +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------+\n| +Unwind            |  9 | range($autoint_0, $autoint_1) AS slot                                                                |             10 |    6 |       0 |                |                    0/0 |                |\n+--------------------+----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+----------------+\n\nTotal database accesses: 179, total allocated memory: 5984"
+      }
+    },
+    {
+      "id": "03-scoped-call-lateral-topn",
+      "title": "作用域 CALL (c) 子查询获取每位 VIP 客户金额最高前 2 笔订单",
+      "category": "关联与窗口",
+      "notes": [
+        "使用 Cypher 5/2025 推荐的显式变量作用域 CALL (c) { ... } 替代已弃用的隐式 WITH c 导入，相当于 SQL 的 LATERAL JOIN Top-N。"
+      ],
+      "query": "// Cypher 2025 显式变量作用域 CALL (c) 横向关联每位 VIP 客户金额最高前 2 笔已付订单\nMATCH (c:Customer)\nWHERE c.tier = 'vip'\nCALL (c) {\n  MATCH (c)-[:PLACED]->(o:Order)\n  WHERE o.status = 'PAID'\n  RETURN o\n  ORDER BY o.amount DESC, o.order_id ASC\n  LIMIT 2\n}\nRETURN\n  c.customer_id AS customer_id,\n  c.name AS customer_name,\n  o.order_id AS order_id,\n  o.amount AS amount,\n  o.created_at AS created_at\nORDER BY customer_id ASC, amount DESC;\n",
+      "status": "passed",
+      "operation": "CALL (c) { ... LIMIT 2 }",
+      "namespace": "neo4j (:Customer)-[:PLACED]->(:Order)",
+      "inputSha256": "bdb158abfe6d1d3f4205c905187a11f12b68d45a83ac0a25e7960089fb078750",
+      "result": [
+        {
+          "customer_id": "CUST-01",
+          "customer_name": "林知夏",
+          "order_id": "ORD-0004",
+          "amount": 890,
+          "created_at": "2026-10-01T00:22:00Z"
+        },
+        {
+          "customer_id": "CUST-01",
+          "customer_name": "林知夏",
+          "order_id": "ORD-0009",
+          "amount": 760,
+          "created_at": "2026-10-01T00:50:00Z"
+        },
+        {
+          "customer_id": "CUST-02",
+          "customer_name": "周叙白",
+          "order_id": "ORD-0010",
+          "amount": 1080,
+          "created_at": "2026-10-01T01:05:00Z"
+        },
+        {
+          "customer_id": "CUST-02",
+          "customer_name": "周叙白",
+          "order_id": "ORD-0006",
+          "amount": 940,
+          "created_at": "2026-10-01T00:34:00Z"
+        }
+      ],
+      "outputSha256": "51da7b9855e1ecd1b9e996f1a4e0ece1056ab7ba9121e51c7f1bdca409d20fbb",
+      "execution": {
+        "durationMs": 219.856,
+        "summary": "Projection ← Sort ← Apply · 总 DbHits 62",
+        "metrics": [
+          {
+            "label": "返回记录数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "总 DB Hits",
+            "value": 62,
+            "unit": "hits"
+          },
+          {
+            "label": "全局分配内存",
+            "value": 3576,
+            "unit": "B"
+          }
+        ],
+        "plan": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 2025.08\n\n+--------------------+----+------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-------------------------------+\n| Operator           | Id | Details                                                                            | Estimated Rows | Rows | DB Hits | Memory (Bytes) | Page Cache Hits/Misses | Ordered by                    |\n+--------------------+----+------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-------------------------------+\n| +ProduceResults    |  0 | customer_id, customer_name, order_id, amount, created_at                           |              0 |    4 |       0 |              0 |                    0/0 |                               |\n| |                  +----+------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+                               |\n| +Projection        |  1 | c.name AS customer_name, o.created_at AS created_at, cache[o.order_id] AS order_id |              0 |    4 |       8 |                |                    0/0 |                               |\n| |                  +----+------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+                               |\n| +Sort              |  2 | customer_id ASC, amount DESC                                                       |              0 |    4 |       0 |           2776 |                    0/0 | customer_id ASC, amount DESC  |\n| |                  +----+------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-------------------------------+\n| +Projection        |  3 | c.customer_id AS customer_id, cache[o.amount] AS amount                            |              0 |    4 |       4 |                |                    0/0 |                               |\n| |                  +----+------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-------------------------------+\n| +Apply             |  4 |                                                                                    |              0 |    4 |       0 |                |                    0/0 |                               |\n| |\\                 +----+------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-------------------------------+\n| | +Top             |  5 | `o.amount` DESC, `o.order_id` ASC LIMIT 2                                          |              0 |    4 |       0 |           1040 |                    0/0 | o.amount DESC, o.order_id ASC |\n| | |                +----+------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-------------------------------+\n| | +Projection      |  6 | cache[o.amount] AS `o.amount`, cache[o.order_id] AS `o.order_id`                   |              0 |    8 |       0 |                |                    0/0 |                               |\n| | |                +----+------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-------------------------------+\n| | +CacheProperties |  7 | cache[o.amount], cache[o.order_id]                                                 |              0 |    8 |      16 |                |                    0/0 |                               |\n| | |                +----+------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-------------------------------+\n| | +Filter          |  8 | o.status = $autostring_1 AND o:Order                                               |              0 |    8 |      16 |                |                    0/0 |                               |\n| | |                +----+------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-------------------------------+\n| | +Expand(All)     |  9 | (c)-[:PLACED]->(o)                                                                 |              1 |    8 |      11 |                |                    0/0 |                               |\n| | |                +----+------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-------------------------------+\n| | +Argument        | 10 | c                                                                                  |              1 |    2 |       0 |                |                    0/0 |                               |\n| |                  +----+------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-------------------------------+\n| +Filter            | 11 | c.tier = $autostring_0                                                             |              1 |    2 |       3 |                |                    0/0 |                               |\n| |                  +----+------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-------------------------------+\n| +NodeByLabelScan   | 12 | c:Customer                                                                         |             10 |    3 |       4 |                |                    0/0 |                               |\n+--------------------+----+------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-------------------------------+\n\nTotal database accesses: 62, total allocated memory: 3576"
+      }
+    },
+    {
+      "id": "04-bounded-varlen-dependency",
+      "title": "有界变长路径 *1..4 微服务下游依赖拓扑防环遍历",
+      "category": "关联与窗口",
+      "notes": [
+        "严禁无上界 [*]，显式限定 *1..4 跳并利用 Cypher 默认关系唯一性自动阻断环路，按目标服务汇总最短可达跳数与示例调用链。"
+      ],
+      "query": "// 有界变长路径 *1..4 遍历下游微服务依赖（关系唯一性天然阻断循环引用）\nMATCH p = (root:Service {service_id: 'svc-api-gateway'})-[:DEPENDS_ON*1..4]->(dep:Service)\nWHERE dep <> root\nWITH\n  dep,\n  length(p) AS hops,\n  [n IN nodes(p) | n.service_id] AS chain\nORDER BY hops ASC, chain ASC\nWITH\n  dep,\n  min(hops) AS min_hops,\n  collect(chain)[0] AS shortest_chain,\n  count(*) AS distinct_paths\nRETURN\n  dep.service_id AS downstream_service,\n  dep.tier AS service_tier,\n  min_hops,\n  distinct_paths,\n  shortest_chain\nORDER BY min_hops ASC, downstream_service ASC;\n",
+      "status": "passed",
+      "operation": "[:DEPENDS_ON*1..4]",
+      "namespace": "neo4j (:Service)-[:DEPENDS_ON]->(:Service)",
+      "inputSha256": "6af21f746a39f66c11be07c05b4a4e9f1a2fa63d0d592d284451a0bfec098ee1",
+      "result": [
+        {
+          "downstream_service": "svc-auth",
+          "service_tier": "core",
+          "min_hops": 1,
+          "distinct_paths": 1,
+          "shortest_chain": [
+            "svc-api-gateway",
+            "svc-auth"
+          ]
+        },
+        {
+          "downstream_service": "svc-checkout",
+          "service_tier": "core",
+          "min_hops": 1,
+          "distinct_paths": 2,
+          "shortest_chain": [
+            "svc-api-gateway",
+            "svc-checkout"
+          ]
+        },
+        {
+          "downstream_service": "svc-payment",
+          "service_tier": "core",
+          "min_hops": 2,
+          "distinct_paths": 3,
+          "shortest_chain": [
+            "svc-api-gateway",
+            "svc-checkout",
+            "svc-payment"
+          ]
+        },
+        {
+          "downstream_service": "svc-risk-engine",
+          "service_tier": "domain",
+          "min_hops": 2,
+          "distinct_paths": 2,
+          "shortest_chain": [
+            "svc-api-gateway",
+            "svc-checkout",
+            "svc-risk-engine"
+          ]
+        },
+        {
+          "downstream_service": "svc-ledger-db",
+          "service_tier": "storage",
+          "min_hops": 3,
+          "distinct_paths": 2,
+          "shortest_chain": [
+            "svc-api-gateway",
+            "svc-checkout",
+            "svc-payment",
+            "svc-ledger-db"
+          ]
+        }
+      ],
+      "outputSha256": "c165cf7d013fbc6c3674edea3669f640160518a653ee966a243d7498a2f79ca6",
+      "execution": {
+        "durationMs": 243.623,
+        "summary": "Projection ← Sort ← EagerAggregation · 总 DbHits 80",
+        "metrics": [
+          {
+            "label": "返回记录数",
+            "value": 5,
+            "unit": "rows"
+          },
+          {
+            "label": "总 DB Hits",
+            "value": 80,
+            "unit": "hits"
+          },
+          {
+            "label": "全局分配内存",
+            "value": 10344,
+            "unit": "B"
+          }
+        ],
+        "plan": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 2025.08\n\n+-----------------------+----+----------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------------+\n| Operator              | Id | Details                                                                          | Estimated Rows | Rows | DB Hits | Memory (Bytes) | Page Cache Hits/Misses | Ordered by                           |\n+-----------------------+----+----------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------------+\n| +ProduceResults       |  0 | downstream_service, service_tier, min_hops, distinct_paths, shortest_chain       |              0 |    5 |       0 |              0 |                    0/0 |                                      |\n| |                     +----+----------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+                                      |\n| +Projection           |  1 | dep.tier AS service_tier                                                         |              0 |    5 |       5 |                |                    0/0 |                                      |\n| |                     +----+----------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+                                      |\n| +Sort                 |  2 | min_hops ASC, downstream_service ASC                                             |              0 |    5 |       0 |           7208 |                    0/0 | min_hops ASC, downstream_service ASC |\n| |                     +----+----------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------------+\n| +Projection           |  3 | dep.service_id AS downstream_service                                             |              0 |    5 |       5 |                |                    0/0 |                                      |\n| |                     +----+----------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------------+\n| +Projection           |  4 | anon_1[$autoint_1] AS shortest_chain                                             |              0 |    5 |       0 |                |                    0/0 |                                      |\n| |                     +----+----------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------------+\n| +EagerAggregation     |  5 | dep, collect(chain) AS anon_1, min(hops) AS min_hops, count(*) AS distinct_paths |              0 |    5 |       0 |           2568 |                    0/0 |                                      |\n| |                     +----+----------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------------+\n| +Sort                 |  6 | hops ASC, chain ASC                                                              |              0 |   10 |       0 |           8040 |                    0/0 | hops ASC, chain ASC                  |\n| |                     +----+----------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------------+\n| +Projection           |  7 | length((root)-[anon_0*]->(dep)) AS hops,                                         |              0 |   10 |      37 |                |                    0/0 |                                      |\n| |                     |    | [n IN nodes((root)-[anon_0*]->(dep)) | n.service_id] AS chain                    |                |      |         |                |                        |                                      |\n| |                     +----+----------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------------+\n| +Filter               |  8 | NOT dep = root AND dep:Service                                                   |              0 |   10 |      10 |                |                    0/0 |                                      |\n| |                     +----+----------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------------+\n| +VarLengthExpand(All) |  9 | (root)-[anon_0:DEPENDS_ON*..4]->(dep)                                            |              0 |   11 |      21 |            360 |                    0/0 |                                      |\n| |                     +----+----------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------------+\n| +NodeUniqueIndexSeek  | 10 | UNIQUE root:Service(service_id) WHERE service_id = $autostring_0                 |              0 |    1 |       2 |                |                    0/0 |                                      |\n+-----------------------+----+----------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+--------------------------------------+\n\nTotal database accesses: 80, total allocated memory: 10344"
+      }
+    },
+    {
+      "id": "05-shortest-path-routing",
+      "title": "shortestPath 求解跨层服务最短依赖链与累计 P99 延迟",
+      "category": "关联与窗口",
+      "notes": [
+        "使用双向 BFS 的 shortestPath 算子快速定位结账服务到底层账本库的最短调用路径，并用 reduce 累加链路上每跳的 P99 毫秒预算。"
+      ],
+      "query": "// shortestPath 双向 BFS 求解结账服务到账本数据库的最短调用链与累计 P99 预算\nMATCH p = shortestPath(\n  (src:Service {service_id: 'svc-checkout'})-[:DEPENDS_ON*..6]->(dst:Service {service_id: 'svc-ledger-db'})\n)\nRETURN\n  length(p) AS hop_count,\n  [n IN nodes(p) | n.service_id] AS route_nodes,\n  reduce(total = 0, r IN relationships(p) | total + r.p99_ms) AS cumulative_p99_ms;\n",
+      "status": "passed",
+      "operation": "shortestPath · reduce",
+      "namespace": "neo4j (:Service)-[:DEPENDS_ON]->(:Service)",
+      "inputSha256": "e97872f7be8ec193eb8fe17f8325e265fce11598497c5d878c7b1444e499263c",
+      "result": [
+        {
+          "hop_count": 2,
+          "route_nodes": [
+            "svc-checkout",
+            "svc-payment",
+            "svc-ledger-db"
+          ],
+          "cumulative_p99_ms": 18
+        }
+      ],
+      "outputSha256": "72a573f672962ae3f6f2225a53918f4ac8a86e84d8440f63b52551b7be6f17e7",
+      "execution": {
+        "durationMs": 124.524,
+        "summary": "Projection ← ShortestPath ← CartesianProduct · 总 DbHits 15",
+        "metrics": [
+          {
+            "label": "返回记录数",
+            "value": 1,
+            "unit": "rows"
+          },
+          {
+            "label": "总 DB Hits",
+            "value": 15,
+            "unit": "hits"
+          },
+          {
+            "label": "全局分配内存",
+            "value": 3040,
+            "unit": "B"
+          }
+        ],
+        "plan": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 2025.08\n\n+------------------------+----+-------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| Operator               | Id | Details                                                                                   | Estimated Rows | Rows | DB Hits | Memory (Bytes) | Page Cache Hits/Misses |\n+------------------------+----+-------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +ProduceResults        |  0 | hop_count, route_nodes, cumulative_p99_ms                                                 |              0 |    1 |       0 |              0 |                    0/0 |\n| |                      +----+-------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +Projection            |  1 | length(p) AS hop_count, [n IN nodes(p) | n.service_id] AS route_nodes,                    |              0 |    1 |       5 |                |                    0/0 |\n| |                      |    | reduce(total = $autoint_2, r IN relationships(p) | total + r.p99_ms) AS cumulative_p99_ms |                |      |         |                |                        |\n| |                      +----+-------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +ShortestPath          |  2 | p = (src)-[anon_0:DEPENDS_ON*..6]->(dst)                                                  |              0 |    1 |       6 |           2976 |                    0/0 |\n| |                      +----+-------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +CartesianProduct      |  3 |                                                                                           |              0 |    1 |       0 |                |                    0/0 |\n| |\\                     +----+-------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| | +NodeUniqueIndexSeek |  4 | UNIQUE dst:Service(service_id) WHERE service_id = $autostring_1                           |              0 |    1 |       2 |                |                    0/0 |\n| |                      +----+-------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +NodeUniqueIndexSeek   |  5 | UNIQUE src:Service(service_id) WHERE service_id = $autostring_0                           |              0 |    1 |       2 |                |                    0/0 |\n+------------------------+----+-------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n\nTotal database accesses: 15, total allocated memory: 3040"
+      }
+    },
+    {
+      "id": "06-category-collect-topn",
+      "title": "品类分组 Top-2 热销产品（子查询限界排序优于全量 collect 切片）",
+      "category": "关联与窗口",
+      "notes": [
+        "在 CALL (cat) 内部直接 ORDER BY prod.revenue DESC LIMIT 2，只需维护长度为 2 的TopK 堆，避免先 collect 全量产品再 [0..2] 切片导致的堆内存膨胀。"
+      ],
+      "query": "// 品类分组 Top-2：在 CALL (cat) 内使用 TopK 堆限界排序，避免全量 collect 后切片\nMATCH (cat:Category)\nCALL (cat) {\n  MATCH (prod:Product)-[:IN_CATEGORY]->(cat)\n  RETURN prod\n  ORDER BY prod.revenue DESC, prod.sku ASC\n  LIMIT 2\n}\nRETURN\n  cat.code AS category,\n  prod.sku AS sku,\n  prod.title AS title,\n  prod.revenue AS revenue\nORDER BY category ASC, revenue DESC;\n",
+      "status": "passed",
+      "operation": "CALL (cat) · Top-N",
+      "namespace": "neo4j (:Product)-[:IN_CATEGORY]->(:Category)",
+      "inputSha256": "66cb825f74f84ce57f00a139f418404b4956dc38248052cb9c182ea55d13be24",
+      "result": [
+        {
+          "category": "database",
+          "sku": "PRD-DB-01",
+          "title": "Distributed Graph Engine",
+          "revenue": 18500
+        },
+        {
+          "category": "database",
+          "sku": "PRD-DB-02",
+          "title": "Distributed Consensus KV",
+          "revenue": 14200
+        },
+        {
+          "category": "observability",
+          "sku": "PRD-OBS-01",
+          "title": "Distributed Trace Collector",
+          "revenue": 12600
+        },
+        {
+          "category": "observability",
+          "sku": "PRD-OBS-02",
+          "title": "Log Pipeline Router",
+          "revenue": 8900
+        },
+        {
+          "category": "security",
+          "sku": "PRD-SEC-01",
+          "title": "ZeroTrust Identity Mesh",
+          "revenue": 15400
+        },
+        {
+          "category": "security",
+          "sku": "PRD-SEC-02",
+          "title": "Hardware KMS Vault",
+          "revenue": 11300
+        }
+      ],
+      "outputSha256": "6cf97a2b92c1e71e9e37723849b0c29a2eb1e0677cd6e9388203e261014f184f",
+      "execution": {
+        "durationMs": 136.189,
+        "summary": "Projection ← Sort ← Apply · 总 DbHits 47",
+        "metrics": [
+          {
+            "label": "返回记录数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "总 DB Hits",
+            "value": 47,
+            "unit": "hits"
+          },
+          {
+            "label": "全局分配内存",
+            "value": 4360,
+            "unit": "B"
+          }
+        ],
+        "plan": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 2025.08\n\n+--------------------+----+----------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+---------------------------------+\n| Operator           | Id | Details                                                              | Estimated Rows | Rows | DB Hits | Memory (Bytes) | Page Cache Hits/Misses | Ordered by                      |\n+--------------------+----+----------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+---------------------------------+\n| +ProduceResults    |  0 | category, sku, title, revenue                                        |              7 |    6 |       0 |              0 |                    0/0 |                                 |\n| |                  +----+----------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+                                 |\n| +Projection        |  1 | cache[prod.sku] AS sku, prod.title AS title                          |              7 |    6 |       6 |                |                    0/0 |                                 |\n| |                  +----+----------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+                                 |\n| +Sort              |  2 | category ASC, revenue DESC                                           |              7 |    6 |       0 |           3544 |                    0/0 | category ASC, revenue DESC      |\n| |                  +----+----------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+---------------------------------+\n| +Projection        |  3 | cat.code AS category, cache[prod.revenue] AS revenue                 |              7 |    6 |       6 |                |                    0/0 |                                 |\n| |                  +----+----------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+---------------------------------+\n| +Apply             |  4 |                                                                      |              7 |    6 |       0 |                |                    0/0 |                                 |\n| |\\                 +----+----------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+---------------------------------+\n| | +Top             |  5 | `prod.revenue` DESC, `prod.sku` ASC LIMIT 2                          |              7 |    6 |       0 |           1064 |                    0/0 | prod.revenue DESC, prod.sku ASC |\n| | |                +----+----------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+---------------------------------+\n| | +Projection      |  6 | cache[prod.revenue] AS `prod.revenue`, cache[prod.sku] AS `prod.sku` |              7 |    7 |       0 |                |                    0/0 |                                 |\n| | |                +----+----------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+---------------------------------+\n| | +CacheProperties |  7 | cache[prod.revenue], cache[prod.sku]                                 |              7 |    7 |      14 |                |                    0/0 |                                 |\n| | |                +----+----------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+---------------------------------+\n| | +Filter          |  8 | prod:Product                                                         |              7 |    7 |       7 |                |                    0/0 |                                 |\n| | |                +----+----------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+---------------------------------+\n| | +Expand(All)     |  9 | (cat)<-[:IN_CATEGORY]-(prod)                                         |              7 |    7 |      10 |                |                    0/0 |                                 |\n| | |                +----+----------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+---------------------------------+\n| | +Argument        | 10 | cat                                                                  |             10 |    3 |       0 |                |                    0/0 |                                 |\n| |                  +----+----------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+---------------------------------+\n| +NodeByLabelScan   | 11 | cat:Category                                                         |             10 |    3 |       4 |                |                    0/0 |                                 |\n+--------------------+----+----------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+---------------------------------+\n\nTotal database accesses: 47, total allocated memory: 4360"
+      }
+    },
+    {
+      "id": "07-text-index-contains-search",
+      "title": "TEXT 索引加速 CONTAINS 子串检索（规避全标签扫描）",
+      "category": "JSON 与全文检索",
+      "notes": [
+        "常规 RANGE 索引仅加速等值与前缀 STARTS WITH；对高频子串 CONTAINS / ENDS WITH 谓词需建立专用 TEXT INDEX 以命中 NodeIndexContainsScan。"
+      ],
+      "query": "// TEXT INDEX 加速 CONTAINS 子串匹配（命中 NodeIndexContainsScan 而非全标签扫描）\nMATCH (prod:Product)\nWHERE prod.title CONTAINS 'Distributed'\nRETURN\n  prod.sku AS sku,\n  prod.title AS title,\n  prod.revenue AS revenue\nORDER BY prod.revenue DESC, prod.sku ASC;\n",
+      "status": "passed",
+      "operation": "TEXT INDEX · CONTAINS",
+      "namespace": "neo4j (:Product)",
+      "inputSha256": "a040fede49ff21f42877a1165037133f58f6f8b86d2b4ced0796bef16445a9b8",
+      "result": [
+        {
+          "sku": "PRD-DB-01",
+          "title": "Distributed Graph Engine",
+          "revenue": 18500
+        },
+        {
+          "sku": "PRD-DB-02",
+          "title": "Distributed Consensus KV",
+          "revenue": 14200
+        },
+        {
+          "sku": "PRD-OBS-01",
+          "title": "Distributed Trace Collector",
+          "revenue": 12600
+        }
+      ],
+      "outputSha256": "1e2e5db7354f13395fa76237af7c89edd98763c44826d7ed7ef8f94c8d7d4c6d",
+      "execution": {
+        "durationMs": 114.681,
+        "summary": "Projection ← Sort ← CacheProperties · 总 DbHits 13",
+        "metrics": [
+          {
+            "label": "返回记录数",
+            "value": 3,
+            "unit": "rows"
+          },
+          {
+            "label": "总 DB Hits",
+            "value": 13,
+            "unit": "hits"
+          },
+          {
+            "label": "全局分配内存",
+            "value": 2080,
+            "unit": "B"
+          }
+        ],
+        "plan": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 2025.08\n\n+------------------------+----+-------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-----------------------+\n| Operator               | Id | Details                                                           | Estimated Rows | Rows | DB Hits | Memory (Bytes) | Page Cache Hits/Misses | Ordered by            |\n+------------------------+----+-------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-----------------------+\n| +ProduceResults        |  0 | sku, title, revenue                                               |              0 |    3 |       0 |              0 |                    0/0 |                       |\n| |                      +----+-------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+                       |\n| +Projection            |  1 | prod.title AS title                                               |              0 |    3 |       3 |                |                    0/0 |                       |\n| |                      +----+-------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+                       |\n| +Sort                  |  2 | revenue DESC, sku ASC                                             |              0 |    3 |       0 |           2016 |                    0/0 | revenue DESC, sku ASC |\n| |                      +----+-------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-----------------------+\n| +Projection            |  3 | cache[prod.revenue] AS revenue, cache[prod.sku] AS sku            |              0 |    3 |       0 |                |                    0/0 |                       |\n| |                      +----+-------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-----------------------+\n| +CacheProperties       |  4 | cache[prod.revenue], cache[prod.sku]                              |              0 |    3 |       6 |                |                    0/0 |                       |\n| |                      +----+-------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-----------------------+\n| +NodeIndexContainsScan |  5 | TEXT INDEX prod:Product(title) WHERE title CONTAINS $autostring_0 |              0 |    3 |       4 |                |                    0/0 |                       |\n+------------------------+----+-------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-----------------------+\n\nTotal database accesses: 13, total allocated memory: 2080"
+      }
+    },
+    {
+      "id": "08-two-step-merge-idempotent",
+      "title": "分步 MERGE 先锚定端点再合并关系（防整条模式重复建点）",
+      "category": "幂等写入与并发",
+      "notes": [
+        "若写成单句 MERGE (c:Customer {...})-[:SUBSCRIBED]->(p:Product {...})，一旦关系不存在会连同端点一并重复新建；务必先分别 MERGE 具有唯一约束的节点再 MERGE 关系（实测包在回滚事务中保持种子不变）。"
+      ],
+      "query": "// 分步 MERGE：先分别锁定具备唯一约束的两端节点，再 MERGE 中间关系并原子累加续费次数\nMERGE (c:Customer {customer_id: 'CUST-01'})\nMERGE (p:Product {sku: 'PRD-DB-01'})\nMERGE (c)-[r:SUBSCRIBED {plan_year: 2026}]->(p)\nON CREATE SET\n  r.renew_count = 1,\n  r.updated_at = '2026-10-01T01:05:00Z'\nON MATCH SET\n  r.renew_count = r.renew_count + 1,\n  r.updated_at = '2026-10-01T01:05:00Z'\nRETURN\n  c.customer_id AS customer_id,\n  p.sku AS sku,\n  r.plan_year AS plan_year,\n  r.renew_count AS renew_count,\n  r.updated_at AS updated_at;\n",
+      "status": "passed",
+      "operation": "MERGE · ON CREATE / ON MATCH",
+      "namespace": "neo4j (:Customer)-[:SUBSCRIBED]->(:Product)",
+      "inputSha256": "c7cb713d4b23482cf9b1fa99eea008f5391d24a5491275c198f82eedd38a0958",
+      "result": [
+        {
+          "customer_id": "CUST-01",
+          "sku": "PRD-DB-01",
+          "plan_year": 2026,
+          "renew_count": 3,
+          "updated_at": "2026-10-01T01:05:00Z"
+        }
+      ],
+      "outputSha256": "6e10ec36300c5c8e9402693462217c92ed4aabbb8af775e06f4440f77816046c",
+      "execution": {
+        "durationMs": 193.572,
+        "summary": "Projection ← CacheProperties ← Eager · 总 DbHits 10",
+        "metrics": [
+          {
+            "label": "返回记录数",
+            "value": 1,
+            "unit": "rows"
+          },
+          {
+            "label": "总 DB Hits",
+            "value": 10,
+            "unit": "hits"
+          },
+          {
+            "label": "全局分配内存",
+            "value": 5608,
+            "unit": "B"
+          }
+        ],
+        "plan": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 2025.08\n\n+---------------------------------+----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| Operator                        | Id | Details                                                                                 | Estimated Rows | Rows | DB Hits | Memory (Bytes) | Page Cache Hits/Misses |\n+---------------------------------+----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +ProduceResults                 |  0 | customer_id, sku, plan_year, renew_count, updated_at                                    |              1 |    1 |       0 |              0 |                    0/0 |\n| |                               +----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +Projection                     |  1 | cache[c.customer_id] AS customer_id, cache[r.renew_count] AS renew_count,               |              1 |    1 |       0 |                |                    0/0 |\n| |                               |    | cache[r.updated_at] AS updated_at, cache[p.sku] AS sku, cache[r.plan_year] AS plan_year |                |      |         |                |                        |\n| |                               +----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +CacheProperties                |  2 | cache[r.renew_count], cache[r.updated_at], cache[r.plan_year]                           |              1 |    1 |       1 |                |                    0/0 |\n| |                               +----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +Eager                          |  3 | read/set conflict for property: renew_count (Operator: 5 vs 1),                         |              1 |    1 |       0 |           4528 |                    0/0 |\n| |                               |    | read/set conflict for property: updated_at (Operator: 5 vs 1)                           |                |      |         |                |                        |\n| |                               +----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +Apply                          |  4 |                                                                                         |              1 |    1 |       0 |                |                    0/0 |\n| |\\                              +----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| | +LockingMerge                 |  5 | CREATE (c)-[r:SUBSCRIBED {plan_year: $autoint_2}]->(p),                                 |              1 |    1 |       2 |                |                    0/0 |\n| | |                             |    | ON MATCH SET r.renew_count = r.renew_count + $autoint_5, r.updated_at = $autostring_6,  |                |      |         |                |                        |\n| | |                             |    | ON CREATE SET r.renew_count = $autoint_3, r.updated_at = $autostring_4, LOCK(c, p)      |                |      |         |                |                        |\n| | |                             +----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| | +Filter                       |  6 | cache[r.plan_year] = $autoint_2                                                         |              0 |    1 |       1 |                |                    0/0 |\n| | |                             +----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| | +Expand(Into)                 |  7 | (c)-[r:SUBSCRIBED]->(p)                                                                 |              0 |    1 |       4 |           1000 |                    0/0 |\n| | |                             +----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| | +Argument                     |  8 | c, p                                                                                    |              1 |    1 |       0 |                |                    0/0 |\n| |                               +----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +Apply                          |  9 |                                                                                         |              1 |    1 |       0 |                |                    0/0 |\n| |\\                              +----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| | +Merge                        | 10 | CREATE (p:Product {sku: $autostring_1})                                                 |              1 |    1 |       0 |                |                    0/0 |\n| | |                             +----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| | +NodeUniqueIndexSeek(Locking) | 11 | UNIQUE p:Product(sku) WHERE sku = $autostring_1, cache[p.sku]                           |              0 |    1 |       1 |                |                    0/0 |\n| |                               +----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +Merge                          | 12 | CREATE (c:Customer {customer_id: $autostring_0})                                        |              1 |    1 |       0 |                |                    0/0 |\n| |                               +----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +NodeUniqueIndexSeek(Locking)   | 13 | UNIQUE c:Customer(customer_id) WHERE customer_id = $autostring_0, cache[c.customer_id]  |              0 |    1 |       1 |                |                    0/0 |\n+---------------------------------+----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n\nTotal database accesses: 10, total allocated memory: 5608"
+      }
+    }
+  ]
+}

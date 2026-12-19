@@ -1,0 +1,856 @@
+{
+  "schemaVersion": 1,
+  "id": "redis-samples",
+  "title": "Redis 8.2 数据结构查询、原生 JSONPath、Lua 原子脚本与 SLOWLOG 剖析示例",
+  "description": "覆盖 SCAN 非阻塞类型游标遍历、统一 ZRANGE BYSCORE REV 开区间深分页、listpack 紧凑 Hash 15 分钟分桶与缺桶 null 识别、HyperLogLog 跨时段并集基数估计、ZINTER 多维加权排行榜内存交集、Redis 8.2 内置 JSON.MGET JSONPath 同元素过滤、SET NX EX GET 原子幂等锁以及 EVAL Lua 原子扣减配额追加 Stream 的实测结果与 SLOWLOG 微秒耗时 + OBJECT ENCODING / MEMORY USAGE 内存剖析。",
+  "language": "redis",
+  "defaultExampleId": "01-scan-prefix-type-cursor",
+  "source": {
+    "label": "Hello Docker · Redis 8.2 数据结构查询、原生 JSONPath、Lua 原子脚本与 SLOWLOG 剖析示例",
+    "url": "https://github.com/xy2401/hello-docker/tree/main/compose/redis-samples",
+    "recordedAt": "2026-12-19T08:26:20.884Z",
+    "engine": "Redis 8.2.9 · Native Data Structures & JSON",
+    "runId": "20261219T082620Z-112",
+    "license": "MIT",
+    "manifestSha256": "bd60a2496ee225fbdf22cb3aa3c4633a603a0dc3c154a7bd99d9775942db098e",
+    "recordedManifestSha256": "bd60a2496ee225fbdf22cb3aa3c4633a603a0dc3c154a7bd99d9775942db098e",
+    "note": "所有输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。"
+  },
+  "examples": [
+    {
+      "id": "01-scan-prefix-type-cursor",
+      "title": "SCAN 非阻塞前缀与 TYPE hash 游标迭代（禁用阻塞式 KEYS *）",
+      "category": "筛选与分页",
+      "notes": [
+        "生产严禁 KEYS * 阻塞主事件循环；SCAN 配合 MATCH 与 TYPE hash 按渐进式字典槽位迭代，直到返回游标 \"0\" 表示一轮完整遍历结束。"
+      ],
+      "query": "# 非阻塞渐进式游标迭代已支付订单 Hash 键（禁用阻塞式 KEYS *）\nSCAN 0 MATCH order:paid:* COUNT 20 TYPE hash\n",
+      "status": "passed",
+      "operation": "SCAN · MATCH · TYPE",
+      "namespace": "db0 (order:paid:*)",
+      "inputSha256": "1eac2a1d0648b21c6318fb81a8ec8ad9b4f8ca6d70400c33d71306ecfa53c5fe",
+      "result": [
+        {
+          "seq": 1,
+          "matched_key": "order:paid:ORD-0001",
+          "next_cursor": "0"
+        },
+        {
+          "seq": 2,
+          "matched_key": "order:paid:ORD-0002",
+          "next_cursor": "0"
+        },
+        {
+          "seq": 3,
+          "matched_key": "order:paid:ORD-0004",
+          "next_cursor": "0"
+        },
+        {
+          "seq": 4,
+          "matched_key": "order:paid:ORD-0006",
+          "next_cursor": "0"
+        },
+        {
+          "seq": 5,
+          "matched_key": "order:paid:ORD-0007",
+          "next_cursor": "0"
+        }
+      ],
+      "outputSha256": "345e25a74777b7ab9acb827549c8b4137ec49a40694f2d2a6c8e7b42f315f8ac",
+      "execution": {
+        "durationMs": 0.033,
+        "summary": "编码 listpack (hash) · 服务端耗时 33 µs",
+        "metrics": [
+          {
+            "label": "执行指令数",
+            "value": 1,
+            "unit": "cmds"
+          },
+          {
+            "label": "服务端耗时",
+            "value": 33,
+            "unit": "µs"
+          },
+          {
+            "label": "目标键内存",
+            "value": 120,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "SLOWLOG (0 µs threshold) + OBJECT ENCODING + MEMORY USAGE",
+          "target_key": "order:paid:ORD-0001",
+          "key_type": "hash",
+          "object_encoding": "listpack",
+          "memory_usage_bytes": 120,
+          "total_server_exec_us": 33,
+          "commands_profiled": [
+            {
+              "duration_us": 14,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 9,
+              "argv": [
+                "SCAN",
+                "0",
+                "MATCH",
+                "order:paid:*",
+                "COUNT",
+                "20",
+                "TYPE",
+                "hash"
+              ]
+            },
+            {
+              "duration_us": 10,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "02-zrange-byscore-cursor",
+      "title": "统一 ZRANGE BYSCORE REV 开区间游标分页（替代弃用 ZREVRANGEBYSCORE）",
+      "category": "筛选与分页",
+      "notes": [
+        "Redis 6.2+/8.2 统一使用 ZRANGE 配合 BYSCORE REV；使用左圆括号 (1790815200 排除上一页末尾时间戳，实现 O(log N + M) 跳表游标翻页。"
+      ],
+      "query": "# 统一 ZRANGE BYSCORE REV + 开区间游标 (1790815200 倒序取下一页 4 条订单\nZRANGE zset:orders:timeline (1790815200 1790812800 BYSCORE REV WITHSCORES LIMIT 0 4\n",
+      "status": "passed",
+      "operation": "ZRANGE · BYSCORE · REV · LIMIT",
+      "namespace": "db0 (zset:orders:timeline)",
+      "inputSha256": "768ba2e458a89069454335edceed8217de7e4b35fdd665904ea0e81d7d83fc94",
+      "result": [
+        {
+          "rank": 1,
+          "member": "ORD-0007",
+          "score": 1790815080
+        },
+        {
+          "rank": 2,
+          "member": "ORD-0006",
+          "score": 1790814660
+        },
+        {
+          "rank": 3,
+          "member": "ORD-0005",
+          "score": 1790814300
+        },
+        {
+          "rank": 4,
+          "member": "ORD-0004",
+          "score": 1790814120
+        }
+      ],
+      "outputSha256": "40c220fc48192e37a155fb46ad7653a05e1519e5f4af479059792a61ea479d19",
+      "execution": {
+        "durationMs": 0.071,
+        "summary": "编码 listpack (zset) · 服务端耗时 71 µs",
+        "metrics": [
+          {
+            "label": "执行指令数",
+            "value": 1,
+            "unit": "cmds"
+          },
+          {
+            "label": "服务端耗时",
+            "value": 71,
+            "unit": "µs"
+          },
+          {
+            "label": "目标键内存",
+            "value": 200,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "SLOWLOG (0 µs threshold) + OBJECT ENCODING + MEMORY USAGE",
+          "target_key": "zset:orders:timeline",
+          "key_type": "zset",
+          "object_encoding": "listpack",
+          "memory_usage_bytes": 200,
+          "total_server_exec_us": 71,
+          "commands_profiled": [
+            {
+              "duration_us": 12,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 51,
+              "argv": [
+                "ZRANGE",
+                "zset:orders:timeline",
+                "(1790815200",
+                "1790812800",
+                "BYSCORE",
+                "REV",
+                "WITHSCORES",
+                "LIMIT",
+                "0",
+                "4"
+              ]
+            },
+            {
+              "duration_us": 8,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "03-hash-15m-bucket-gapfill",
+      "title": "Hash 15 分钟时间桶 HMGET 批量拉取与空桶 null 识别（紧凑 listpack 编码）",
+      "category": "聚合与分桶",
+      "notes": [
+        "按天聚合键内使用 HH:mm 作为 Hash 字段名可保持极小内存开销（OBJECT ENCODING 为紧凑 listpack）；未发生流量的 00:45 字段返回 null，调用端直接补 0 即可完成对齐。"
+      ],
+      "query": "# 批量读取 6 个连续 15 分钟桶计数（00:45 空白桶返回 null 由客户端补 0）\nHMGET stats:req:20261001 00:00 00:15 00:30 00:45 01:00 01:15\n",
+      "status": "passed",
+      "operation": "HMGET · listpack bucket",
+      "namespace": "db0 (stats:req:20261001)",
+      "inputSha256": "0b5a6de280c8d52d053d8b819c337c974b71b30403add70bdf4c3f6434039a2e",
+      "result": [
+        {
+          "bucket_15m": "2026-10-01T00:00:00Z",
+          "raw_hash_value": "355",
+          "gapfilled_requests": 355
+        },
+        {
+          "bucket_15m": "2026-10-01T00:15:00Z",
+          "raw_hash_value": "270",
+          "gapfilled_requests": 270
+        },
+        {
+          "bucket_15m": "2026-10-01T00:30:00Z",
+          "raw_hash_value": "354",
+          "gapfilled_requests": 354
+        },
+        {
+          "bucket_15m": "2026-10-01T00:45:00Z",
+          "raw_hash_value": null,
+          "gapfilled_requests": 0
+        },
+        {
+          "bucket_15m": "2026-10-01T01:00:00Z",
+          "raw_hash_value": "248",
+          "gapfilled_requests": 248
+        },
+        {
+          "bucket_15m": "2026-10-01T01:15:00Z",
+          "raw_hash_value": "130",
+          "gapfilled_requests": 130
+        }
+      ],
+      "outputSha256": "fff03b17e2a8bb747c5e1dab087c787574efc9c49ba6d9c5ad716bdf3d131e95",
+      "execution": {
+        "durationMs": 0.029,
+        "summary": "编码 listpack (hash) · 服务端耗时 29 µs",
+        "metrics": [
+          {
+            "label": "执行指令数",
+            "value": 1,
+            "unit": "cmds"
+          },
+          {
+            "label": "服务端耗时",
+            "value": 29,
+            "unit": "µs"
+          },
+          {
+            "label": "目标键内存",
+            "value": 104,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "SLOWLOG (0 µs threshold) + OBJECT ENCODING + MEMORY USAGE",
+          "target_key": "stats:req:20261001",
+          "key_type": "hash",
+          "object_encoding": "listpack",
+          "memory_usage_bytes": 104,
+          "total_server_exec_us": 29,
+          "commands_profiled": [
+            {
+              "duration_us": 11,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 9,
+              "argv": [
+                "HMGET",
+                "stats:req:20261001",
+                "00:00",
+                "00:15",
+                "00:30",
+                "00:45",
+                "01:00",
+                "01:15"
+              ]
+            },
+            {
+              "duration_us": 9,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "04-hyperloglog-uv-merge",
+      "title": "HyperLogLog 多窗口联合去重 PFCOUNT（单键上限 12 KB 恒定内存）",
+      "category": "聚合与分桶",
+      "notes": [
+        "PFCOUNT 传入多个 15 分钟窗口 HLL 键时会在服务端临时合并寄存器返回并集独立访客近似值（标准误差 0.81%），避免大基数 SMEMBERS / SINTER 撑爆内存。"
+      ],
+      "query": "# HyperLogLog 对比单窗口与跨 3 个 15 分钟窗口并集独立访客数（近似基数估计）\nPFCOUNT hll:uv:20261001:0000\nPFCOUNT hll:uv:20261001:0000 hll:uv:20261001:0015 hll:uv:20261001:0030\n",
+      "status": "passed",
+      "operation": "PFCOUNT · multi-key HLL union",
+      "namespace": "db0 (hll:uv:20261001:*)",
+      "inputSha256": "98bc0f2fca0e81733eef54332fbcae8aa08b4bf64675b745a108258217722666",
+      "result": [
+        {
+          "step": 1,
+          "command": "PFCOUNT hll:uv:20261001:0000",
+          "reply": 5
+        },
+        {
+          "step": 2,
+          "command": "PFCOUNT hll:uv:20261001:0000 hll:uv:20261001:0015 hll:uv:20261001:0030",
+          "reply": 10
+        }
+      ],
+      "outputSha256": "3f6859a8fbc3acb828756dc1d6c6efddb13d5da51b9ca2052ddb208ae10a5845",
+      "execution": {
+        "durationMs": 0.058,
+        "summary": "编码 raw (string) · 服务端耗时 58 µs",
+        "metrics": [
+          {
+            "label": "执行指令数",
+            "value": 2,
+            "unit": "cmds"
+          },
+          {
+            "label": "服务端耗时",
+            "value": 58,
+            "unit": "µs"
+          },
+          {
+            "label": "目标键内存",
+            "value": 88,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "SLOWLOG (0 µs threshold) + OBJECT ENCODING + MEMORY USAGE",
+          "target_key": "hll:uv:20261001:0000",
+          "key_type": "string",
+          "object_encoding": "raw",
+          "memory_usage_bytes": 88,
+          "total_server_exec_us": 58,
+          "commands_profiled": [
+            {
+              "duration_us": 12,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 17,
+              "argv": [
+                "PFCOUNT",
+                "hll:uv:20261001:0000"
+              ]
+            },
+            {
+              "duration_us": 10,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 10,
+              "argv": [
+                "PFCOUNT",
+                "hll:uv:20261001:0000",
+                "hll:uv:20261001:0015",
+                "hll:uv:20261001:0030"
+              ]
+            },
+            {
+              "duration_us": 9,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "05-zinter-weighted-topn",
+      "title": "ZINTER 多维加权交集实时计算综合排行榜（免落盘临时键）",
+      "category": "关联与窗口",
+      "notes": [
+        "ZINTER 直接在内存计算销量分（权重 1）与口碑分（权重 20）的加权总分并返回有序列表，无需像 ZINTERSTORE 那样额外写入并清理临时键。"
+      ],
+      "query": "# 多有序集合内存加权交集（销量权重 1 + 评分权重 20）直接返回综合得分榜\nZINTER 2 zset:rank:sales zset:rank:rating WEIGHTS 1 20 WITHSCORES\n",
+      "status": "passed",
+      "operation": "ZINTER · WEIGHTS · WITHSCORES",
+      "namespace": "db0 (zset:rank:sales ∩ zset:rank:rating)",
+      "inputSha256": "e26f3622116198899c1f7d05c483772d0b1b6f98b4aa567bcbef9e4141199861",
+      "result": [
+        {
+          "rank": 1,
+          "member": "SKU-KMS-VAULT",
+          "score": 576
+        },
+        {
+          "rank": 2,
+          "member": "SKU-RAFT-DB",
+          "score": 618
+        },
+        {
+          "rank": 3,
+          "member": "SKU-TRACE-APM",
+          "score": 694
+        }
+      ],
+      "outputSha256": "23db836b4c72044e75d7a1d080895dc69aad3f5dc99d5a6980e699f60ea90c99",
+      "execution": {
+        "durationMs": 0.046,
+        "summary": "编码 listpack (zset) · 服务端耗时 46 µs",
+        "metrics": [
+          {
+            "label": "执行指令数",
+            "value": 1,
+            "unit": "cmds"
+          },
+          {
+            "label": "服务端耗时",
+            "value": 46,
+            "unit": "µs"
+          },
+          {
+            "label": "目标键内存",
+            "value": 120,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "SLOWLOG (0 µs threshold) + OBJECT ENCODING + MEMORY USAGE",
+          "target_key": "zset:rank:sales",
+          "key_type": "zset",
+          "object_encoding": "listpack",
+          "memory_usage_bytes": 120,
+          "total_server_exec_us": 46,
+          "commands_profiled": [
+            {
+              "duration_us": 9,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 28,
+              "argv": [
+                "ZINTER",
+                "2",
+                "zset:rank:sales",
+                "zset:rank:rating",
+                "WEIGHTS",
+                "1",
+                "20",
+                "WITHSCORES"
+              ]
+            },
+            {
+              "duration_us": 9,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "06-json-path-array-filter",
+      "title": "Redis 8.2 原生内置 JSON.MGET + JSONPath 对象数组同元素多条件过滤",
+      "category": "JSON 与全文检索",
+      "notes": [
+        "Redis 8 原生内置 JSON 引擎；JSONPath $.items[?(@.qty>=2 && @.unit_price>=200)] 精准提取 ORD-0001 符合单元素双条件的明细，而跨明细凑条件的 ORD-0004 返回空数组 []。"
+      ],
+      "query": "# Redis 8.2 原生内置 JSON.MGET + JSONPath 单元素多条件匹配（剔除 ORD-0004 跨元素假阳性）\nJSON.MGET doc:order:ORD-0001 doc:order:ORD-0002 doc:order:ORD-0004 '$.items[?(@.qty>=2 && @.unit_price>=200)]'\n",
+      "status": "passed",
+      "operation": "JSON.MGET · JSONPath filter",
+      "namespace": "db0 (doc:order:ORD-0001 / ORD-0004)",
+      "inputSha256": "796a141041f194255c12ed9586dbfc1d3cd15a460ae85131f61c96340a99827b",
+      "result": [
+        {
+          "document_key": "doc:order:ORD-0001",
+          "matched_count": 1,
+          "matched_items": [
+            {
+              "sku": "DB-RAFT-01",
+              "qty": 2,
+              "unit_price": 260
+            }
+          ]
+        },
+        {
+          "document_key": "doc:order:ORD-0002",
+          "matched_count": 1,
+          "matched_items": [
+            {
+              "sku": "DB-MVCC-02",
+              "qty": 2,
+              "unit_price": 340
+            }
+          ]
+        },
+        {
+          "document_key": "doc:order:ORD-0004",
+          "matched_count": 0,
+          "matched_items": []
+        }
+      ],
+      "outputSha256": "edb3a80f831835ce1fc0fa3f2b2434fdd4588d851d88c90c805e83bcb4060307",
+      "execution": {
+        "durationMs": 0.153,
+        "summary": "编码 raw (ReJSON-RL) · 服务端耗时 153 µs",
+        "metrics": [
+          {
+            "label": "执行指令数",
+            "value": 1,
+            "unit": "cmds"
+          },
+          {
+            "label": "服务端耗时",
+            "value": 153,
+            "unit": "µs"
+          },
+          {
+            "label": "目标键内存",
+            "value": 576,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "SLOWLOG (0 µs threshold) + OBJECT ENCODING + MEMORY USAGE",
+          "target_key": "doc:order:ORD-0001",
+          "key_type": "ReJSON-RL",
+          "object_encoding": "raw",
+          "memory_usage_bytes": 576,
+          "total_server_exec_us": 153,
+          "commands_profiled": [
+            {
+              "duration_us": 10,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 134,
+              "argv": [
+                "JSON.MGET",
+                "doc:order:ORD-0001",
+                "doc:order:ORD-0002",
+                "doc:order:ORD-0004",
+                "$.items[?(@.qty>=2 && @.unit_price>=200)]"
+              ]
+            },
+            {
+              "duration_us": 9,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "07-set-nx-ex-idempotent",
+      "title": "SET NX EX 单指令原子幂等占坑与重复请求 GET 返回既有状态",
+      "category": "幂等写入与并发",
+      "notes": [
+        "严禁拆成 SETNX + EXPIRE 两条非原子指令；SET key val NX EX ttl GET 在键已存在时不仅拒绝覆盖且不重置剩余 TTL，同时一次往返带回首次写入的状态值。"
+      ],
+      "query": "# 首次幂等占坑成功返回 OK，重复重试通过 NX GET 拒绝覆盖并返回既有状态 APPLIED\nSET idem:pay:EVT-9001 APPLIED NX EX 3600\nSET idem:pay:EVT-9001 DUPLICATE_RETRY NX EX 3600 GET\nTTL idem:pay:EVT-9001\n",
+      "status": "passed",
+      "operation": "SET · NX · EX · GET",
+      "namespace": "db0 (idem:pay:EVT-9001)",
+      "inputSha256": "59ca1b45f09a4d048d4235e148f1c9fe84ef7b399e00ebbdad18c5f380eb704b",
+      "result": [
+        {
+          "step": 1,
+          "command": "SET idem:pay:EVT-9001 APPLIED NX EX 3600",
+          "reply": "OK"
+        },
+        {
+          "step": 2,
+          "command": "SET idem:pay:EVT-9001 DUPLICATE_RETRY NX EX 3600 GET",
+          "reply": "APPLIED"
+        },
+        {
+          "step": 3,
+          "command": "TTL idem:pay:EVT-9001",
+          "reply": 3600
+        }
+      ],
+      "outputSha256": "b0e1dcddabcb0afef9ae9fde7339cb8425f5312d267159457727071e660c9214",
+      "execution": {
+        "durationMs": 0.061,
+        "summary": "编码 embstr (string) · 服务端耗时 61 µs",
+        "metrics": [
+          {
+            "label": "执行指令数",
+            "value": 3,
+            "unit": "cmds"
+          },
+          {
+            "label": "服务端耗时",
+            "value": 61,
+            "unit": "µs"
+          },
+          {
+            "label": "目标键内存",
+            "value": 56,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "SLOWLOG (0 µs threshold) + OBJECT ENCODING + MEMORY USAGE",
+          "target_key": "idem:pay:EVT-9001",
+          "key_type": "string",
+          "object_encoding": "embstr",
+          "memory_usage_bytes": 56,
+          "total_server_exec_us": 61,
+          "commands_profiled": [
+            {
+              "duration_us": 10,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 16,
+              "argv": [
+                "SET",
+                "idem:pay:EVT-9001",
+                "APPLIED",
+                "NX",
+                "EX",
+                "3600"
+              ]
+            },
+            {
+              "duration_us": 11,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 5,
+              "argv": [
+                "SET",
+                "idem:pay:EVT-9001",
+                "DUPLICATE_RETRY",
+                "NX",
+                "EX",
+                "3600",
+                "GET"
+              ]
+            },
+            {
+              "duration_us": 10,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 2,
+              "argv": [
+                "TTL",
+                "idem:pay:EVT-9001"
+              ]
+            },
+            {
+              "duration_us": 7,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "08-eval-lua-quota-stream",
+      "title": "EVAL Lua 脚本单线程原子校验扣减配额并追加 Stream 审计事件",
+      "category": "幂等写入与并发",
+      "notes": [
+        "通过 Lua 脚本将“读取剩余额度 → 判断是否充足 → HINCRBY 扣减 → XADD MAXLEN ~ 1000 写入有界审计流”封装为单次原子执行，所有动态键必须通过 KEYS[] 传入以兼容集群槽位校验。"
+      ],
+      "query": "# Lua 原子校验并扣减租户配额，同时向有界 Stream (MAXLEN ~ 1000) 追加审计记录\nEVAL 'local rem = tonumber(redis.call(\"HGET\", KEYS[1], \"remaining\") or \"0\"); local cost = tonumber(ARGV[1]); if rem < cost then return {0, rem, \"INSUFFICIENT\"} end; local after = redis.call(\"HINCRBY\", KEYS[1], \"remaining\", -cost); redis.call(\"XADD\", KEYS[2], \"MAXLEN\", \"~\", 1000, \"1790816700000-0\", \"tenant\", ARGV[2], \"cost\", ARGV[1], \"remaining\", tostring(after)); return {1, after, \"DEDUCTED\"}' 2 quota:tenant:cn-east stream:audit:quota 50 cn-east\nXLEN stream:audit:quota\n",
+      "status": "passed",
+      "operation": "EVAL · HINCRBY · XADD MAXLEN ~",
+      "namespace": "db0 (quota:tenant:cn-east + stream:audit:quota)",
+      "inputSha256": "00a4ecaaec4518ca002b1f0178ca8319472e99e07b91e1e175917981dfcf0495",
+      "result": [
+        {
+          "step": 1,
+          "command": "EVAL 'local rem = tonumber(redis.call(\"HGET\", KEYS[1], \"remaining\") or \"0\"); local cost = tonumber(ARGV[1]); if rem < cost then return {0, rem, \"INSUFFICIENT\"} end; local after = redis.call(\"HINCRBY\", KEYS[1], \"remaining\", -cost); redis.call(\"XADD\", KEYS[2], \"MAXLEN\", \"~\", 1000, \"1790816700000-0\", \"tenant\", ARGV[2], \"cost\", ARGV[1], \"remaining\", tostring(after)); return {1, after, \"DEDUCTED\"}' 2 quota:tenant:cn-east stream:audit:quota 50 cn-east",
+          "reply": [
+            1,
+            450,
+            "DEDUCTED"
+          ]
+        },
+        {
+          "step": 2,
+          "command": "XLEN stream:audit:quota",
+          "reply": 1
+        }
+      ],
+      "outputSha256": "c76652f7edd5c81cb3a10ffae3da4a29bb955745cf832300a66e5bd912ac4db4",
+      "execution": {
+        "durationMs": 0.237,
+        "summary": "编码 listpack (hash) · 服务端耗时 237 µs",
+        "metrics": [
+          {
+            "label": "执行指令数",
+            "value": 2,
+            "unit": "cmds"
+          },
+          {
+            "label": "服务端耗时",
+            "value": 237,
+            "unit": "µs"
+          },
+          {
+            "label": "目标键内存",
+            "value": 72,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "SLOWLOG (0 µs threshold) + OBJECT ENCODING + MEMORY USAGE",
+          "target_key": "quota:tenant:cn-east",
+          "key_type": "hash",
+          "object_encoding": "listpack",
+          "memory_usage_bytes": 72,
+          "total_server_exec_us": 237,
+          "commands_profiled": [
+            {
+              "duration_us": 11,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 7,
+              "argv": [
+                "HGET",
+                "quota:tenant:cn-east",
+                "remaining"
+              ]
+            },
+            {
+              "duration_us": 6,
+              "argv": [
+                "HINCRBY",
+                "quota:tenant:cn-east",
+                "remaining",
+                "-50"
+              ]
+            },
+            {
+              "duration_us": 18,
+              "argv": [
+                "XADD",
+                "stream:audit:quota",
+                "MAXLEN",
+                "~",
+                "1000",
+                "1790816700000-0",
+                "tenant",
+                "cn-east",
+                "cost",
+                "50",
+                "remaining",
+                "450"
+              ]
+            },
+            {
+              "duration_us": 174,
+              "argv": [
+                "EVAL",
+                "local rem = tonumber(redis.call(\"HGET\", KEYS[1], \"remaining\") or \"0\"); local cost = tonumber(ARGV[1]); if rem < cost then return... (261 more bytes)",
+                "2",
+                "quota:tenant:cn-east",
+                "stream:audit:quota",
+                "50",
+                "cn-east"
+              ]
+            },
+            {
+              "duration_us": 10,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 3,
+              "argv": [
+                "XLEN",
+                "stream:audit:quota"
+              ]
+            },
+            {
+              "duration_us": 8,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,4 +1,5 @@
-export type SampleLanguage = 'javascript' | 'sql' | 'json';
+export const SUPPORTED_SAMPLE_LANGUAGES = ['javascript', 'sql', 'json', 'cypher', 'cql', 'flux', 'redis'] as const;
+export type SampleLanguage = (typeof SUPPORTED_SAMPLE_LANGUAGES)[number];
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 export type SampleStatus = 'passed' | 'skipped' | 'failed' | 'not-run';
 
@@ -107,7 +108,7 @@ function validateSampleExecution(value: unknown, id: string): void {
 
 /** Validate a portable snapshot before rendering; a missing result is different from null. */
 export function parseSampleDataset(value: unknown): SampleDataset {
-  if (!object(value) || value.schemaVersion !== 1 || !['javascript', 'sql', 'json'].includes(String(value.language))) {
+  if (!object(value) || value.schemaVersion !== 1 || !SUPPORTED_SAMPLE_LANGUAGES.includes(String(value.language) as SampleLanguage)) {
     throw new Error('不支持的示例数据格式或查询语言。');
   }
   for (const key of ['id', 'title', 'description']) {

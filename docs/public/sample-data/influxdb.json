@@ -1,0 +1,883 @@
+{
+  "schemaVersion": 1,
+  "id": "influxdb-samples",
+  "title": "InfluxDB 2.7 Flux 时序聚合、宽表透视与 Profiler 剖析示例",
+  "description": "覆盖有界 range() 与 Tag 索引下推加 group() 全局分页、aggregateWindow 空桶补零 (createEmpty + fill)、LOCF 前向填充 (usePrevious)、schema.fieldsAsCols() 单趟宽表透视替代双流 join、按地域分组 top(n: 2) 峰值提取、timedMovingAverage 滑动时间窗平滑、左锚定正则 Tag 索引剪枝以及 to(bucket:) 相同时间戳自然键幂等覆盖写入的实测结果与 profiler/query + profiler/operator 算子耗时剖析。",
+  "language": "flux",
+  "defaultExampleId": "01-tag-prune-sort-limit",
+  "source": {
+    "label": "Hello Docker · InfluxDB 2.7 Flux 时序聚合、宽表透视与 Profiler 剖析示例",
+    "url": "https://github.com/xy2401/hello-docker/tree/main/compose/influxdb-samples",
+    "recordedAt": "2026-12-19T08:23:02.894Z",
+    "engine": "InfluxDB v2.7.12 · Flux TSM Engine",
+    "runId": "20261219T082302Z-539",
+    "license": "MIT",
+    "manifestSha256": "ae2c436eda43e7d92224e2c756b800e71a2c6015683faf83e27003194bbc59fb",
+    "recordedManifestSha256": "ae2c436eda43e7d92224e2c756b800e71a2c6015683faf83e27003194bbc59fb",
+    "note": "所有输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。"
+  },
+  "examples": [
+    {
+      "id": "01-tag-prune-sort-limit",
+      "title": "有界 range()、Tag 索引下推与 group() 合并流表后全局分页",
+      "category": "筛选与分页",
+      "notes": [
+        "Flux 默认按每组 Tag 序列拆分为多张独立流表（Sub-tables）；若需跨主机全局 Top/分页，务必先调用空参数 group() 合表后再 sort + limit，否则 limit(n: 5) 会在每张子表各取 5 行。"
+      ],
+      "query": "// 有界 range() + Tag 索引下推 + 空参数 group() 合表实现跨主机全局排序分页\nfrom(bucket: \"telemetry_lab\")\n  |> range(start: 2026-10-01T00:00:00Z, stop: 2026-10-01T01:30:00Z)\n  |> filter(fn: (r) => r._measurement == \"api_metrics\" and r.region == \"cn-east\" and r._field == \"latency_ms\")\n  |> group()\n  |> sort(columns: [\"_time\", \"host\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"_time\", \"region\", \"host\", \"route\", \"_value\"])\n",
+      "status": "passed",
+      "operation": "range · filter · group · limit",
+      "namespace": "hello / telemetry_lab (api_metrics)",
+      "inputSha256": "0778a3cc816b2e9c0f971d8ec6c6904d27f9d1eb0aa89bafd7ff6672e60431b8",
+      "result": [
+        {
+          "_time": "2026-10-01T01:17:00Z",
+          "_value": 51.6,
+          "host": "edge-gw-01",
+          "region": "cn-east",
+          "route": "/api/v2/payments"
+        },
+        {
+          "_time": "2026-10-01T01:02:00Z",
+          "_value": 44.2,
+          "host": "edge-gw-01",
+          "region": "cn-east",
+          "route": "/api/v2/orders"
+        },
+        {
+          "_time": "2026-10-01T00:32:00Z",
+          "_value": 49,
+          "host": "edge-gw-01",
+          "region": "cn-east",
+          "route": "/api/v2/orders"
+        },
+        {
+          "_time": "2026-10-01T00:22:00Z",
+          "_value": 92.8,
+          "host": "edge-gw-02",
+          "region": "cn-east",
+          "route": "/api/v2/payments"
+        },
+        {
+          "_time": "2026-10-01T00:17:00Z",
+          "_value": 54,
+          "host": "edge-gw-01",
+          "region": "cn-east",
+          "route": "/api/v2/orders"
+        }
+      ],
+      "outputSha256": "1d7638ad5b898a5dcd77577db296b813cf9bc34120b8f7e0da7a2730f88776ba",
+      "execution": {
+        "durationMs": 5.397,
+        "summary": "*influxdb.readGroupSource → *universe.sortLimitTransformation → *universe.schemaMutationTransformation · 执行 5.00 ms",
+        "metrics": [
+          {
+            "label": "输出时序点",
+            "value": 5,
+            "unit": "pts"
+          },
+          {
+            "label": "算子总数",
+            "value": 3,
+            "unit": "ops"
+          },
+          {
+            "label": "峰值分配内存",
+            "value": 3712,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "import \"profiler\" (query + operator)",
+          "query": {
+            "TotalDuration_ns": 5397019,
+            "CompileDuration_ns": 329268,
+            "ExecuteDuration_ns": 4997176,
+            "Concurrency": 0,
+            "MaxAllocated_bytes": 3712,
+            "TotalAllocated_bytes": 0
+          },
+          "operators": [
+            {
+              "Type": "*influxdb.readGroupSource",
+              "Label": "ReadGroup8",
+              "Count": 1
+            },
+            {
+              "Type": "*universe.sortLimitTransformation",
+              "Label": "merged_sort4_limit5",
+              "Count": 3
+            },
+            {
+              "Type": "*universe.schemaMutationTransformation",
+              "Label": "keep6",
+              "Count": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "02-aggregate-window-gapfill-zero",
+      "title": "aggregateWindow 15 分钟分桶与 createEmpty + fill(value: 0) 空桶补零",
+      "category": "聚合与分桶",
+      "notes": [
+        "对 00:45 ~ 01:00 采集断流窗口开启 createEmpty: true 生成空桶（_value 为 null），紧接 fill(value: 0) 将空桶请求总量转为 0。注意 aggregateWindow 默认以窗口右边界作为 _time，可用 timeSrc: \"_start\" 改为左边界对齐。"
+      ],
+      "query": "// 15 分钟窗口汇总 + createEmpty: true + fill(value: 0) 对 00:45 断流窗口补零\nfrom(bucket: \"telemetry_lab\")\n  |> range(start: 2026-10-01T00:00:00Z, stop: 2026-10-01T01:30:00Z)\n  |> filter(fn: (r) => r._measurement == \"api_metrics\" and r.host == \"edge-gw-01\" and r._field == \"req_count\")\n  |> aggregateWindow(every: 15m, fn: sum, timeSrc: \"_start\", createEmpty: true)\n  |> fill(value: 0)\n  |> keep(columns: [\"_time\", \"host\", \"_value\"])\n",
+      "status": "passed",
+      "operation": "aggregateWindow · createEmpty · fill(0)",
+      "namespace": "hello / telemetry_lab (api_metrics)",
+      "inputSha256": "d664e12e07485be2891feecea107df1c18222987f82674834816c8aaca486f8d",
+      "result": [
+        {
+          "_time": "2026-10-01T00:00:00Z",
+          "_value": 120,
+          "host": "edge-gw-01"
+        },
+        {
+          "_time": "2026-10-01T00:15:00Z",
+          "_value": 160,
+          "host": "edge-gw-01"
+        },
+        {
+          "_time": "2026-10-01T00:30:00Z",
+          "_value": 185,
+          "host": "edge-gw-01"
+        },
+        {
+          "_time": "2026-10-01T00:45:00Z",
+          "_value": 0,
+          "host": "edge-gw-01"
+        },
+        {
+          "_time": "2026-10-01T01:00:00Z",
+          "_value": 150,
+          "host": "edge-gw-01"
+        },
+        {
+          "_time": "2026-10-01T01:15:00Z",
+          "_value": 0,
+          "host": "edge-gw-01"
+        },
+        {
+          "_time": "2026-10-01T00:00:00Z",
+          "_value": 140,
+          "host": "edge-gw-01"
+        },
+        {
+          "_time": "2026-10-01T00:15:00Z",
+          "_value": 0,
+          "host": "edge-gw-01"
+        },
+        {
+          "_time": "2026-10-01T00:30:00Z",
+          "_value": 0,
+          "host": "edge-gw-01"
+        },
+        {
+          "_time": "2026-10-01T00:45:00Z",
+          "_value": 0,
+          "host": "edge-gw-01"
+        },
+        {
+          "_time": "2026-10-01T01:00:00Z",
+          "_value": 0,
+          "host": "edge-gw-01"
+        },
+        {
+          "_time": "2026-10-01T01:15:00Z",
+          "_value": 130,
+          "host": "edge-gw-01"
+        }
+      ],
+      "outputSha256": "61dd7961674d9304ab491e0804a338033f12afc1f176719f4995dfe95f3e9327",
+      "execution": {
+        "durationMs": 4.21,
+        "summary": "*influxdb.readWindowAggregateSource → *universe.fillTransformation → *universe.schemaMutationTransformation · 执行 3.94 ms",
+        "metrics": [
+          {
+            "label": "输出时序点",
+            "value": 12,
+            "unit": "pts"
+          },
+          {
+            "label": "算子总数",
+            "value": 3,
+            "unit": "ops"
+          },
+          {
+            "label": "峰值分配内存",
+            "value": 1088,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "import \"profiler\" (query + operator)",
+          "query": {
+            "TotalDuration_ns": 4210100,
+            "CompileDuration_ns": 237197,
+            "ExecuteDuration_ns": 3942464,
+            "Concurrency": 0,
+            "MaxAllocated_bytes": 1088,
+            "TotalAllocated_bytes": 0
+          },
+          "operators": [
+            {
+              "Type": "*influxdb.readWindowAggregateSource",
+              "Label": "ReadWindowAggregateByTime12",
+              "Count": 1
+            },
+            {
+              "Type": "*universe.fillTransformation",
+              "Label": "fill8",
+              "Count": 4
+            },
+            {
+              "Type": "*universe.schemaMutationTransformation",
+              "Label": "keep9",
+              "Count": 4
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "03-aggregate-window-locf",
+      "title": "aggregateWindow 均值降采样与 fill(usePrevious: true) LOCF 前向填充",
+      "category": "聚合与分桶",
+      "notes": [
+        "针对温度、内存水位等连续状态型指标，在空窗口处使用 fill(usePrevious: true) 延续上一有效桶均值（LOCF），避免折线图骤降为 0 引发误告警。"
+      ],
+      "query": "// 连续水位指标 15 分钟均值降采样 + fill(usePrevious: true) LOCF 前向填充\nfrom(bucket: \"telemetry_lab\")\n  |> range(start: 2026-10-01T00:00:00Z, stop: 2026-10-01T01:30:00Z)\n  |> filter(fn: (r) => r._measurement == \"node_telemetry\" and r.host == \"edge-gw-01\" and r._field == \"cpu_pct\")\n  |> aggregateWindow(every: 15m, fn: mean, timeSrc: \"_start\", createEmpty: true)\n  |> fill(usePrevious: true)\n  |> keep(columns: [\"_time\", \"host\", \"_value\"])\n",
+      "status": "passed",
+      "operation": "aggregateWindow · fill(usePrevious)",
+      "namespace": "hello / telemetry_lab (node_telemetry)",
+      "inputSha256": "da84a9721ad6968a4b4d098fdc7dbe6c46620f4c8d2f4acbd0151e60efe2e006",
+      "result": [
+        {
+          "_time": "2026-10-01T00:00:00Z",
+          "_value": 41.2,
+          "host": "edge-gw-01"
+        },
+        {
+          "_time": "2026-10-01T00:15:00Z",
+          "_value": 46.8,
+          "host": "edge-gw-01"
+        },
+        {
+          "_time": "2026-10-01T00:30:00Z",
+          "_value": 52.5,
+          "host": "edge-gw-01"
+        },
+        {
+          "_time": "2026-10-01T00:45:00Z",
+          "_value": 52.5,
+          "host": "edge-gw-01"
+        },
+        {
+          "_time": "2026-10-01T01:00:00Z",
+          "_value": 48,
+          "host": "edge-gw-01"
+        },
+        {
+          "_time": "2026-10-01T01:15:00Z",
+          "_value": 44.6,
+          "host": "edge-gw-01"
+        }
+      ],
+      "outputSha256": "b23fbd02002d4b0c4c8bb38fec4275c5c4d2e9fcaf29f684551643a8142c1c21",
+      "execution": {
+        "durationMs": 4.653,
+        "summary": "*influxdb.readWindowAggregateSource → *universe.fillTransformation · 执行 4.29 ms",
+        "metrics": [
+          {
+            "label": "输出时序点",
+            "value": 6,
+            "unit": "pts"
+          },
+          {
+            "label": "算子总数",
+            "value": 2,
+            "unit": "ops"
+          },
+          {
+            "label": "峰值分配内存",
+            "value": 832,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "import \"profiler\" (query + operator)",
+          "query": {
+            "TotalDuration_ns": 4652944,
+            "CompileDuration_ns": 310905,
+            "ExecuteDuration_ns": 4292823,
+            "Concurrency": 0,
+            "MaxAllocated_bytes": 832,
+            "TotalAllocated_bytes": 0
+          },
+          "operators": [
+            {
+              "Type": "*influxdb.readWindowAggregateSource",
+              "Label": "ReadWindowAggregateByTime12",
+              "Count": 1
+            },
+            {
+              "Type": "*universe.fillTransformation",
+              "Label": "fill8",
+              "Count": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "04-fields-as-cols-error-rate",
+      "title": "schema.fieldsAsCols() 单趟宽表透视计算接口错误率（替代高开销 join）",
+      "category": "关联与窗口",
+      "notes": [
+        "同一 Measurement 下多 Field（req_count 与 err_count）对齐计算时，优先一次读取并用 schema.fieldsAsCols()（底层为 pivot）横向展开为宽表列，远快于拆成两路流再 join()。"
+      ],
+      "query": "// schema.fieldsAsCols() 单趟宽表透视同时对齐 req_count 与 err_count 计算错误率\nimport \"influxdata/influxdb/schema\"\n\nfrom(bucket: \"telemetry_lab\")\n  |> range(start: 2026-10-01T00:00:00Z, stop: 2026-10-01T00:45:00Z)\n  |> filter(fn: (r) => r._measurement == \"api_metrics\" and (r._field == \"req_count\" or r._field == \"err_count\"))\n  |> schema.fieldsAsCols()\n  |> map(fn: (r) => ({\n    _time: r._time,\n    region: r.region,\n    host: r.host,\n    req_count: r.req_count,\n    err_count: r.err_count,\n    error_rate_pct: float(v: r.err_count) * 100.0 / float(v: r.req_count),\n  }))\n  |> group()\n  |> sort(columns: [\"error_rate_pct\", \"_time\"], desc: true)\n  |> limit(n: 6)\n",
+      "status": "passed",
+      "operation": "schema.fieldsAsCols · map",
+      "namespace": "hello / telemetry_lab (api_metrics)",
+      "inputSha256": "9d4c7afedbfe018b0de47e64907b974848dd5de58a777cf6458181cfe3f182a9",
+      "result": [
+        {
+          "host": "edge-gw-02",
+          "req_count": 110,
+          "err_count": 9,
+          "error_rate_pct": 8.1818,
+          "_time": "2026-10-01T00:22:00Z",
+          "region": "cn-east"
+        },
+        {
+          "host": "core-pay-01",
+          "req_count": 80,
+          "err_count": 6,
+          "error_rate_pct": 7.5,
+          "_time": "2026-10-01T00:09:00Z",
+          "region": "cn-south"
+        },
+        {
+          "host": "edge-gw-01",
+          "req_count": 140,
+          "err_count": 7,
+          "error_rate_pct": 5,
+          "_time": "2026-10-01T00:12:00Z",
+          "region": "cn-east"
+        },
+        {
+          "host": "data-sync-01",
+          "req_count": 50,
+          "err_count": 2,
+          "error_rate_pct": 4,
+          "_time": "2026-10-01T00:14:00Z",
+          "region": "cn-north"
+        },
+        {
+          "host": "edge-gw-01",
+          "req_count": 185,
+          "err_count": 5,
+          "error_rate_pct": 2.7027,
+          "_time": "2026-10-01T00:32:00Z",
+          "region": "cn-east"
+        },
+        {
+          "host": "edge-gw-01",
+          "req_count": 160,
+          "err_count": 4,
+          "error_rate_pct": 2.5,
+          "_time": "2026-10-01T00:17:00Z",
+          "region": "cn-east"
+        }
+      ],
+      "outputSha256": "bb69e755e75a866c0cae11be3d9ea165c05b10e7f5ba5190dc59ff5943713d37",
+      "execution": {
+        "durationMs": 7.011,
+        "summary": "*influxdb.readFilterSource → *universe.pivotTransformation → *universe.mapTransformation → *universe.groupTransformationAdapter · 执行 6.64 ms",
+        "metrics": [
+          {
+            "label": "输出时序点",
+            "value": 6,
+            "unit": "pts"
+          },
+          {
+            "label": "算子总数",
+            "value": 5,
+            "unit": "ops"
+          },
+          {
+            "label": "峰值分配内存",
+            "value": 5952,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "import \"profiler\" (query + operator)",
+          "query": {
+            "TotalDuration_ns": 7011206,
+            "CompileDuration_ns": 318391,
+            "ExecuteDuration_ns": 6639774,
+            "Concurrency": 0,
+            "MaxAllocated_bytes": 5952,
+            "TotalAllocated_bytes": 0
+          },
+          "operators": [
+            {
+              "Type": "*influxdb.readFilterSource",
+              "Label": "merged_ReadRange9_filter2",
+              "Count": 1
+            },
+            {
+              "Type": "*universe.pivotTransformation",
+              "Label": "pivot3",
+              "Count": 14
+            },
+            {
+              "Type": "*universe.mapTransformation",
+              "Label": "vectorizedMap8",
+              "Count": 8
+            },
+            {
+              "Type": "*universe.groupTransformationAdapter",
+              "Label": "group5",
+              "Count": 7
+            },
+            {
+              "Type": "*universe.sortLimitTransformation",
+              "Label": "merged_sort6_limit7",
+              "Count": 7
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "05-group-by-region-topn",
+      "title": "按 region 重分组后使用 top(n: 2) 提取各地域延迟峰值样本",
+      "category": "关联与窗口",
+      "notes": [
+        "通过 group(columns: [\"region\"]) 将同一地域不同主机合并到同一分组表，再执行 top(n: 2, columns: [\"_value\"]) 一步得到每个地域的 Top-2 慢采样点。"
+      ],
+      "query": "// 按 region 重分组后使用 top(n: 2) 获取每个地域延迟最高的前 2 条采样记录\nfrom(bucket: \"telemetry_lab\")\n  |> range(start: 2026-10-01T00:00:00Z, stop: 2026-10-01T01:30:00Z)\n  |> filter(fn: (r) => r._measurement == \"api_metrics\" and r._field == \"latency_ms\")\n  |> group(columns: [\"region\"])\n  |> top(n: 2, columns: [\"_value\", \"_time\"])\n  |> keep(columns: [\"region\", \"host\", \"route\", \"_time\", \"_value\"])\n",
+      "status": "passed",
+      "operation": "group(columns) · top(n: 2)",
+      "namespace": "hello / telemetry_lab (api_metrics)",
+      "inputSha256": "53a8e88f4e681e05928d328e7c6193168b32ca72b37890d2d98511d1ad5fd12b",
+      "result": [
+        {
+          "_time": "2026-10-01T00:22:00Z",
+          "_value": 92.8,
+          "host": "edge-gw-02",
+          "region": "cn-east",
+          "route": "/api/v2/payments"
+        },
+        {
+          "_time": "2026-10-01T00:12:00Z",
+          "_value": 65.2,
+          "host": "edge-gw-01",
+          "region": "cn-east",
+          "route": "/api/v2/payments"
+        },
+        {
+          "_time": "2026-10-01T00:14:00Z",
+          "_value": 210,
+          "host": "data-sync-01",
+          "region": "cn-north",
+          "route": "/api/v1/export"
+        },
+        {
+          "_time": "2026-10-01T00:37:00Z",
+          "_value": 175.5,
+          "host": "data-sync-01",
+          "region": "cn-north",
+          "route": "/api/v1/export"
+        },
+        {
+          "_time": "2026-10-01T00:09:00Z",
+          "_value": 118.4,
+          "host": "core-pay-01",
+          "region": "cn-south",
+          "route": "/api/v2/checkout"
+        },
+        {
+          "_time": "2026-10-01T01:07:00Z",
+          "_value": 81,
+          "host": "core-pay-01",
+          "region": "cn-south",
+          "route": "/api/v2/checkout"
+        }
+      ],
+      "outputSha256": "88159692d73c5660cd78d4fb7815851a90d623623f93ea08c94896d5c8814a69",
+      "execution": {
+        "durationMs": 5.586,
+        "summary": "*influxdb.readGroupSource → *universe.sortLimitTransformation → *universe.schemaMutationTransformation · 执行 5.20 ms",
+        "metrics": [
+          {
+            "label": "输出时序点",
+            "value": 6,
+            "unit": "pts"
+          },
+          {
+            "label": "算子总数",
+            "value": 3,
+            "unit": "ops"
+          },
+          {
+            "label": "峰值分配内存",
+            "value": 3776,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "import \"profiler\" (query + operator)",
+          "query": {
+            "TotalDuration_ns": 5585938,
+            "CompileDuration_ns": 332278,
+            "ExecuteDuration_ns": 5198928,
+            "Concurrency": 0,
+            "MaxAllocated_bytes": 3776,
+            "TotalAllocated_bytes": 0
+          },
+          "operators": [
+            {
+              "Type": "*influxdb.readGroupSource",
+              "Label": "ReadGroup8",
+              "Count": 1
+            },
+            {
+              "Type": "*universe.sortLimitTransformation",
+              "Label": "merged_sort4_limit5",
+              "Count": 5
+            },
+            {
+              "Type": "*universe.schemaMutationTransformation",
+              "Label": "keep6",
+              "Count": 7
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "06-moving-average-and-spread",
+      "title": "timedMovingAverage 滑动时间窗均值平滑单点毛刺",
+      "category": "聚合与分桶",
+      "notes": [
+        "先以 15 分钟窗口做基础均值聚合，再用 timedMovingAverage(every: 15m, period: 30m) 按步长 15m 计算过去 30m 滑动均值，用于趋势基线比对。"
+      ],
+      "query": "// 15 分钟均值聚合后叠加 timedMovingAverage(every: 15m, period: 30m) 滑动窗口平滑\nfrom(bucket: \"telemetry_lab\")\n  |> range(start: 2026-10-01T00:00:00Z, stop: 2026-10-01T01:30:00Z)\n  |> filter(fn: (r) => r._measurement == \"api_metrics\" and r.host == \"edge-gw-01\" and r._field == \"latency_ms\")\n  |> aggregateWindow(every: 15m, fn: mean, timeSrc: \"_start\", createEmpty: false)\n  |> timedMovingAverage(every: 15m, period: 30m)\n  |> keep(columns: [\"_time\", \"host\", \"_value\"])\n",
+      "status": "passed",
+      "operation": "timedMovingAverage",
+      "namespace": "hello / telemetry_lab (api_metrics)",
+      "inputSha256": "dc71bfdf83aded625fc9a2ad9b90e55c96b0b3bb9d0bac6f385868ec3dd3f3e0",
+      "result": [
+        {
+          "_time": "2026-10-01T00:15:00Z",
+          "host": "edge-gw-01",
+          "_value": 42.5
+        },
+        {
+          "_time": "2026-10-01T00:30:00Z",
+          "host": "edge-gw-01",
+          "_value": 48.25
+        },
+        {
+          "_time": "2026-10-01T00:45:00Z",
+          "host": "edge-gw-01",
+          "_value": 51.5
+        },
+        {
+          "_time": "2026-10-01T01:00:00Z",
+          "host": "edge-gw-01",
+          "_value": 49
+        },
+        {
+          "_time": "2026-10-01T01:15:00Z",
+          "host": "edge-gw-01",
+          "_value": 44.2
+        },
+        {
+          "_time": "2026-10-01T01:30:00Z",
+          "host": "edge-gw-01",
+          "_value": 44.2
+        },
+        {
+          "_time": "2026-10-01T00:15:00Z",
+          "host": "edge-gw-01",
+          "_value": 65.2
+        },
+        {
+          "_time": "2026-10-01T00:30:00Z",
+          "host": "edge-gw-01",
+          "_value": 65.2
+        },
+        {
+          "_time": "2026-10-01T01:30:00Z",
+          "host": "edge-gw-01",
+          "_value": 51.6
+        },
+        {
+          "_time": "2026-10-01T01:30:00Z",
+          "host": "edge-gw-01",
+          "_value": 51.6
+        }
+      ],
+      "outputSha256": "9827db2a93fc0658b16b9c27aff352d0b75c2e07f49080622b7b4f240ae34aa9",
+      "execution": {
+        "durationMs": 5.151,
+        "summary": "*influxdb.readWindowAggregateSource → *universe.aggregateWindowTransformation → *universe.schemaMutationTransformation · 执行 4.83 ms",
+        "metrics": [
+          {
+            "label": "输出时序点",
+            "value": 10,
+            "unit": "pts"
+          },
+          {
+            "label": "算子总数",
+            "value": 3,
+            "unit": "ops"
+          },
+          {
+            "label": "峰值分配内存",
+            "value": 2048,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "import \"profiler\" (query + operator)",
+          "query": {
+            "TotalDuration_ns": 5150958,
+            "CompileDuration_ns": 275092,
+            "ExecuteDuration_ns": 4825236,
+            "Concurrency": 0,
+            "MaxAllocated_bytes": 2048,
+            "TotalAllocated_bytes": 0
+          },
+          "operators": [
+            {
+              "Type": "*influxdb.readWindowAggregateSource",
+              "Label": "ReadWindowAggregateByTime15",
+              "Count": 1
+            },
+            {
+              "Type": "*universe.aggregateWindowTransformation",
+              "Label": "aggregateWindow12",
+              "Count": 4
+            },
+            {
+              "Type": "*universe.schemaMutationTransformation",
+              "Label": "keep11",
+              "Count": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "07-prefix-regex-tag-filter",
+      "title": "左锚定正则 =~ /^edge-gw-/ 命中 TSM Tag 倒排索引剪枝",
+      "category": "JSON 与全文检索",
+      "notes": [
+        "Tag 列建有 TSM 倒排索引，左锚定前缀正则（/^edge-gw-/）可在存储层下推裁剪 Series；切勿把高基数请求 ID 或大段 JSON 塞入 Tag 导致 Series Cardinality 爆炸。"
+      ],
+      "query": "// 左锚定前缀正则 =~ /^edge-gw-/ 与 /^\\/api\\/v2\\// 下推 TSM Tag 索引裁剪 Series\nfrom(bucket: \"telemetry_lab\")\n  |> range(start: 2026-10-01T00:00:00Z, stop: 2026-10-01T00:30:00Z)\n  |> filter(fn: (r) =>\n    r._measurement == \"api_metrics\" and\n    r.host =~ /^edge-gw-/ and\n    r.route =~ /^\\/api\\/v2\\// and\n    r._field == \"latency_ms\"\n  )\n  |> group()\n  |> sort(columns: [\"_time\", \"host\"])\n  |> keep(columns: [\"_time\", \"host\", \"route\", \"region\", \"_value\"])\n",
+      "status": "passed",
+      "operation": "filter · prefix regex on Tag",
+      "namespace": "hello / telemetry_lab (api_metrics)",
+      "inputSha256": "31e64922f6f72142532edc1c003efa392db578076eee6577818bcc00abbfad46",
+      "result": [
+        {
+          "_time": "2026-10-01T00:05:00Z",
+          "_value": 42.5,
+          "host": "edge-gw-01",
+          "region": "cn-east",
+          "route": "/api/v2/orders"
+        },
+        {
+          "_time": "2026-10-01T00:07:00Z",
+          "_value": 38,
+          "host": "edge-gw-02",
+          "region": "cn-east",
+          "route": "/api/v2/orders"
+        },
+        {
+          "_time": "2026-10-01T00:12:00Z",
+          "_value": 65.2,
+          "host": "edge-gw-01",
+          "region": "cn-east",
+          "route": "/api/v2/payments"
+        },
+        {
+          "_time": "2026-10-01T00:17:00Z",
+          "_value": 54,
+          "host": "edge-gw-01",
+          "region": "cn-east",
+          "route": "/api/v2/orders"
+        },
+        {
+          "_time": "2026-10-01T00:22:00Z",
+          "_value": 92.8,
+          "host": "edge-gw-02",
+          "region": "cn-east",
+          "route": "/api/v2/payments"
+        }
+      ],
+      "outputSha256": "3a6f539eb3ff6637ee8afcec0008012c42695ce9c805a130e110e73ab7e17edb",
+      "execution": {
+        "durationMs": 5.647,
+        "summary": "*influxdb.readGroupSource → *universe.sortTransformation → *universe.schemaMutationTransformation · 执行 4.65 ms",
+        "metrics": [
+          {
+            "label": "输出时序点",
+            "value": 5,
+            "unit": "pts"
+          },
+          {
+            "label": "算子总数",
+            "value": 3,
+            "unit": "ops"
+          },
+          {
+            "label": "峰值分配内存",
+            "value": 2880,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "import \"profiler\" (query + operator)",
+          "query": {
+            "TotalDuration_ns": 5646929,
+            "CompileDuration_ns": 920608,
+            "ExecuteDuration_ns": 4647351,
+            "Concurrency": 0,
+            "MaxAllocated_bytes": 2880,
+            "TotalAllocated_bytes": 0
+          },
+          "operators": [
+            {
+              "Type": "*influxdb.readGroupSource",
+              "Label": "ReadGroup7",
+              "Count": 1
+            },
+            {
+              "Type": "*universe.sortTransformation",
+              "Label": "sort4",
+              "Count": 3
+            },
+            {
+              "Type": "*universe.schemaMutationTransformation",
+              "Label": "keep5",
+              "Count": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "08-idempotent-point-to-bucket",
+      "title": "to(bucket:) 卷起写入与 TSM (measurement + tags + field + time) 自然键幂等覆盖",
+      "category": "幂等写入与并发",
+      "notes": [
+        "InfluxDB 以 (_measurement, tag_set, _field, _time) 作为物理唯一键；重试任务以相同纳秒时间戳与相同 Tag 集重复调用 to() 写入会自动就地合并覆盖（Last-Write-Wins），不会产生重复采样点。"
+      ],
+      "query": "// 按 15 分钟汇总请求量并写入卷起桶 telemetry_rollup（相同 measurement+tags+field+_time 重跑天然幂等覆盖）\nfrom(bucket: \"telemetry_lab\")\n  |> range(start: 2026-10-01T00:00:00Z, stop: 2026-10-01T00:45:00Z)\n  |> filter(fn: (r) => r._measurement == \"api_metrics\" and r.host == \"edge-gw-01\" and r._field == \"req_count\")\n  |> aggregateWindow(every: 15m, fn: sum, timeSrc: \"_start\", createEmpty: false)\n  |> set(key: \"_measurement\", value: \"api_metrics_15m\")\n  |> to(bucket: \"telemetry_rollup\", org: \"hello\")\n  |> keep(columns: [\"_time\", \"_measurement\", \"region\", \"host\", \"_field\", \"_value\"])\n",
+      "status": "passed",
+      "operation": "to(bucket:) · TSM natural key upsert",
+      "namespace": "hello / telemetry_rollup",
+      "inputSha256": "a1c14a87eb0d30529e01bd2ae80fa60db1a5393b48df7aded3847122837cf7e9",
+      "result": [
+        {
+          "_time": "2026-10-01T00:00:00Z",
+          "_value": 120,
+          "_field": "req_count",
+          "_measurement": "api_metrics_15m",
+          "host": "edge-gw-01",
+          "region": "cn-east"
+        },
+        {
+          "_time": "2026-10-01T00:15:00Z",
+          "_value": 160,
+          "_field": "req_count",
+          "_measurement": "api_metrics_15m",
+          "host": "edge-gw-01",
+          "region": "cn-east"
+        },
+        {
+          "_time": "2026-10-01T00:30:00Z",
+          "_value": 185,
+          "_field": "req_count",
+          "_measurement": "api_metrics_15m",
+          "host": "edge-gw-01",
+          "region": "cn-east"
+        },
+        {
+          "_time": "2026-10-01T00:00:00Z",
+          "_value": 140,
+          "_field": "req_count",
+          "_measurement": "api_metrics_15m",
+          "host": "edge-gw-01",
+          "region": "cn-east"
+        }
+      ],
+      "outputSha256": "151bb5f1ac7441afe296606d093439c6a0ce50df7a73f96efbc99c4798e47d40",
+      "execution": {
+        "durationMs": 12.112,
+        "summary": "*influxdb.readWindowAggregateSource → *universe.setTransformation → *influxdb.toTransformation → *universe.schemaMutationTransformation · 执行 11.65 ms",
+        "metrics": [
+          {
+            "label": "输出时序点",
+            "value": 4,
+            "unit": "pts"
+          },
+          {
+            "label": "算子总数",
+            "value": 4,
+            "unit": "ops"
+          },
+          {
+            "label": "峰值分配内存",
+            "value": 1776,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "import \"profiler\" (query + operator)",
+          "query": {
+            "TotalDuration_ns": 12111793,
+            "CompileDuration_ns": 411251,
+            "ExecuteDuration_ns": 11649002,
+            "Concurrency": 0,
+            "MaxAllocated_bytes": 1776,
+            "TotalAllocated_bytes": 0
+          },
+          "operators": [
+            {
+              "Type": "*influxdb.readWindowAggregateSource",
+              "Label": "ReadWindowAggregateByTime12",
+              "Count": 1
+            },
+            {
+              "Type": "*universe.setTransformation",
+              "Label": "set7",
+              "Count": 4
+            },
+            {
+              "Type": "*influxdb.toTransformation",
+              "Label": "to8",
+              "Count": 4
+            },
+            {
+              "Type": "*universe.schemaMutationTransformation",
+              "Label": "keep9",
+              "Count": 5
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

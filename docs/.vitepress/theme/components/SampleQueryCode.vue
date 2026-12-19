@@ -8,10 +8,18 @@ import { sql } from '@codemirror/lang-sql';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
 
-const props = defineProps<{ code: string; language: 'javascript' | 'sql' | 'json' | 'text'; label: string }>();
+import type { SampleLanguage } from '../data/sampleData';
+
+const props = defineProps<{ code: string; language: SampleLanguage | 'text'; label: string }>();
 const { isDark } = useData();
 const host = ref<HTMLElement>();
 let editor: EditorView | undefined;
+
+function resolveExtension(lang: SampleLanguage | 'text') {
+  if (lang === 'text' || lang === 'redis') return [];
+  if (lang === 'sql' || lang === 'cql') return [sql()];
+  return [javascript()];
+}
 
 function render() {
   if (!host.value) return;
@@ -20,7 +28,7 @@ function render() {
   const palette = dark
     ? { keyword: '#d8b4fe', string: '#86efac', literal: '#fcd34d', comment: '#94a3b8', property: '#93c5fd' }
     : { keyword: '#7e22ce', string: '#15803d', literal: '#a16207', comment: '#64748b', property: '#1e40af' };
-  const languageExtension = props.language === 'text' ? [] : [props.language === 'sql' ? sql() : javascript()];
+  const languageExtension = resolveExtension(props.language);
   editor = new EditorView({
     parent: host.value,
     state: EditorState.create({

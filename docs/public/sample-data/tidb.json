@@ -1,0 +1,666 @@
+{
+  "schemaVersion": 1,
+  "id": "tidb-samples",
+  "title": "TiDB 8.5 分布式 SQL 查询与 EXPLAIN ANALYZE 示例",
+  "description": "覆盖 <=> 空值安全与分布式游标深分页、NULLS LAST 排序模拟、递归时间轴空桶补零与 Coprocessor 聚合下推、窗口替代 LATERAL 取每客户 Top-N、防环递归 CTE、品类营收占比窗口分析、JSON 多值索引 MEMBER OF 以及分布式悲观事务幂等 Upsert 的实测结果与 EXPLAIN ANALYZE (actRows / cop[tikv]) 执行计划。",
+  "language": "sql",
+  "defaultExampleId": "01-null-safe-keyset",
+  "source": {
+    "label": "Hello Docker · TiDB 8.5 分布式 SQL 查询与 EXPLAIN ANALYZE 示例",
+    "url": "https://github.com/xy2401/hello-docker/tree/main/compose/tidb-samples",
+    "recordedAt": "2026-12-19T08:06:26.181Z",
+    "engine": "TiDB 8.0.11-TiDB-v8.5.0 · MySQL Protocol",
+    "runId": "20261219T080624Z-18",
+    "license": "MIT",
+    "manifestSha256": "c48a69d9c1867bed946b132ca1f31833becd82bb7fae2da63f785724f47d246a",
+    "recordedManifestSha256": "c48a69d9c1867bed946b132ca1f31833becd82bb7fae2da63f785724f47d246a",
+    "note": "所有输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。"
+  },
+  "examples": [
+    {
+      "id": "01-null-safe-keyset",
+      "title": "空值安全比较 <=> 与分布式复合索引游标深分页",
+      "category": "筛选与分页",
+      "notes": [
+        "避免大偏移量 OFFSET 造成多 Region 扇出拉取再丢弃；使用 (created_at, id) < (?, ?) 游标直接将 Limit 与范围扫描下推至 cop[tikv]。"
+      ],
+      "query": "-- <=> 空值安全过滤 + 分布式复合索引行值游标深分页\nSELECT id, customer_id, status, coupon_code, total_cents, created_at\nFROM orders\nWHERE status = 'PAID'\n  AND coupon_code <=> NULL\n  AND (created_at, id) < ('2026-10-01 07:00:00', 840)\nORDER BY created_at DESC, id DESC\nLIMIT 6;\n",
+      "status": "passed",
+      "operation": "SELECT · Keyset",
+      "namespace": "shop_lab.orders",
+      "inputSha256": "1c5a42be4f63ebaf260fd74820705fe24ad9c77c1817f780e50a4868a57109e4",
+      "result": [
+        {
+          "id": 839,
+          "customer_id": 14,
+          "status": "PAID",
+          "coupon_code": null,
+          "total_cents": 15541,
+          "created_at": "2026-10-01 06:59:30"
+        },
+        {
+          "id": 838,
+          "customer_id": 13,
+          "status": "PAID",
+          "coupon_code": null,
+          "total_cents": 7622,
+          "created_at": "2026-10-01 06:59:00"
+        },
+        {
+          "id": 835,
+          "customer_id": 10,
+          "status": "PAID",
+          "coupon_code": null,
+          "total_cents": 68865,
+          "created_at": "2026-10-01 06:57:30"
+        },
+        {
+          "id": 830,
+          "customer_id": 5,
+          "status": "PAID",
+          "coupon_code": null,
+          "total_cents": 29270,
+          "created_at": "2026-10-01 06:55:00"
+        },
+        {
+          "id": 829,
+          "customer_id": 1,
+          "status": "PAID",
+          "coupon_code": null,
+          "total_cents": 21351,
+          "created_at": "2026-10-01 06:54:30"
+        },
+        {
+          "id": 827,
+          "customer_id": 2,
+          "status": "PAID",
+          "coupon_code": null,
+          "total_cents": 5513,
+          "created_at": "2026-10-01 06:53:30"
+        }
+      ],
+      "outputSha256": "f3dfa67b8810cfb60d187f01f4396ae9e9011d1622db9096a7b29fd09e6a3d32",
+      "execution": {
+        "durationMs": 1.77,
+        "summary": "TopN[root] ← TableReader[root] ← TopN[cop[tikv]]",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "Coprocessor 下推算子",
+            "value": 3,
+            "unit": "ops"
+          },
+          {
+            "label": "计划算子总数",
+            "value": 5,
+            "unit": "ops"
+          }
+        ],
+        "plan": "+------------------------------+---------+---------+-----------+---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------+---------+\n| id                           | estRows | actRows | task      | access object | execution info                                                                                                                                                                                                          | operator info                                                                                                                                                                                                                               | memory    | disk    |\n+------------------------------+---------+---------+-----------+---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------+---------+\n| TopN_8                       | 0.66    | 6       | root      |               | time:1.77ms, loops:2, RU:0.814712                                                                                                                                                                                       | shop_lab.orders.created_at:desc, shop_lab.orders.id:desc, offset:0, count:6                                                                                                                                                                 | 1.09 KB   | 0 Bytes |\n| └─TableReader_16             | 0.66    | 6       | root      |               | time:1.73ms, loops:2, cop_task: {num: 1, max: 1.56ms, proc_keys: 0, tot_proc: 1ms, copr_cache_hit_ratio: 0.00, build_task_duration: 18.1µs, max_distsql_concurrency: 1}, rpc_info:{Cop:{num_rpc:1, total_time:1.52ms}}  | data:TopN_15                                                                                                                                                                                                                                | 585 Bytes | N/A     |\n|   └─TopN_15                  | 0.66    | 381     | cop[tikv] |               | tikv_task:{time:1.45ms, loops:0}, time_detail: {total_process_time: 1ms}                                                                                                                                                | shop_lab.orders.created_at:desc, shop_lab.orders.id:desc, offset:0, count:6                                                                                                                                                                 | N/A       | N/A     |\n|     └─Selection_14           | 0.66    | 381     | cop[tikv] |               | tikv_task:{time:1.45ms, loops:0}                                                                                                                                                                                        | eq(shop_lab.orders.status, \"PAID\"), nulleq(shop_lab.orders.coupon_code, NULL), or(lt(shop_lab.orders.created_at, 2026-10-01 07:00:00.000000), and(eq(shop_lab.orders.created_at, 2026-10-01 07:00:00.000000), lt(shop_lab.orders.id, 840))) | N/A       | N/A     |\n|       └─TableFullScan_13     | 1200.00 | 381     | cop[tikv] | table:orders  | tikv_task:{time:1.45ms, loops:0}                                                                                                                                                                                        | keep order:false, stats:partial[coupon_code:unInitialized]                                                                                                                                                                                  | N/A       | N/A     |\n+------------------------------+---------+---------+-----------+---------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------+---------+"
+      }
+    },
+    {
+      "id": "02-nulls-last-ordering",
+      "title": "布尔前缀表达式模拟升序 NULLS LAST",
+      "category": "筛选与分页",
+      "notes": [
+        "TiDB 兼容 MySQL 的空值排序规则（ASC 默认 NULL 置顶）；通过 ORDER BY (shipped_at IS NULL) ASC, shipped_at ASC 将未发货订单稳定置底。"
+      ],
+      "query": "-- 布尔前缀表达式模拟升序 NULLS LAST（未发货 NULL 稳定排在已发货之后）\nSELECT id, status, shipped_at, total_cents\nFROM orders\nWHERE id BETWEEN 1 AND 8\nORDER BY (shipped_at IS NULL) ASC, shipped_at ASC, id ASC;\n",
+      "status": "passed",
+      "operation": "ORDER BY (col IS NULL)",
+      "namespace": "shop_lab.orders",
+      "inputSha256": "4930162605cb7da51d4a3bae15feae355c162bb00f4cbbd6ba3545e5ddf3b7d0",
+      "result": [
+        {
+          "id": 1,
+          "status": "PAID",
+          "shipped_at": "2026-10-01 00:10:45",
+          "total_cents": 9419
+        },
+        {
+          "id": 2,
+          "status": "PAID",
+          "shipped_at": "2026-10-01 00:11:30",
+          "total_cents": 17338
+        },
+        {
+          "id": 4,
+          "status": "PAID",
+          "shipped_at": "2026-10-01 00:13:00",
+          "total_cents": 33176
+        },
+        {
+          "id": 5,
+          "status": "PAID",
+          "shipped_at": "2026-10-01 00:13:45",
+          "total_cents": 41095
+        },
+        {
+          "id": 7,
+          "status": "CANCELLED",
+          "shipped_at": "2026-10-01 00:15:15",
+          "total_cents": 56933
+        },
+        {
+          "id": 8,
+          "status": "PAID",
+          "shipped_at": "2026-10-01 00:16:00",
+          "total_cents": 64852
+        },
+        {
+          "id": 3,
+          "status": "PAID",
+          "shipped_at": null,
+          "total_cents": 25257
+        },
+        {
+          "id": 6,
+          "status": "PAID",
+          "shipped_at": null,
+          "total_cents": 49014
+        }
+      ],
+      "outputSha256": "4d1ed1ffac91ee6b9032d083e067fc0a760e4db8ec100ff7d1ccd5637cde107b",
+      "execution": {
+        "durationMs": 0.479,
+        "summary": "Projection[root] ← Sort[root] ← Projection[root]",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 8,
+            "unit": "rows"
+          },
+          {
+            "label": "Coprocessor 下推算子",
+            "value": 1,
+            "unit": "ops"
+          },
+          {
+            "label": "计划算子总数",
+            "value": 6,
+            "unit": "ops"
+          }
+        ],
+        "plan": "+--------------------------------+---------+---------+-----------+---------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------+-----------+---------+\n| id                             | estRows | actRows | task      | access object | execution info                                                                                                                                                                                                 | operator info                                                                                                                                      | memory    | disk    |\n+--------------------------------+---------+---------+-----------+---------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------+-----------+---------+\n| Projection_9                   | 8.00    | 8       | root      |               | time:479.1µs, loops:2, RU:0.480371, Concurrency:OFF                                                                                                                                                            | shop_lab.orders.id, shop_lab.orders.status, shop_lab.orders.shipped_at, shop_lab.orders.total_cents                                                | 2.11 KB   | N/A     |\n| └─Sort_5                       | 8.00    | 8       | root      |               | time:474.2µs, loops:2                                                                                                                                                                                          | Column#11, shop_lab.orders.shipped_at, shop_lab.orders.id                                                                                          | 2.23 KB   | 0 Bytes |\n|   └─Projection_10              | 8.00    | 8       | root      |               | time:408µs, loops:2, Concurrency:OFF                                                                                                                                                                           | shop_lab.orders.id, shop_lab.orders.status, shop_lab.orders.shipped_at, shop_lab.orders.total_cents, isnull(shop_lab.orders.shipped_at)->Column#11 | 1.73 KB   | N/A     |\n|     └─Projection_6             | 8.00    | 8       | root      |               | time:392.1µs, loops:2, Concurrency:OFF                                                                                                                                                                         | shop_lab.orders.id, shop_lab.orders.status, shop_lab.orders.shipped_at, shop_lab.orders.total_cents                                                | 1.73 KB   | N/A     |\n|       └─TableReader_8          | 8.00    | 8       | root      |               | time:364.2µs, loops:2, cop_task: {num: 1, max: 249.8µs, proc_keys: 0, copr_cache_hit_ratio: 0.00, build_task_duration: 21.4µs, max_distsql_concurrency: 1}, rpc_info:{Cop:{num_rpc:1, total_time:214.8µs}}     | data:TableRangeScan_7                                                                                                                              | 514 Bytes | N/A     |\n|         └─TableRangeScan_7     | 8.00    | 8       | cop[tikv] | table:orders  | tikv_task:{time:164.3µs, loops:0}                                                                                                                                                                              | range:[1,8], keep order:false                                                                                                                      | N/A       | N/A     |\n+--------------------------------+---------+---------+-----------+---------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------+-----------+---------+"
+      }
+    },
+    {
+      "id": "03-conditional-agg-gapfill",
+      "title": "递归 CTE 15 分钟时间轴空桶补零与条件聚合下推",
+      "category": "聚合与分桶",
+      "notes": [
+        "结合递归时间轴与 SUM(CASE WHEN ...) 对 00:45 空白区间补 0，并在 EXPLAIN ANALYZE 中核验 estRows 与 actRows 及 cop[tikv] 聚合下推。"
+      ],
+      "query": "-- 递归 CTE 连续 15 分钟时间轴 + 条件聚合空桶补 0\nWITH RECURSIVE buckets AS (\n  SELECT CAST('2026-10-01 00:00:00' AS DATETIME) AS bucket\n  UNION ALL\n  SELECT TIMESTAMPADD(MINUTE, 15, bucket)\n  FROM buckets\n  WHERE bucket < '2026-10-01 01:45:00'\n),\nagg AS (\n  SELECT\n    FROM_UNIXTIME(FLOOR(UNIX_TIMESTAMP(created_at) / 900) * 900) AS bucket,\n    COUNT(*) AS total_requests,\n    CAST(SUM(CASE WHEN http_status >= 500 THEN 1 ELSE 0 END) AS SIGNED) AS error_5xx,\n    COUNT(DISTINCT client_id) AS unique_clients,\n    ROUND(AVG(latency_ms), 1) AS avg_latency_ms\n  FROM api_logs\n  WHERE created_at >= '2026-10-01 00:00:00'\n    AND created_at <  '2026-10-01 02:00:00'\n  GROUP BY bucket\n)\nSELECT\n  b.bucket,\n  COALESCE(a.total_requests, 0) AS total_requests,\n  COALESCE(a.error_5xx, 0) AS error_5xx,\n  COALESCE(a.unique_clients, 0) AS unique_clients,\n  a.avg_latency_ms\nFROM buckets AS b\nLEFT JOIN agg AS a ON a.bucket = b.bucket\nORDER BY b.bucket;\n",
+      "status": "passed",
+      "operation": "WITH RECURSIVE · CASE",
+      "namespace": "shop_lab.api_logs",
+      "inputSha256": "f495363020fe6a472b97b0f3c94edf90082fe6f4e599bc4288f2e002c3ae7dd7",
+      "result": [
+        {
+          "bucket": "2026-10-01 00:00:00",
+          "total_requests": 64,
+          "error_5xx": 5,
+          "unique_clients": 64,
+          "avg_latency_ms": 114.5
+        },
+        {
+          "bucket": "2026-10-01 00:15:00",
+          "total_requests": 64,
+          "error_5xx": 5,
+          "unique_clients": 64,
+          "avg_latency_ms": 124.4000015258789
+        },
+        {
+          "bucket": "2026-10-01 00:30:00",
+          "total_requests": 64,
+          "error_5xx": 6,
+          "unique_clients": 64,
+          "avg_latency_ms": 120.5
+        },
+        {
+          "bucket": "2026-10-01 00:45:00",
+          "total_requests": 0,
+          "error_5xx": 0,
+          "unique_clients": 0,
+          "avg_latency_ms": null
+        },
+        {
+          "bucket": "2026-10-01 01:00:00",
+          "total_requests": 64,
+          "error_5xx": 6,
+          "unique_clients": 64,
+          "avg_latency_ms": 129.10000610351562
+        },
+        {
+          "bucket": "2026-10-01 01:15:00",
+          "total_requests": 64,
+          "error_5xx": 6,
+          "unique_clients": 64,
+          "avg_latency_ms": 114.9000015258789
+        },
+        {
+          "bucket": "2026-10-01 01:30:00",
+          "total_requests": 64,
+          "error_5xx": 5,
+          "unique_clients": 64,
+          "avg_latency_ms": 124.80000305175781
+        },
+        {
+          "bucket": "2026-10-01 01:45:00",
+          "total_requests": 51,
+          "error_5xx": 5,
+          "unique_clients": 51,
+          "avg_latency_ms": 116.4000015258789
+        }
+      ],
+      "outputSha256": "b312ff4d4c3b9a3ae72fad609361117e2d2093c9cce4a0e716e70de97f49b775",
+      "execution": {
+        "durationMs": 1.4,
+        "summary": "Sort[root] ← Projection[root] ← HashJoin[root]",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 8,
+            "unit": "rows"
+          },
+          {
+            "label": "Coprocessor 下推算子",
+            "value": 2,
+            "unit": "ops"
+          },
+          {
+            "label": "计划算子总数",
+            "value": 17,
+            "unit": "ops"
+          }
+        ],
+        "plan": "+----------------------------------------+---------+---------+-----------+------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------+---------+\n| id                                     | estRows | actRows | task      | access object    | execution info                                                                                                                                                                                                                                | operator info                                                                                                                                                                                                                                                                                                                                                                  | memory    | disk    |\n+----------------------------------------+---------+---------+-----------+------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------+---------+\n| Sort_29                                | 1.80    | 8       | root      |                  | time:1.4ms, loops:2, RU:1.219424                                                                                                                                                                                                              | Column#18                                                                                                                                                                                                                                                                                                                                                                      | 5.90 KB   | 0 Bytes |\n| └─Projection_31                        | 1.80    | 8       | root      |                  | time:1.3ms, loops:3, Concurrency:OFF                                                                                                                                                                                                          | Column#18, coalesce(Column#29, 0)->Column#36, coalesce(Column#34, 0)->Column#37, coalesce(Column#31, 0)->Column#38, Column#35                                                                                                                                                                                                                                                  | 2.89 KB   | N/A     |\n|   └─HashJoin_33                        | 1.80    | 8       | root      |                  | time:1.26ms, loops:3, build_hash_table:{total:276.4µs, fetch:258µs, build:18.5µs}, probe:{concurrency:5, total:5.18ms, max:1.08ms, probe:17.4µs, fetch and wait:5.16ms}                                                                       | left outer join, equal:[eq(Column#18, Column#33)]                                                                                                                                                                                                                                                                                                                              | 2.57 KB   | 0 Bytes |\n|     ├─CTEFullScan_44(Build)            | 1.80    | 8       | root      | CTE:buckets AS b | time:182.8µs, loops:9                                                                                                                                                                                                                         | data:CTE_0                                                                                                                                                                                                                                                                                                                                                                     | 3.71 KB   | 0 Bytes |\n|     └─Projection_35(Probe)             | 348.00  | 7       | root      |                  | time:997.9µs, loops:2, Concurrency:OFF                                                                                                                                                                                                        | from_unixtime(mul(floor(div(cast(unix_timestamp(shop_lab.api_logs.created_at), decimal(20,0) BINARY), 900)), 900))->Column#33, Column#29, cast(Column#30, bigint BINARY)->Column#34, Column#31, round(Column#32, 1)->Column#35                                                                                                                                                 | 3.92 KB   | N/A     |\n|       └─Selection_36                   | 348.00  | 7       | root      |                  | time:971.7µs, loops:2                                                                                                                                                                                                                         | not(isnull(from_unixtime(mul(floor(div(cast(unix_timestamp(shop_lab.api_logs.created_at), decimal(20,0) BINARY), 900)), 900))))                                                                                                                                                                                                                                                | 3.92 KB   | N/A     |\n|         └─HashAgg_37                   | 435.00  | 7       | root      |                  | time:935.9µs, loops:3                                                                                                                                                                                                                         | group by:Column#53, funcs:count(1)->Column#29, funcs:sum(Column#49)->Column#30, funcs:count(distinct Column#50)->Column#31, funcs:avg(Column#51)->Column#32, funcs:firstrow(Column#52)->shop_lab.api_logs.created_at                                                                                                                                                           | 78.7 KB   | 0 Bytes |\n|           └─Projection_46              | 435.00  | 435     | root      |                  | time:719.7µs, loops:2, Concurrency:OFF                                                                                                                                                                                                        | cast(case(ge(shop_lab.api_logs.http_status, 500), 1, 0), decimal(20,0) BINARY)->Column#49, shop_lab.api_logs.client_id->Column#50, cast(shop_lab.api_logs.latency_ms, decimal(10,0) BINARY)->Column#51, shop_lab.api_logs.created_at->Column#52, from_unixtime(mul(floor(div(cast(unix_timestamp(shop_lab.api_logs.created_at), decimal(20,0) BINARY), 900)), 900))->Column#53 | 20.5 KB   | N/A     |\n|             └─TableReader_40           | 435.00  | 435     | root      |                  | time:392.4µs, loops:2, cop_task: {num: 2, max: 349.4µs, min: 173.2µs, avg: 261.3µs, p95: 349.4µs, copr_cache_hit_ratio: 0.00, build_task_duration: 18.6µs, max_distsql_concurrency: 1}, rpc_info:{Cop:{num_rpc:2, total_time:477.6µs}}        | data:Selection_39                                                                                                                                                                                                                                                                                                                                                              | 17.4 KB   | N/A     |\n|               └─Selection_39           | 435.00  | 435     | cop[tikv] |                  | tikv_task:{proc max:256.3µs, min:154.6µs, avg: 205.4µs, p80:256.3µs, p95:256.3µs, iters:0, tasks:2}                                                                                                                                           | ge(shop_lab.api_logs.created_at, 2026-10-01 00:00:00.000000), lt(shop_lab.api_logs.created_at, 2026-10-01 02:00:00.000000)                                                                                                                                                                                                                                                     | N/A       | N/A     |\n|                 └─TableFullScan_38     | 435.00  | 435     | cop[tikv] | table:api_logs   | tikv_task:{proc max:256.3µs, min:154.6µs, avg: 205.4µs, p80:256.3µs, p95:256.3µs, iters:0, tasks:2}                                                                                                                                           | keep order:false                                                                                                                                                                                                                                                                                                                                                               | N/A       | N/A     |\n| CTE_0                                  | 1.80    | 8       | root      |                  | time:182.8µs, loops:9                                                                                                                                                                                                                         | Recursive CTE                                                                                                                                                                                                                                                                                                                                                                  | 3.71 KB   | 0 Bytes |\n| ├─Projection_23(Seed Part)             | 1.00    | 1       | root      |                  | time:32.8µs, loops:2, Concurrency:OFF                                                                                                                                                                                                         | 2026-10-01 00:00:00->Column#2                                                                                                                                                                                                                                                                                                                                                  | 0 Bytes   | N/A     |\n| │ └─TableDual_24                       | 1.00    | 1       | root      |                  | time:1.24µs, loops:2                                                                                                                                                                                                                          | rows:1                                                                                                                                                                                                                                                                                                                                                                         | N/A       | N/A     |\n| └─Projection_25(Recursive Part)        | 0.80    | 7       | root      |                  | time:68.4µs, loops:15, Concurrency:OFF                                                                                                                                                                                                        | cast(timestampadd(MINUTE, 15, Column#3), datetime BINARY)->Column#5                                                                                                                                                                                                                                                                                                            | 380 Bytes | N/A     |\n|   └─Selection_26                       | 0.80    | 7       | root      |                  | time:39.2µs, loops:15                                                                                                                                                                                                                         | lt(Column#3, 2026-10-01 01:45:00.000000)                                                                                                                                                                                                                                                                                                                                       | 380 Bytes | N/A     |\n|     └─CTETable_27                      | 1.00    | 8       | root      |                  | time:13.3µs, loops:23                                                                                                                                                                                                                         | Scan on CTE_0                                                                                                                                                                                                                                                                                                                                                                  | N/A       | N/A     |\n+----------------------------------------+---------+---------+-----------+------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------+---------+"
+      }
+    },
+    {
+      "id": "04-window-topn-orders",
+      "title": "窗口函数替代 LATERAL 取每位 VIP 客户前 2 笔高额订单",
+      "category": "关联与窗口",
+      "notes": [
+        "TiDB 不支持 LATERAL 派生表；先通过窗口函数按 customer_id 分组编号再与 VIP 客户左连接，同样可保留无订单的 Customer-004。"
+      ],
+      "query": "-- 用窗口派生表 + LEFT JOIN 替代 LATERAL 获取每位 VIP 客户最高金额前 2 笔订单（保留无订单的 Customer-004）\nSELECT\n  c.id AS customer_id,\n  c.name AS customer_name,\n  ro.id AS order_id,\n  ro.total_cents,\n  ro.created_at\nFROM customers AS c\nLEFT JOIN (\n  SELECT\n    id,\n    customer_id,\n    total_cents,\n    created_at,\n    ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY total_cents DESC, id DESC) AS rn\n  FROM orders\n  WHERE status = 'PAID'\n) AS ro\n  ON ro.customer_id = c.id\n AND ro.rn <= 2\nWHERE c.tier = 'VIP'\nORDER BY c.id ASC, ro.total_cents DESC;\n",
+      "status": "passed",
+      "operation": "LEFT JOIN · ROW_NUMBER()",
+      "namespace": "shop_lab.customers ⋈ orders",
+      "inputSha256": "10a4b2bca015a972d42a341f1707be67aafa0c678bcda719a3511b268a35d36b",
+      "result": [
+        {
+          "customer_id": 1,
+          "customer_name": "Customer-001",
+          "order_id": 118,
+          "total_cents": 85942,
+          "created_at": "2026-10-01 00:59:00"
+        },
+        {
+          "customer_id": 1,
+          "customer_name": "Customer-001",
+          "order_id": 236,
+          "total_cents": 85384,
+          "created_at": "2026-10-01 01:58:00"
+        },
+        {
+          "customer_id": 2,
+          "customer_name": "Customer-002",
+          "order_id": 60,
+          "total_cents": 51640,
+          "created_at": "2026-10-01 00:30:00"
+        },
+        {
+          "customer_id": 2,
+          "customer_name": "Customer-002",
+          "order_id": 178,
+          "total_cents": 51082,
+          "created_at": "2026-10-01 01:29:00"
+        },
+        {
+          "customer_id": 3,
+          "customer_name": "Customer-003",
+          "order_id": 61,
+          "total_cents": 59559,
+          "created_at": "2026-10-01 00:30:30"
+        },
+        {
+          "customer_id": 3,
+          "customer_name": "Customer-003",
+          "order_id": 179,
+          "total_cents": 59001,
+          "created_at": "2026-10-01 01:29:30"
+        },
+        {
+          "customer_id": 4,
+          "customer_name": "Customer-004",
+          "order_id": null,
+          "total_cents": null,
+          "created_at": null
+        }
+      ],
+      "outputSha256": "5466fef81cd8102b9f351261c61732c9bfaa7e9f74a3e72c0df02a71fe6a745a",
+      "execution": {
+        "durationMs": 2.34,
+        "summary": "Sort[root] ← MergeJoin[root] ← Selection_23(Build)[root]",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 7,
+            "unit": "rows"
+          },
+          {
+            "label": "Coprocessor 下推算子",
+            "value": 4,
+            "unit": "ops"
+          },
+          {
+            "label": "计划算子总数",
+            "value": 11,
+            "unit": "ops"
+          }
+        ],
+        "plan": "+--------------------------------------+---------+---------+-----------+---------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------+---------+\n| id                                   | estRows | actRows | task      | access object | execution info                                                                                                                                                                                                                           | operator info                                                                                                                                                                      | memory    | disk    |\n+--------------------------------------+---------+---------+-----------+---------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------+---------+\n| Sort_14                              | 1.24    | 7       | root      |               | time:2.34ms, loops:2, RU:2.547919                                                                                                                                                                                                        | shop_lab.customers.id, shop_lab.orders.total_cents:desc                                                                                                                            | 2.21 KB   | 0 Bytes |\n| └─MergeJoin_17                       | 1.24    | 7       | root      |               | time:2.22ms, loops:2                                                                                                                                                                                                                     | left outer join, left key:shop_lab.customers.id, right key:shop_lab.orders.customer_id                                                                                             | 10.9 KB   | 0 Bytes |\n|   ├─Selection_23(Build)              | 748.00  | 116     | root      |               | time:2.17ms, loops:1                                                                                                                                                                                                                     | le(Column#15, 2)                                                                                                                                                                   | 59.7 KB   | N/A     |\n|   │ └─Window_24                      | 935.00  | 935     | root      |               | time:2.12ms, loops:2                                                                                                                                                                                                                     | row_number()->Column#15 over(partition by shop_lab.orders.customer_id order by shop_lab.orders.total_cents desc, shop_lab.orders.id desc rows between current row and current row) | N/A       | N/A     |\n|   │   └─Sort_31                      | 935.00  | 935     | root      |               | time:1.98ms, loops:2                                                                                                                                                                                                                     | shop_lab.orders.customer_id, shop_lab.orders.total_cents:desc, shop_lab.orders.id:desc                                                                                             | 64.8 KB   | 0 Bytes |\n|   │     └─TableReader_27             | 935.00  | 935     | root      |               | time:1.38ms, loops:2, cop_task: {num: 3, max: 557.5µs, min: 314.5µs, avg: 422.5µs, p95: 557.5µs, copr_cache_hit_ratio: 0.00, build_task_duration: 2.6µs, max_distsql_concurrency: 1}, rpc_info:{Cop:{num_rpc:3, total_time:1.21ms}}      | data:Selection_26                                                                                                                                                                  | 34.8 KB   | N/A     |\n|   │       └─Selection_26             | 935.00  | 935     | cop[tikv] |               | tikv_task:{proc max:515.4µs, min:283.1µs, avg: 365.6µs, p80:515.4µs, p95:515.4µs, iters:0, tasks:3}                                                                                                                                      | eq(shop_lab.orders.status, \"PAID\")                                                                                                                                                 | N/A       | N/A     |\n|   │         └─TableFullScan_25       | 1200.00 | 1200    | cop[tikv] | table:orders  | tikv_task:{proc max:515.4µs, min:283.1µs, avg: 365.6µs, p80:515.4µs, p95:515.4µs, iters:0, tasks:3}                                                                                                                                      | keep order:false                                                                                                                                                                   | N/A       | N/A     |\n|   └─TableReader_22(Probe)            | 0.06    | 4       | root      |               | time:30.6µs, loops:2, cop_task: {num: 1, max: 328.6µs, proc_keys: 0, copr_cache_hit_ratio: 0.00, build_task_duration: 20µs, max_distsql_concurrency: 1}, rpc_info:{Cop:{num_rpc:1, total_time:289.6µs}}                                  | data:Selection_21                                                                                                                                                                  | 387 Bytes | N/A     |\n|     └─Selection_21                   | 0.06    | 4       | cop[tikv] |               | tikv_task:{time:239.9µs, loops:0}                                                                                                                                                                                                        | eq(shop_lab.customers.tier, \"VIP\")                                                                                                                                                 | N/A       | N/A     |\n|       └─TableFullScan_20             | 60.00   | 60      | cop[tikv] | table:c       | tikv_task:{time:239.9µs, loops:0}                                                                                                                                                                                                        | keep order:true, stats:partial[tier:unInitialized]                                                                                                                                 | N/A       | N/A     |\n+--------------------------------------+---------+---------+-----------+---------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------+---------+"
+      }
+    },
+    {
+      "id": "05-recursive-cte-hierarchy",
+      "title": "递归 CTE 锚点扩宽与 LOCATE 有向图防环遍历",
+      "category": "关联与窗口",
+      "notes": [
+        "通过 CAST('/1/' AS CHAR(256)) 固定路径列宽，并用 LOCATE 阻断 4 -> 2 环边防止达到 cte_max_recursion_depth 报错。"
+      ],
+      "query": "-- 递归 CTE 锚点 CAST 扩宽与 LOCATE 防环遍历\nWITH RECURSIVE walk AS (\n  SELECT\n    1 AS node_id,\n    CAST('分布式网关层' AS CHAR(64)) AS node_name,\n    1 AS depth,\n    CAST('/1/' AS CHAR(256)) AS visited_path\n  UNION ALL\n  SELECT\n    e.child_id,\n    e.child_name,\n    w.depth + 1,\n    CONCAT(w.visited_path, e.child_id, '/')\n  FROM category_edges AS e\n  INNER JOIN walk AS w ON e.parent_id = w.node_id\n  WHERE w.depth < 10\n    AND LOCATE(CONCAT('/', e.child_id, '/'), w.visited_path) = 0\n)\nSELECT node_id, node_name, depth, visited_path\nFROM walk\nORDER BY depth, node_id;\n",
+      "status": "passed",
+      "operation": "WITH RECURSIVE",
+      "namespace": "shop_lab.category_edges",
+      "inputSha256": "ab600b731d251002031426c172951d7f692d944ef67f8e3d88e21a25c0980ce2",
+      "result": [
+        {
+          "node_id": 1,
+          "node_name": "分布式网关层",
+          "depth": 1,
+          "visited_path": "/1/"
+        },
+        {
+          "node_id": 2,
+          "node_name": "TiDB SQL 计算层",
+          "depth": 2,
+          "visited_path": "/1/2/"
+        },
+        {
+          "node_id": 3,
+          "node_name": "PD 调度与 TSO 授时层",
+          "depth": 2,
+          "visited_path": "/1/3/"
+        },
+        {
+          "node_id": 4,
+          "node_name": "TiKV Raft 存储层",
+          "depth": 3,
+          "visited_path": "/1/2/4/"
+        },
+        {
+          "node_id": 5,
+          "node_name": "TiFlash MPP 列存层",
+          "depth": 3,
+          "visited_path": "/1/2/5/"
+        }
+      ],
+      "outputSha256": "5170339af1cae732abf991e3ae6f317130161b13481cb5776bf293f16a1dfb61",
+      "execution": {
+        "durationMs": 2.45,
+        "summary": "Sort[root] ← CTEFullScan[root] ← CTE[root]",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 5,
+            "unit": "rows"
+          },
+          {
+            "label": "Coprocessor 下推算子",
+            "value": 1,
+            "unit": "ops"
+          },
+          {
+            "label": "计划算子总数",
+            "value": 12,
+            "unit": "ops"
+          }
+        ],
+        "plan": "+-------------------------------------+---------+---------+-----------+---------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------+---------+\n| id                                  | estRows | actRows | task      | access object | execution info                                                                                                                                                                                                                                | operator info                                                                                                                                                                                                                                                                                             | memory  | disk    |\n+-------------------------------------+---------+---------+-----------+---------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------+---------+\n| Sort_38                             | 2.33    | 5       | root      |               | time:2.45ms, loops:2, RU:1.430814                                                                                                                                                                                                             | Column#27, Column#25                                                                                                                                                                                                                                                                                      | 1.89 KB | 0 Bytes |\n| └─CTEFullScan_41                    | 2.33    | 5       | root      | CTE:walk      | time:2.31ms, loops:4                                                                                                                                                                                                                          | data:CTE_0                                                                                                                                                                                                                                                                                                | 9.92 KB | 0 Bytes |\n| CTE_0                               | 2.33    | 5       | root      |               | time:2.31ms, loops:4                                                                                                                                                                                                                          | Recursive CTE                                                                                                                                                                                                                                                                                             | 9.92 KB | 0 Bytes |\n| ├─Projection_16(Seed Part)          | 1.00    | 1       | root      |               | time:24.1µs, loops:2, Concurrency:OFF                                                                                                                                                                                                         | 1->Column#8, 分布式网关层->Column#9, 1->Column#10, /1/->Column#11                                                                                                                                                                                                                                         | 0 Bytes | N/A     |\n| │ └─TableDual_17                    | 1.00    | 1       | root      |               | time:2.05µs, loops:2                                                                                                                                                                                                                          | rows:1                                                                                                                                                                                                                                                                                                    | N/A     | N/A     |\n| └─Projection_21(Recursive Part)     | 1.33    | 4       | root      |               | time:2.17ms, loops:5, Concurrency:OFF                                                                                                                                                                                                         | cast(shop_lab.category_edges.child_id, bigint BINARY)->Column#21, cast(shop_lab.category_edges.child_name, var_string(64))->Column#22, cast(plus(Column#17, 1), bigint BINARY)->Column#23, cast(concat(Column#18, cast(shop_lab.category_edges.child_id, var_string(20)), /), var_string(256))->Column#24 | 1.98 KB | N/A     |\n|   └─Projection_22                   | 1.33    | 4       | root      |               | time:2.15ms, loops:5, Concurrency:OFF                                                                                                                                                                                                         | shop_lab.category_edges.child_id, shop_lab.category_edges.child_name, Column#17, Column#18                                                                                                                                                                                                                | 1.98 KB | N/A     |\n|     └─IndexJoin_27                  | 1.33    | 4       | root      |               | time:2.14ms, loops:5, inner:{total:1.38ms, concurrency:5, task:3, construct:42.5µs, fetch:1.32ms, build:10.2µs}, probe:88µs                                                                                                                   | inner join, inner:TableReader_24, outer key:Column#15, inner key:shop_lab.category_edges.parent_id, equal cond:eq(Column#15, shop_lab.category_edges.parent_id), other cond:eq(locate(concat(\"/\", cast(shop_lab.category_edges.child_id, var_string(20)), \"/\"), Column#18), 0)                            | 81.9 KB | N/A     |\n|       ├─Selection_34(Build)         | 0.80    | 5       | root      |               | time:126.1µs, loops:9                                                                                                                                                                                                                         | lt(Column#17, 10), not(isnull(Column#15))                                                                                                                                                                                                                                                                 | 1.98 KB | N/A     |\n|       │ └─CTETable_35               | 1.00    | 5       | root      |               | time:19.4µs, loops:12                                                                                                                                                                                                                         | Scan on CTE_0                                                                                                                                                                                                                                                                                             | N/A     | N/A     |\n|       └─TableReader_24(Probe)       | 0.80    | 5       | root      |               | time:912.4µs, loops:6, cop_task: {num: 3, max: 215.5µs, min: 120.7µs, avg: 169.9µs, p95: 215.5µs, copr_cache_hit_ratio: 0.00, build_task_duration: 88.9µs, max_distsql_concurrency: 1}, rpc_info:{Cop:{num_rpc:3, total_time:438.4µs}}        | data:TableRangeScan_23                                                                                                                                                                                                                                                                                    | N/A     | N/A     |\n|         └─TableRangeScan_23         | 0.80    | 5       | cop[tikv] | table:e       | tikv_task:{proc max:141.3µs, min:83.5µs, avg: 111.5µs, p80:141.3µs, p95:141.3µs, iters:0, tasks:3}                                                                                                                                            | range: decided by [eq(shop_lab.category_edges.parent_id, Column#15)], keep order:false                                                                                                                                                                                                                    | N/A     | N/A     |\n+-------------------------------------+---------+---------+-----------+---------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------+---------+"
+      }
+    },
+    {
+      "id": "06-window-moving-frame",
+      "title": "窗口分组 Top-N 与同组营收占比单趟计算",
+      "category": "关联与窗口",
+      "notes": [
+        "在同一层窗口扫描中同时计算品类内排名与占该品类总营收百分比。"
+      ],
+      "query": "-- 窗口分组 Top-2 同步计算单品占所属品类总营收百分比\nSELECT\n  category,\n  sku,\n  product_name,\n  revenue_cents,\n  share_pct,\n  rn\nFROM (\n  SELECT\n    category,\n    sku,\n    product_name,\n    revenue_cents,\n    ROUND(revenue_cents * 100.0 / SUM(revenue_cents) OVER (PARTITION BY category), 2) AS share_pct,\n    ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue_cents DESC, sku ASC) AS rn\n  FROM product_sales\n) AS ranked\nWHERE rn <= 2\nORDER BY category ASC, rn ASC;\n",
+      "status": "passed",
+      "operation": "ROW_NUMBER · SUM OVER",
+      "namespace": "shop_lab.product_sales",
+      "inputSha256": "200b4f35f59d3353fe1cf8ddc898654793997379d6e85d02227a7bbe321b283d",
+      "result": [
+        {
+          "category": "分布式存储",
+          "sku": "SKU-TIDB-01",
+          "product_name": "TiKV 多副本存储引擎",
+          "revenue_cents": 1420000,
+          "share_pct": 44.099998474121094,
+          "rn": 1
+        },
+        {
+          "category": "分布式存储",
+          "sku": "SKU-TIDB-02",
+          "product_name": "TiFlash 实时列存引擎",
+          "revenue_cents": 1180000,
+          "share_pct": 36.650001525878906,
+          "rn": 2
+        },
+        {
+          "category": "数据生态流转",
+          "sku": "SKU-CDC-01",
+          "product_name": "TiCDC 增量日志同步器",
+          "revenue_cents": 980000,
+          "share_pct": 44.95000076293945,
+          "rn": 1
+        },
+        {
+          "category": "数据生态流转",
+          "sku": "SKU-CDC-02",
+          "product_name": "DM 数据迁移聚合网关",
+          "revenue_cents": 760000,
+          "share_pct": 34.86000061035156,
+          "rn": 2
+        }
+      ],
+      "outputSha256": "ea850c5af318564cebd7228e831125c6fdf8dcb775df7e49d11b334706185525",
+      "execution": {
+        "durationMs": 0.442,
+        "summary": "Sort[root] ← Projection[root] ← Selection[root]",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "Coprocessor 下推算子",
+            "value": 1,
+            "unit": "ops"
+          },
+          {
+            "label": "计划算子总数",
+            "value": 8,
+            "unit": "ops"
+          }
+        ],
+        "plan": "+------------------------------------+---------+---------+-----------+---------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------+---------+\n| id                                 | estRows | actRows | task      | access object       | execution info                                                                                                                                                                                               | operator info                                                                                                                                                                                                                                                     | memory    | disk    |\n+------------------------------------+---------+---------+-----------+---------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------+---------+\n| Sort_12                            | 4.80    | 4       | root      |                     | time:441.8µs, loops:2, RU:0.484079                                                                                                                                                                           | shop_lab.product_sales.category, Column#7                                                                                                                                                                                                                         | 4.07 KB   | 0 Bytes |\n| └─Projection_15                    | 4.80    | 4       | root      |                     | time:201.4µs, loops:2, Concurrency:OFF                                                                                                                                                                       | shop_lab.product_sales.category, shop_lab.product_sales.sku, shop_lab.product_sales.product_name, shop_lab.product_sales.revenue_cents, round(div(mul(cast(shop_lab.product_sales.revenue_cents, decimal(20,0) BINARY), 100.0), Column#8), 2)->Column#9, Column#7 | 4.01 KB   | N/A     |\n|   └─Selection_16                   | 4.80    | 4       | root      |                     | time:177.3µs, loops:2                                                                                                                                                                                        | le(Column#7, 2)                                                                                                                                                                                                                                                   | 4.01 KB   | N/A     |\n|     └─Window_17                    | 6.00    | 6       | root      |                     | time:157.5µs, loops:3                                                                                                                                                                                        | sum(cast(shop_lab.product_sales.revenue_cents, decimal(20,0) BINARY))->Column#8 over(partition by shop_lab.product_sales.category)                                                                                                                                | N/A       | N/A     |\n|       └─Window_18                  | 6.00    | 6       | root      |                     | time:139.1µs, loops:2                                                                                                                                                                                        | row_number()->Column#7 over(partition by shop_lab.product_sales.category order by shop_lab.product_sales.revenue_cents desc, shop_lab.product_sales.sku rows between current row and current row)                                                                 | N/A       | N/A     |\n|         └─Sort_22                  | 6.00    | 6       | root      |                     | time:98µs, loops:2                                                                                                                                                                                           | shop_lab.product_sales.category, shop_lab.product_sales.revenue_cents:desc, shop_lab.product_sales.sku                                                                                                                                                            | 2.33 KB   | 0 Bytes |\n|           └─TableReader_21         | 6.00    | 6       | root      |                     | time:49.2µs, loops:2, cop_task: {num: 1, max: 125.8µs, proc_keys: 0, copr_cache_hit_ratio: 0.00, build_task_duration: 9.6µs, max_distsql_concurrency: 1}, rpc_info:{Cop:{num_rpc:1, total_time:111.5µs}}     | data:TableFullScan_20                                                                                                                                                                                                                                             | 750 Bytes | N/A     |\n|             └─TableFullScan_20     | 6.00    | 6       | cop[tikv] | table:product_sales | tikv_task:{time:74.8µs, loops:0}                                                                                                                                                                             | keep order:false                                                                                                                                                                                                                                                  | N/A       | N/A     |\n+------------------------------------+---------+---------+-----------+---------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------+---------+"
+      }
+    },
+    {
+      "id": "07-json-multivalued-index",
+      "title": "JSON 多值数组索引与 MEMBER OF 精准过滤",
+      "category": "JSON 与检索",
+      "notes": [
+        "利用 TiDB 多值索引 CAST(tags->'$' AS CHAR(32) ARRAY) 配合 'flash_sale' MEMBER OF (tags) 加速 JSON 标签检索。"
+      ],
+      "query": "-- 命中 JSON 多值索引 idx_orders_tags_mv 加速数组标签过滤并提取嵌套属性\nSELECT\n  id,\n  customer_id,\n  meta->>'$.channel' AS channel,\n  tags,\n  total_cents\nFROM orders\nWHERE 'flash_sale' MEMBER OF (tags)\nORDER BY id ASC\nLIMIT 6;\n",
+      "status": "passed",
+      "operation": "Multi-Valued Index · MEMBER OF",
+      "namespace": "shop_lab.orders",
+      "inputSha256": "e9b6de5d90681e3d74674e211658f247424e1e29517ef31d11f7527a07dfa8b0",
+      "result": [
+        {
+          "id": 80,
+          "customer_id": 22,
+          "channel": "enterprise_api",
+          "tags": [
+            "flash_sale",
+            "featured"
+          ],
+          "total_cents": 40020
+        },
+        {
+          "id": 160,
+          "customer_id": 43,
+          "channel": "enterprise_api",
+          "tags": [
+            "flash_sale",
+            "featured"
+          ],
+          "total_cents": 78540
+        },
+        {
+          "id": 240,
+          "customer_id": 5,
+          "channel": "enterprise_api",
+          "tags": [
+            "flash_sale",
+            "featured"
+          ],
+          "total_cents": 32060
+        },
+        {
+          "id": 320,
+          "customer_id": 26,
+          "channel": "enterprise_api",
+          "tags": [
+            "flash_sale",
+            "featured"
+          ],
+          "total_cents": 70580
+        },
+        {
+          "id": 400,
+          "customer_id": 47,
+          "channel": "enterprise_api",
+          "tags": [
+            "flash_sale",
+            "featured"
+          ],
+          "total_cents": 24100
+        },
+        {
+          "id": 480,
+          "customer_id": 9,
+          "channel": "enterprise_api",
+          "tags": [
+            "flash_sale",
+            "featured"
+          ],
+          "total_cents": 62620
+        }
+      ],
+      "outputSha256": "a8298972489779d751dab67f6e95db46d599f08a44d3b1f68f3d5c70032dc588",
+      "execution": {
+        "durationMs": 1.52,
+        "summary": "Projection[root] ← Limit[root] ← TableReader[root]",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "Coprocessor 下推算子",
+            "value": 3,
+            "unit": "ops"
+          },
+          {
+            "label": "计划算子总数",
+            "value": 6,
+            "unit": "ops"
+          }
+        ],
+        "plan": "+--------------------------------+---------+---------+-----------+---------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------+------+\n| id                             | estRows | actRows | task      | access object | execution info                                                                                                                                                                                                         | operator info                                                                                                                                                                                          | memory  | disk |\n+--------------------------------+---------+---------+-----------+---------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------+------+\n| Projection_7                   | 6.00    | 6       | root      |               | time:1.52ms, loops:2, RU:0.823134, Concurrency:OFF                                                                                                                                                                     | shop_lab.orders.id, shop_lab.orders.customer_id, json_unquote(cast(json_extract(shop_lab.orders.meta, $.channel), var_string(16777216)))->Column#11, shop_lab.orders.tags, shop_lab.orders.total_cents | 1.48 KB | N/A  |\n| └─Limit_11                     | 6.00    | 6       | root      |               | time:1.46ms, loops:2                                                                                                                                                                                                   | offset:0, count:6                                                                                                                                                                                      | N/A     | N/A  |\n|   └─TableReader_20             | 6.00    | 6       | root      |               | time:1.46ms, loops:1, cop_task: {num: 1, max: 1.3ms, proc_keys: 0, tot_proc: 1ms, copr_cache_hit_ratio: 0.00, build_task_duration: 19.6µs, max_distsql_concurrency: 1}, rpc_info:{Cop:{num_rpc:1, total_time:1.24ms}}  | data:Limit_19                                                                                                                                                                                          | 1.11 KB | N/A  |\n|     └─Limit_19                 | 6.00    | 6       | cop[tikv] |               | tikv_task:{time:1.15ms, loops:0}, time_detail: {total_process_time: 1ms}                                                                                                                                               | offset:0, count:6                                                                                                                                                                                      | N/A     | N/A  |\n|       └─Selection_18           | 6.00    | 15      | cop[tikv] |               | tikv_task:{time:1.15ms, loops:0}                                                                                                                                                                                       | json_memberof(cast(\"flash_sale\", json BINARY), shop_lab.orders.tags)                                                                                                                                   | N/A     | N/A  |\n|         └─TableFullScan_17     | 7.50    | 15      | cop[tikv] | table:orders  | tikv_task:{time:1.15ms, loops:0}                                                                                                                                                                                       | keep order:true, stats:partial[tags:unInitialized]                                                                                                                                                     | N/A     | N/A  |\n+--------------------------------+---------+---------+-----------+---------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------+------+"
+      }
+    },
+    {
+      "id": "08-upsert-pessimistic-txn",
+      "title": "悲观事务幂等 ON DUPLICATE KEY UPDATE 配额累加",
+      "category": "幂等写入",
+      "notes": [
+        "注意与 MySQL 8.4 的分叉：TiDB 8.5 暂未引入 INSERT ... AS new 行别名，仍使用标准 VALUES(col) 引用待写入值；采集脚本在回滚事务中捕获合并后状态与 EXPLAIN ANALYZE 计划。"
+      ],
+      "query": "-- 悲观事务幂等 Upsert：TiDB 8.5 仍使用 VALUES(col) 引用待插入新值（暂不支持 MySQL 8.0.19+ 的 AS new 别名）\nINSERT INTO api_quotas (app_id, daily_limit, used_calls, updated_at)\nVALUES\n  ('app-checkout', 50000, 260, '2026-10-01 09:30:00'),\n  ('app-tidb-sync', 15000, 40, '2026-10-01 09:30:00')\nON DUPLICATE KEY UPDATE\n  daily_limit = VALUES(daily_limit),\n  used_calls = api_quotas.used_calls + VALUES(used_calls),\n  updated_at = VALUES(updated_at);\n",
+      "status": "passed",
+      "operation": "ON DUPLICATE KEY · VALUES()",
+      "namespace": "shop_lab.api_quotas（事务回滚隔离）",
+      "inputSha256": "c65685ffb67d2811fff0be818d8817682714cc25e6ed7bcd1aa418673442b660",
+      "result": [
+        {
+          "app_id": "app-analytics",
+          "daily_limit": 20000,
+          "used_calls": 350,
+          "updated_at": "2026-10-01 09:00:00"
+        },
+        {
+          "app_id": "app-checkout",
+          "daily_limit": 50000,
+          "used_calls": 1660,
+          "updated_at": "2026-10-01 09:30:00"
+        },
+        {
+          "app_id": "app-tidb-sync",
+          "daily_limit": 15000,
+          "used_calls": 40,
+          "updated_at": "2026-10-01 09:30:00"
+        }
+      ],
+      "outputSha256": "a32a9cfdd390a8faf86b0887b1266ba5e476e2d93f9feeeb3f24893e9e4be4ac",
+      "execution": {
+        "durationMs": 0.428,
+        "summary": "Insert[root]",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 3,
+            "unit": "rows"
+          },
+          {
+            "label": "Coprocessor 下推算子",
+            "value": 0,
+            "unit": "ops"
+          },
+          {
+            "label": "计划算子总数",
+            "value": 1,
+            "unit": "ops"
+          }
+        ],
+        "plan": "+----------+---------+---------+------+---------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------+-----------+------+\n| id       | estRows | actRows | task | access object | execution info                                                                                                                                                                              | operator info | memory    | disk |\n+----------+---------+---------+------+---------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------+-----------+------+\n| Insert_1 | N/A     | 0       | root |               | time:428.3µs, loops:2, prepare: 40.2µs, check_insert: {total_time: 266.1µs, mem_insert_time: 104.5µs, prefetch: 161.6µs, rpc:{BatchGet:{num_rpc:1, total_time:104.5µs}}}, RU:2.175000       | N/A           | 616 Bytes | N/A  |\n+----------+---------+---------+------+---------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------+-----------+------+"
+      }
+    }
+  ]
+}

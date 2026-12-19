@@ -19,8 +19,8 @@ TiDB 是一款开源分布式关系型 NewSQL 数据库，具备强一致性分�
 
 ## 推荐学习路线
 
-[安装与环境](./install) → [核心概念](./core-concepts) → [命令行工具](./cli) → [完整版本目录](./version/)。先完成最小示例，再阅读版本差异。
+[安装与环境](./install) → [核心概念](./core-concepts) → [命令行工具](./cli) → [常用查询语法](./syntax/) → [示例数据操作](./sample-data-ops) → [完整版本目录](./version/)。先完成最小示例，再结合 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects) 和版本目录核对选型差异。
 
 ## 实验入口与范围
 
-本产品没有对应的浏览器执行引擎；[🧪 实验台](/playground/)列出本站实际可运行的数据库。 [Docker 验证证据](./DockerTooling)列出本产品已采集结果与缺口；阅读证据不等同于启动服务或证明所有功能已验证。
+本产品没有对应的浏览器执行引擎；[示例数据操作](./sample-data-ops)展示 Docker（TiDB 8.5.0）实测采集的分布式 SQL 结果与 `EXPLAIN ANALYZE` 算子树（含 `cop[tikv]` 下推），[🧪 实验台](/playground/)列出本站实际可在浏览器运行的数据库。 [Docker 验证证据](./DockerTooling)列出本产品已采集结果与缺口；阅读证据不等同于启动服务或证明所有功能已验证。

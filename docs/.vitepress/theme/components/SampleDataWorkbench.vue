@@ -9,8 +9,19 @@ import {
   sampleResultTable,
   sampleStatusLabels,
   type SampleDataset,
+  type SampleLanguage,
 } from '../data/sampleData';
 import SampleQueryCode from './SampleQueryCode.vue';
+
+const LANGUAGE_LABELS: Record<SampleLanguage, string> = {
+  javascript: 'JavaScript',
+  sql: 'SQL',
+  json: 'JSON DSL',
+  cypher: 'Cypher',
+  cql: 'CQL',
+  flux: 'Flux',
+  redis: 'CLI 命令',
+};
 
 const props = defineProps<{ datasetUrl: string }>();
 const uid = useId();
@@ -47,17 +58,17 @@ const planDisplay = computed(() => {
     ? { code: plan, language: 'text' as const }
     : { code: JSON.stringify(plan, null, 2), language: 'json' as const };
 });
-const queryLanguageLabel = computed(() => {
-  if (dataset.value?.language === 'javascript') return 'JavaScript';
-  if (dataset.value?.language === 'json') return 'JSON DSL';
-  return 'SQL';
-});
+const queryLanguageLabel = computed(() => (dataset.value ? LANGUAGE_LABELS[dataset.value.language] : 'SQL'));
 const queryDisplay = computed(() => {
   const query = selected.value?.query ?? '';
-  if (dataset.value?.language === 'json') return { code: query.trim(), comments: '' };
-  const comments = query.match(dataset.value?.language === 'sql'
+  const lang = dataset.value?.language;
+  if (lang === 'json') return { code: query.trim(), comments: '' };
+  const pattern = lang === 'sql' || lang === 'cql'
     ? /^(?:[ \t]*--[^\r\n]*(?:\r?\n|$))+/
-    : /^(?:[ \t]*\/\/[^\r\n]*(?:\r?\n|$))+/)?.[0] ?? '';
+    : lang === 'redis'
+      ? /^(?:[ \t]*#[^\r\n]*(?:\r?\n|$))+/
+      : /^(?:[ \t]*\/\/[^\r\n]*(?:\r?\n|$))+/;
+  const comments = query.match(pattern)?.[0] ?? '';
   return { code: query.slice(comments.length).trim(), comments: comments.trim() };
 });
 

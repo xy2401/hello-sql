@@ -183,6 +183,16 @@ const singlePageSyntaxDatabaseIds = new Set([
   'clickhouse',
   'timescaledb',
   'elasticsearch',
+  'tidb',
+  'cockroachdb',
+  'opensearch',
+  'couchdb',
+  'neo4j',
+  'influxdb',
+  'redis',
+  'valkey',
+  'cassandra',
+  'scylladb',
 ]);
 const sqlSampleOpsDatabaseIds = new Set([
   'postgresql',
@@ -195,6 +205,16 @@ const sqlSampleOpsDatabaseIds = new Set([
   'clickhouse',
   'timescaledb',
   'elasticsearch',
+  'tidb',
+  'cockroachdb',
+  'opensearch',
+  'couchdb',
+  'neo4j',
+  'influxdb',
+  'redis',
+  'valkey',
+  'cassandra',
+  'scylladb',
 ]);
 
 function databaseProductSidebar(id: string, name: string, link: string) {

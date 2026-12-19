@@ -87,7 +87,7 @@ const examples = meta.files.map(item => {
 });
 
 const bundleLanguage = meta.language || 'sql';
-if (!['sql', 'json', 'javascript'].includes(bundleLanguage)) {
+if (!['sql', 'json', 'javascript', 'cypher', 'cql', 'flux', 'redis'].includes(bundleLanguage)) {
   throw new Error(`Unsupported sample bundle language: ${bundleLanguage}`);
 }
 

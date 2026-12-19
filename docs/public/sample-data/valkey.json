@@ -1,0 +1,855 @@
+{
+  "schemaVersion": 1,
+  "id": "valkey-samples",
+  "title": "Valkey 9.0 字段级 Hash TTL (HEXPIRE)、Stream 消费组与 COMMANDLOG 剖析示例",
+  "description": "覆盖 SCAN 非阻塞类型游标、ZRANGE BYSCORE REV 开区间深分页、Valkey 9.0 标志性 Hash 字段级过期 HEXPIRE / HTTL 三态区分、HMGET 15 分钟分桶与缺桶 null 对齐、PFCOUNT 跨地域 HyperLogLog 并集去重、ZINTER 多维加权排行榜、SET NX EX GET 原子幂等锁以及 Stream 消费组 XREADGROUP + XPENDING 的实测结果与 COMMANDLOG SLOW 微秒耗时 + OBJECT ENCODING / MEMORY USAGE 剖析。",
+  "language": "redis",
+  "defaultExampleId": "01-scan-prefix-type-cursor",
+  "source": {
+    "label": "Hello Docker · Valkey 9.0 字段级 Hash TTL (HEXPIRE)、Stream 消费组与 COMMANDLOG 剖析示例",
+    "url": "https://github.com/xy2401/hello-docker/tree/main/compose/valkey-samples",
+    "recordedAt": "2026-12-19T08:28:22.605Z",
+    "engine": "Valkey 9.0.5 · Field-TTL & Stream Engine",
+    "runId": "20261219T082822Z-39",
+    "license": "MIT",
+    "manifestSha256": "63d3ac0e00c2ba8675a027400669173c64bf0ca3d2158c04a9f402d2c996d628",
+    "recordedManifestSha256": "63d3ac0e00c2ba8675a027400669173c64bf0ca3d2158c04a9f402d2c996d628",
+    "note": "所有输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。"
+  },
+  "examples": [
+    {
+      "id": "01-scan-prefix-type-cursor",
+      "title": "SCAN 非阻塞前缀与 TYPE hash 游标遍历活跃会话",
+      "category": "筛选与分页",
+      "notes": [
+        "通过 SCAN 0 MATCH session:vip:* COUNT 20 TYPE hash 渐进式扫描，避免 KEYS * 阻塞单线程/多 I/O 线程命令分发。"
+      ],
+      "query": "# 非阻塞游标扫描 VIP 会话 Hash 键\nSCAN 0 MATCH session:vip:* COUNT 20 TYPE hash\n",
+      "status": "passed",
+      "operation": "SCAN · MATCH · TYPE",
+      "namespace": "db0 (session:vip:*)",
+      "inputSha256": "1adeb720c319445f084c89936a97edecd11feb78d9784d88ee4418fce423fa99",
+      "result": [
+        {
+          "seq": 1,
+          "matched_key": "session:vip:CUST-01",
+          "next_cursor": "0"
+        },
+        {
+          "seq": 2,
+          "matched_key": "session:vip:CUST-02",
+          "next_cursor": "0"
+        },
+        {
+          "seq": 3,
+          "matched_key": "session:vip:CUST-04",
+          "next_cursor": "0"
+        }
+      ],
+      "outputSha256": "930902f135bfb0f9ea248efb8a1cec56bca71919f89fdf9531552c60dd260443",
+      "execution": {
+        "durationMs": 0.023,
+        "summary": "编码 listpack (hash) · COMMANDLOG 23 µs",
+        "metrics": [
+          {
+            "label": "执行指令数",
+            "value": 1,
+            "unit": "cmds"
+          },
+          {
+            "label": "服务端耗时",
+            "value": 23,
+            "unit": "µs"
+          },
+          {
+            "label": "目标键内存",
+            "value": 136,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "Valkey 9.0 COMMANDLOG SLOW (0 µs threshold) + OBJECT ENCODING + MEMORY USAGE",
+          "target_key": "session:vip:CUST-01",
+          "key_type": "hash",
+          "object_encoding": "listpack",
+          "memory_usage_bytes": 136,
+          "total_server_exec_us": 23,
+          "commands_profiled": [
+            {
+              "duration_us": 8,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 9,
+              "argv": [
+                "SCAN",
+                "0",
+                "MATCH",
+                "session:vip:*",
+                "COUNT",
+                "20",
+                "TYPE",
+                "hash"
+              ]
+            },
+            {
+              "duration_us": 6,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "02-zrange-byscore-cursor",
+      "title": "ZRANGE BYSCORE REV 开区间分数游标翻页",
+      "category": "筛选与分页",
+      "notes": [
+        "使用开区间上限 (1790815200 跳过上一页最后一条时间戳，配合 LIMIT 0 4 稳定拉取下一页事件。"
+      ],
+      "query": "# 统一 ZRANGE BYSCORE REV 开区间分数游标分页\nZRANGE zset:events:timeline (1790815200 1790812800 BYSCORE REV WITHSCORES LIMIT 0 4\n",
+      "status": "passed",
+      "operation": "ZRANGE · BYSCORE · REV · LIMIT",
+      "namespace": "db0 (zset:events:timeline)",
+      "inputSha256": "337e16b3b3de9a1d44069d857a2c3ddaf07a376351f22ad069441a913a8e58c8",
+      "result": [
+        {
+          "rank": 1,
+          "member": "EVT-1007",
+          "score": 1790815080
+        },
+        {
+          "rank": 2,
+          "member": "EVT-1006",
+          "score": 1790814660
+        },
+        {
+          "rank": 3,
+          "member": "EVT-1005",
+          "score": 1790814300
+        },
+        {
+          "rank": 4,
+          "member": "EVT-1004",
+          "score": 1790814120
+        }
+      ],
+      "outputSha256": "142fd6026beeba795470287b901e677fe87df1646d202cd4237e5d1392a37050",
+      "execution": {
+        "durationMs": 0.054,
+        "summary": "编码 listpack (zset) · COMMANDLOG 54 µs",
+        "metrics": [
+          {
+            "label": "执行指令数",
+            "value": 1,
+            "unit": "cmds"
+          },
+          {
+            "label": "服务端耗时",
+            "value": 54,
+            "unit": "µs"
+          },
+          {
+            "label": "目标键内存",
+            "value": 200,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "Valkey 9.0 COMMANDLOG SLOW (0 µs threshold) + OBJECT ENCODING + MEMORY USAGE",
+          "target_key": "zset:events:timeline",
+          "key_type": "zset",
+          "object_encoding": "listpack",
+          "memory_usage_bytes": 200,
+          "total_server_exec_us": 54,
+          "commands_profiled": [
+            {
+              "duration_us": 7,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 42,
+              "argv": [
+                "ZRANGE",
+                "zset:events:timeline",
+                "(1790815200",
+                "1790812800",
+                "BYSCORE",
+                "REV",
+                "WITHSCORES",
+                "LIMIT",
+                "0",
+                "4"
+              ]
+            },
+            {
+              "duration_us": 5,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "03-hexpire-field-level-ttl",
+      "title": "Valkey 9.0 Hash 字段级过期 HEXPIRE 与 HTTL 三态（-1 永不过期 / 正数秒 / -2 缺失）",
+      "category": "筛选与分页",
+      "notes": [
+        "Valkey 9.0 原生支持在同一 Hash 内仅对短期凭证字段（otp_token、temp_ticket）设置独立 TTL，避免拆成大量顶层小键；HTTL 返回 -1（永久字段）、剩余秒数或 -2（字段不存在）。"
+      ],
+      "query": "# Valkey 9.0 Hash 字段级独立过期：仅对短期凭证字段设 1800s TTL，再用 HTTL 核验三态返回值\nHEXPIRE session:vip:CUST-01 1800 NX FIELDS 2 otp_token temp_ticket\nHTTL session:vip:CUST-01 FIELDS 3 tier otp_token nonexistent_field\n",
+      "status": "passed",
+      "operation": "HEXPIRE · NX · HTTL",
+      "namespace": "db0 (session:vip:CUST-01)",
+      "inputSha256": "777bcf18a30e907c6316d61d2eae8587a9c2f3dade38817dbc5bca669920a89e",
+      "result": [
+        {
+          "hash_field": "tier",
+          "httl_seconds": -1,
+          "meaning": "-1 表示该 Hash 字段无过期时间（永久保留）"
+        },
+        {
+          "hash_field": "otp_token",
+          "httl_seconds": 1800,
+          "meaning": "正整数表示该 Hash 字段独立剩余存活秒数"
+        },
+        {
+          "hash_field": "nonexistent_field",
+          "httl_seconds": -2,
+          "meaning": "-2 表示该字段在 Hash 中不存在"
+        }
+      ],
+      "outputSha256": "5e9a2dbb7ced193128a9b9d2babd41d62854112ae1bf679fc343b2918edebc6d",
+      "execution": {
+        "durationMs": 0.046,
+        "summary": "编码 hashtable (hash) · COMMANDLOG 46 µs",
+        "metrics": [
+          {
+            "label": "执行指令数",
+            "value": 2,
+            "unit": "cmds"
+          },
+          {
+            "label": "服务端耗时",
+            "value": 46,
+            "unit": "µs"
+          },
+          {
+            "label": "目标键内存",
+            "value": 336,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "Valkey 9.0 COMMANDLOG SLOW (0 µs threshold) + OBJECT ENCODING + MEMORY USAGE",
+          "target_key": "session:vip:CUST-01",
+          "key_type": "hash",
+          "object_encoding": "hashtable",
+          "memory_usage_bytes": 336,
+          "total_server_exec_us": 46,
+          "commands_profiled": [
+            {
+              "duration_us": 8,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 22,
+              "argv": [
+                "HEXPIRE",
+                "session:vip:CUST-01",
+                "1800",
+                "NX",
+                "FIELDS",
+                "2",
+                "otp_token",
+                "temp_ticket"
+              ]
+            },
+            {
+              "duration_us": 7,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 4,
+              "argv": [
+                "HTTL",
+                "session:vip:CUST-01",
+                "FIELDS",
+                "3",
+                "tier",
+                "otp_token",
+                "nonexistent_field"
+              ]
+            },
+            {
+              "duration_us": 5,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "04-hmget-15m-bucket-gapfill",
+      "title": "紧凑 listpack Hash 15 分钟指标分桶批量读取与空桶补零",
+      "category": "聚合与分桶",
+      "notes": [
+        "单实例天级 96 个 15 分钟桶存入单个紧凑 listpack Hash 键，缺失的 00:45 窗口在 HMGET 中精确返回 null，便于网关层统一补 0。"
+      ],
+      "query": "# 紧凑 listpack Hash 批量拉取 6 个连续 15 分钟桶（00:45 空桶返回 null）\nHMGET metrics:15m:edge-gw-01 00:00 00:15 00:30 00:45 01:00 01:15\n",
+      "status": "passed",
+      "operation": "HMGET · listpack bucket",
+      "namespace": "db0 (metrics:15m:edge-gw-01)",
+      "inputSha256": "8faca6d61ff0dee879cc11ae16a96901ecd797ceef03838011d4cf50d4620438",
+      "result": [
+        {
+          "bucket_15m": "2026-10-01T00:00:00Z",
+          "raw_hash_value": "412",
+          "gapfilled_requests": 412
+        },
+        {
+          "bucket_15m": "2026-10-01T00:15:00Z",
+          "raw_hash_value": "365",
+          "gapfilled_requests": 365
+        },
+        {
+          "bucket_15m": "2026-10-01T00:30:00Z",
+          "raw_hash_value": "490",
+          "gapfilled_requests": 490
+        },
+        {
+          "bucket_15m": "2026-10-01T00:45:00Z",
+          "raw_hash_value": null,
+          "gapfilled_requests": 0
+        },
+        {
+          "bucket_15m": "2026-10-01T01:00:00Z",
+          "raw_hash_value": "318",
+          "gapfilled_requests": 318
+        },
+        {
+          "bucket_15m": "2026-10-01T01:15:00Z",
+          "raw_hash_value": "205",
+          "gapfilled_requests": 205
+        }
+      ],
+      "outputSha256": "fbb54c7c97dac1930d00efaa5dc07f0bfccc143b4cd72c0923b4ee6d02aba7cb",
+      "execution": {
+        "durationMs": 0.022,
+        "summary": "编码 listpack (hash) · COMMANDLOG 22 µs",
+        "metrics": [
+          {
+            "label": "执行指令数",
+            "value": 1,
+            "unit": "cmds"
+          },
+          {
+            "label": "服务端耗时",
+            "value": 22,
+            "unit": "µs"
+          },
+          {
+            "label": "目标键内存",
+            "value": 112,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "Valkey 9.0 COMMANDLOG SLOW (0 µs threshold) + OBJECT ENCODING + MEMORY USAGE",
+          "target_key": "metrics:15m:edge-gw-01",
+          "key_type": "hash",
+          "object_encoding": "listpack",
+          "memory_usage_bytes": 112,
+          "total_server_exec_us": 22,
+          "commands_profiled": [
+            {
+              "duration_us": 9,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 6,
+              "argv": [
+                "HMGET",
+                "metrics:15m:edge-gw-01",
+                "00:00",
+                "00:15",
+                "00:30",
+                "00:45",
+                "01:00",
+                "01:15"
+              ]
+            },
+            {
+              "duration_us": 7,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "05-hyperloglog-uv-estimate",
+      "title": "PFCOUNT 跨地域 HyperLogLog 寄存器并集独立访客统计",
+      "category": "聚合与分桶",
+      "notes": [
+        "分别读取华东、华南单区 UV 与两区并集 UV（自动剔除跨区漫游访客 u-01 / u-02），每个 HLL 键最大仅占 12 KB。"
+      ],
+      "query": "# 对比单地域与跨地域并集 HyperLogLog 独立访客数\nPFCOUNT hll:uv:cn-east\nPFCOUNT hll:uv:cn-south\nPFCOUNT hll:uv:cn-east hll:uv:cn-south\n",
+      "status": "passed",
+      "operation": "PFCOUNT · multi-region union",
+      "namespace": "db0 (hll:uv:cn-east ∪ hll:uv:cn-south)",
+      "inputSha256": "5481de9547db8e4a6e5a5512ff9aea3a09a8a62b191bbda75c47108a0d515aed",
+      "result": [
+        {
+          "step": 1,
+          "command": "PFCOUNT hll:uv:cn-east",
+          "reply": 6
+        },
+        {
+          "step": 2,
+          "command": "PFCOUNT hll:uv:cn-south",
+          "reply": 5
+        },
+        {
+          "step": 3,
+          "command": "PFCOUNT hll:uv:cn-east hll:uv:cn-south",
+          "reply": 9
+        }
+      ],
+      "outputSha256": "3443537bb610e492d036cb886f94a6e086f59f0893ad19e977b1ffa45f961b73",
+      "execution": {
+        "durationMs": 0.081,
+        "summary": "编码 raw (string) · COMMANDLOG 81 µs",
+        "metrics": [
+          {
+            "label": "执行指令数",
+            "value": 3,
+            "unit": "cmds"
+          },
+          {
+            "label": "服务端耗时",
+            "value": 81,
+            "unit": "µs"
+          },
+          {
+            "label": "目标键内存",
+            "value": 88,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "Valkey 9.0 COMMANDLOG SLOW (0 µs threshold) + OBJECT ENCODING + MEMORY USAGE",
+          "target_key": "hll:uv:cn-east",
+          "key_type": "string",
+          "object_encoding": "raw",
+          "memory_usage_bytes": 88,
+          "total_server_exec_us": 81,
+          "commands_profiled": [
+            {
+              "duration_us": 7,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 26,
+              "argv": [
+                "PFCOUNT",
+                "hll:uv:cn-east"
+              ]
+            },
+            {
+              "duration_us": 25,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 5,
+              "argv": [
+                "PFCOUNT",
+                "hll:uv:cn-south"
+              ]
+            },
+            {
+              "duration_us": 6,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 7,
+              "argv": [
+                "PFCOUNT",
+                "hll:uv:cn-east",
+                "hll:uv:cn-south"
+              ]
+            },
+            {
+              "duration_us": 5,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "06-zinter-leaderboard-topn",
+      "title": "ZINTER 加权交集实时生成订单量与复购率综合 Top-N",
+      "category": "关联与窗口",
+      "notes": [
+        "直接在内存中按权重 1 与 15 聚合双榜交集成员并携带分数输出，零临时键污染。"
+      ],
+      "query": "# 订单量榜（权重 1）与复购率榜（权重 15）内存加权交集 Top-N\nZINTER 2 zset:sku:orders zset:sku:repurchase WEIGHTS 1 15 WITHSCORES\n",
+      "status": "passed",
+      "operation": "ZINTER · WEIGHTS · WITHSCORES",
+      "namespace": "db0 (zset:sku:orders ∩ zset:sku:repurchase)",
+      "inputSha256": "5616e00f87d93d8490aa2bf2c1d9bef5802b55324f3defecf80a4e6a13cd6751",
+      "result": [
+        {
+          "rank": 1,
+          "member": "SKU-RDMA-CACHE",
+          "score": 627
+        },
+        {
+          "rank": 2,
+          "member": "SKU-STREAM-BUS",
+          "score": 686
+        },
+        {
+          "rank": 3,
+          "member": "SKU-VALKEY-HA",
+          "score": 767.5
+        }
+      ],
+      "outputSha256": "3f28ff38883830b3388c04c72e74bb396463af927e049756d89ea2c397ae880f",
+      "execution": {
+        "durationMs": 0.058,
+        "summary": "编码 listpack (zset) · COMMANDLOG 58 µs",
+        "metrics": [
+          {
+            "label": "执行指令数",
+            "value": 1,
+            "unit": "cmds"
+          },
+          {
+            "label": "服务端耗时",
+            "value": 58,
+            "unit": "µs"
+          },
+          {
+            "label": "目标键内存",
+            "value": 136,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "Valkey 9.0 COMMANDLOG SLOW (0 µs threshold) + OBJECT ENCODING + MEMORY USAGE",
+          "target_key": "zset:sku:orders",
+          "key_type": "zset",
+          "object_encoding": "listpack",
+          "memory_usage_bytes": 136,
+          "total_server_exec_us": 58,
+          "commands_profiled": [
+            {
+              "duration_us": 15,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 37,
+              "argv": [
+                "ZINTER",
+                "2",
+                "zset:sku:orders",
+                "zset:sku:repurchase",
+                "WEIGHTS",
+                "1",
+                "15",
+                "WITHSCORES"
+              ]
+            },
+            {
+              "duration_us": 6,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "07-set-nx-ex-get-idempotent",
+      "title": "SET NX EX GET Webhook 投递原子去重锁",
+      "category": "幂等写入与并发",
+      "notes": [
+        "首次投递原子写入处理批次号并设 900 秒过期；上游重复投递时 NX 阻止覆写并通过 GET 返回首次接管的 worker 标识。"
+      ],
+      "query": "# Webhook 原子幂等锁：首次占坑返回 OK，重复投递返回首次占坑消费者 worker-a\nSET lock:webhook:WH-2026-09 worker-a NX EX 900\nSET lock:webhook:WH-2026-09 worker-b NX EX 900 GET\n",
+      "status": "passed",
+      "operation": "SET · NX · EX · GET",
+      "namespace": "db0 (lock:webhook:WH-2026-09)",
+      "inputSha256": "37adefa7ed85e0a01854944a8035ae33f498e046060b487744a50bf5db50a51e",
+      "result": [
+        {
+          "step": 1,
+          "command": "SET lock:webhook:WH-2026-09 worker-a NX EX 900",
+          "reply": "OK"
+        },
+        {
+          "step": 2,
+          "command": "SET lock:webhook:WH-2026-09 worker-b NX EX 900 GET",
+          "reply": "worker-a"
+        }
+      ],
+      "outputSha256": "0a99183c07203bd3d91e2d34f0f12d9ed417eb531d883c7927683a51c1a00c25",
+      "execution": {
+        "durationMs": 0.045,
+        "summary": "编码 embstr (string) · COMMANDLOG 45 µs",
+        "metrics": [
+          {
+            "label": "执行指令数",
+            "value": 2,
+            "unit": "cmds"
+          },
+          {
+            "label": "服务端耗时",
+            "value": 45,
+            "unit": "µs"
+          },
+          {
+            "label": "目标键内存",
+            "value": 64,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "Valkey 9.0 COMMANDLOG SLOW (0 µs threshold) + OBJECT ENCODING + MEMORY USAGE",
+          "target_key": "lock:webhook:WH-2026-09",
+          "key_type": "string",
+          "object_encoding": "embstr",
+          "memory_usage_bytes": 64,
+          "total_server_exec_us": 45,
+          "commands_profiled": [
+            {
+              "duration_us": 7,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 14,
+              "argv": [
+                "SET",
+                "lock:webhook:WH-2026-09",
+                "worker-a",
+                "NX",
+                "EX",
+                "900"
+              ]
+            },
+            {
+              "duration_us": 6,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 4,
+              "argv": [
+                "SET",
+                "lock:webhook:WH-2026-09",
+                "worker-b",
+                "NX",
+                "EX",
+                "900",
+                "GET"
+              ]
+            },
+            {
+              "duration_us": 14,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "08-xadd-xreadgroup-stream",
+      "title": "Stream 消费组 XREADGROUP 拉取未投递消息与 XPENDING 待确认队列巡检",
+      "category": "关联与窗口",
+      "notes": [
+        "使用特殊游标 > 让消费组 cg-billing 向 worker-1 分发尚未消费的事件并记入 PEL（Pending Entries List），配合 XPENDING 巡检未 XACK 消息数防积压泄漏。"
+      ],
+      "query": "# Stream 消费组拉取新事件并检查 PEL 待确认摘要（消费后在企业代码中务必 XACK）\nXREADGROUP GROUP cg-billing worker-1 COUNT 2 STREAMS stream:orders:events >\nXPENDING stream:orders:events cg-billing\n",
+      "status": "passed",
+      "operation": "XREADGROUP · XPENDING",
+      "namespace": "db0 (stream:orders:events / cg-billing)",
+      "inputSha256": "13be4e91e4997553166bfda882d1aa5e756ee3764f32e5a813cfd69eea98b353",
+      "result": [
+        {
+          "step": 1,
+          "command": "XREADGROUP GROUP cg-billing worker-1 COUNT 2 STREAMS stream:orders:events >",
+          "reply": {
+            "stream:orders:events": [
+              [
+                "1790813100000-0",
+                [
+                  "order_id",
+                  "ORD-0001",
+                  "status",
+                  "PAID",
+                  "amount",
+                  "520"
+                ]
+              ],
+              [
+                "1790813520000-0",
+                [
+                  "order_id",
+                  "ORD-0002",
+                  "status",
+                  "PAID",
+                  "amount",
+                  "680"
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "step": 2,
+          "command": "XPENDING stream:orders:events cg-billing",
+          "reply": [
+            2,
+            "1790813100000-0",
+            "1790813520000-0",
+            [
+              [
+                "worker-1",
+                "2"
+              ]
+            ]
+          ]
+        }
+      ],
+      "outputSha256": "e0a48452009e25e08a51cf69eba4c8d986c07104b68ca4697957eb904e7e93ae",
+      "execution": {
+        "durationMs": 0.055,
+        "summary": "编码 stream (stream) · COMMANDLOG 55 µs",
+        "metrics": [
+          {
+            "label": "执行指令数",
+            "value": 2,
+            "unit": "cmds"
+          },
+          {
+            "label": "服务端耗时",
+            "value": 55,
+            "unit": "µs"
+          },
+          {
+            "label": "目标键内存",
+            "value": 4744,
+            "unit": "B"
+          }
+        ],
+        "plan": {
+          "profiler": "Valkey 9.0 COMMANDLOG SLOW (0 µs threshold) + OBJECT ENCODING + MEMORY USAGE",
+          "target_key": "stream:orders:events",
+          "key_type": "stream",
+          "object_encoding": "stream",
+          "memory_usage_bytes": 4744,
+          "total_server_exec_us": 55,
+          "commands_profiled": [
+            {
+              "duration_us": 7,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 23,
+              "argv": [
+                "XREADGROUP",
+                "GROUP",
+                "cg-billing",
+                "worker-1",
+                "COUNT",
+                "2",
+                "STREAMS",
+                "stream:orders:events",
+                ">"
+              ]
+            },
+            {
+              "duration_us": 8,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            },
+            {
+              "duration_us": 11,
+              "argv": [
+                "XPENDING",
+                "stream:orders:events",
+                "cg-billing"
+              ]
+            },
+            {
+              "duration_us": 6,
+              "argv": [
+                "HELLO",
+                "3"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
