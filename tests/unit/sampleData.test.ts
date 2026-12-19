@@ -10,9 +10,10 @@ function dataset(language = 'sql', result: unknown = []) {
 }
 
 describe('portable query snapshots', () => {
-  it('accepts SQL and JavaScript without requiring MongoDB fields', () => {
+  it('accepts SQL, JavaScript, and JSON DSL without requiring MongoDB fields', () => {
     expect(parseSampleDataset(dataset()).language).toBe('sql');
     expect(parseSampleDataset(dataset('javascript', null)).examples[0].result).toBeNull();
+    expect(parseSampleDataset(dataset('json', [{ _id: 'ORD-0001' }])).language).toBe('json');
     expect(() => parseSampleDataset(dataset('python'))).toThrow(/查询语言/);
   });
 
@@ -100,14 +101,20 @@ describe('portable query snapshots', () => {
     expect(() => parseSampleDataset(skippedWithPlan)).toThrow(/未通过的操作不能展示执行计划/);
   });
 
-  it('validates all synced public database snapshots including captured execution plans', async () => {
+  it('validates all 10 synced public database snapshots including captured execution plans', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
     for (const [filename, expectedTotal, expectedPassed, expectedWithPlan] of [
       ['mongodb.json', 22, 20, 10],
       ['postgresql.json', 8, 8, 8],
       ['mysql.json', 8, 8, 8],
+      ['mariadb.json', 8, 8, 8],
+      ['sqlite.json', 8, 8, 8],
+      ['duckdb.json', 8, 8, 8],
+      ['mssqlserver.json', 8, 8, 8],
       ['clickhouse.json', 8, 8, 8],
+      ['timescaledb.json', 8, 8, 8],
+      ['elasticsearch.json', 8, 8, 8],
     ] as const) {
       const file = path.resolve(__dirname, `../../docs/public/sample-data/${filename}`);
       const parsed = parseSampleDataset(JSON.parse(fs.readFileSync(file, 'utf8')));

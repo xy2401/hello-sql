@@ -86,12 +86,17 @@ const examples = meta.files.map(item => {
   return example;
 });
 
+const bundleLanguage = meta.language || 'sql';
+if (!['sql', 'json', 'javascript'].includes(bundleLanguage)) {
+  throw new Error(`Unsupported sample bundle language: ${bundleLanguage}`);
+}
+
 const bundle = {
   schemaVersion: 1,
   id: meta.id,
   title: meta.title,
   description: meta.description,
-  language: 'sql',
+  language: bundleLanguage,
   defaultExampleId: meta.defaultExampleId || examples[0].id,
   source: {
     label: `Hello Docker · ${meta.title}`,
@@ -102,7 +107,7 @@ const bundle = {
     license: 'MIT',
     manifestSha256: hash('meta.json'),
     recordedManifestSha256: summary.metaSha256,
-    note: '所有 SQL 输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。',
+    note: '所有输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。',
   },
   examples,
 };

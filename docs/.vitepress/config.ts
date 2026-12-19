@@ -184,7 +184,17 @@ const singlePageSyntaxDatabaseIds = new Set([
   'timescaledb',
   'elasticsearch',
 ]);
-const sqlSampleOpsDatabaseIds = new Set(['postgresql', 'mysql', 'clickhouse']);
+const sqlSampleOpsDatabaseIds = new Set([
+  'postgresql',
+  'mysql',
+  'mariadb',
+  'sqlite',
+  'sql-server',
+  'duckdb',
+  'clickhouse',
+  'timescaledb',
+  'elasticsearch',
+]);
 
 function databaseProductSidebar(id: string, name: string, link: string) {
   const versionKey = (id === 'sql-server' ? 'mssqlserver' : id) as keyof typeof databaseVersionItems;

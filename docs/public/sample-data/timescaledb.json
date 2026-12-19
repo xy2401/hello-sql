@@ -1,0 +1,683 @@
+{
+  "schemaVersion": 1,
+  "id": "timescaledb-samples",
+  "title": "TimescaleDB 2.21 时序超表查询与执行计划示例",
+  "description": "覆盖超表左闭右开时间窗 Chunk 分块裁剪、time_bucket + FILTER 条件聚合、原生 time_bucket_gapfill 配合 locf/interpolate 空桶插值、DISTINCT ON 触发 SkipScan 跳跃扫描、窗口移动平均与差值、LEFT JOIN LATERAL 最近告警、JSONB GIN 标签过滤及超表幂等 Upsert 的实测结果与 EXPLAIN (ANALYZE, BUFFERS) 执行计划。",
+  "language": "sql",
+  "defaultExampleId": "01-hypertable-chunk-pruning",
+  "source": {
+    "label": "Hello Docker · TimescaleDB 2.21 时序超表查询与执行计划示例",
+    "url": "https://github.com/xy2401/hello-docker/tree/main/compose/timescaledb-samples",
+    "recordedAt": "2026-12-19T03:49:49Z",
+    "engine": "TimescaleDB 2.21.0 (PostgreSQL 17.5) · psql 17.5",
+    "runId": "20261219T034949Z-109",
+    "license": "MIT",
+    "manifestSha256": "e2c4e13a9a0c781ffd2cfb535376e59d445ab69ed9fabe8bff2c18254fb95a3d",
+    "recordedManifestSha256": "e2c4e13a9a0c781ffd2cfb535376e59d445ab69ed9fabe8bff2c18254fb95a3d",
+    "note": "所有输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。"
+  },
+  "examples": [
+    {
+      "id": "01-hypertable-chunk-pruning",
+      "title": "超表左闭右开时间窗查询与 Chunk 分块裁剪",
+      "category": "筛选与分页",
+      "notes": [
+        "按天分块（chunk_time_interval = 1 day）的 4 天超表在查询 2026-10-03 单小时窗口时，优化器自动裁剪其余 3 天的历史 Chunk。",
+        "在执行计划标签页可观察到仅单个 _hyper_*_chunk 被命中扫描，配合 (ts, device_id) 游标实现稳定深分页。"
+      ],
+      "query": "-- 左闭右开时间窗仅命中 2026-10-03 当天单个 Chunk + 行值复合游标翻页\nSELECT\n  ts,\n  device_id,\n  temperature_c,\n  power_w,\n  status_code\nFROM sensor_metrics\nWHERE ts >= '2026-10-03 08:00:00+00'\n  AND ts <  '2026-10-03 09:00:00+00'\n  AND (ts, device_id) < ('2026-10-03 08:45:00+00'::timestamptz, 'dev-05')\nORDER BY ts DESC, device_id DESC\nLIMIT 6;\n",
+      "status": "passed",
+      "operation": "Hypertable · Chunk Pruning",
+      "namespace": "telemetry_lab.sensor_metrics",
+      "inputSha256": "553216f05dbff09141d91e9ece820954bfac05910092af9e9d369b1ac91150bf",
+      "result": [
+        {
+          "ts": "2026-10-03T08:45:00+00:00",
+          "power_w": 431,
+          "device_id": "dev-04",
+          "status_code": 503,
+          "temperature_c": 25.35
+        },
+        {
+          "ts": "2026-10-03T08:45:00+00:00",
+          "power_w": 416,
+          "device_id": "dev-03",
+          "status_code": 200,
+          "temperature_c": 24.95
+        },
+        {
+          "ts": "2026-10-03T08:45:00+00:00",
+          "power_w": 401,
+          "device_id": "dev-02",
+          "status_code": 200,
+          "temperature_c": 24.55
+        },
+        {
+          "ts": "2026-10-03T08:45:00+00:00",
+          "power_w": 386,
+          "device_id": "dev-01",
+          "status_code": 200,
+          "temperature_c": 24.15
+        },
+        {
+          "ts": "2026-10-03T08:40:00+00:00",
+          "power_w": 527.5,
+          "device_id": "dev-11",
+          "status_code": 200,
+          "temperature_c": 27.9
+        },
+        {
+          "ts": "2026-10-03T08:40:00+00:00",
+          "power_w": 512.5,
+          "device_id": "dev-10",
+          "status_code": 200,
+          "temperature_c": 27.5
+        }
+      ],
+      "outputSha256": "b006969d423eb35826764a6397f7e8fdb1036c183376f8979464e186bf1fcab8",
+      "execution": {
+        "metrics": [
+          {
+            "unit": "rows",
+            "label": "返回行数",
+            "value": 6
+          },
+          {
+            "unit": "chunks",
+            "label": "命中 Chunk",
+            "value": 1
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Hit",
+            "value": 8
+          },
+          {
+            "unit": "ms",
+            "label": "规划耗时",
+            "value": 3.808
+          }
+        ],
+        "summary": "Limit ← Index Scan (_hyper_1_3_chunk_idx_metrics_ts_device_desc) ← Index Scan (_hyper_1_3_chunk_idx_metrics_ts_device_desc) · 扫描 Chunk 1 个",
+        "durationMs": 0.081,
+        "plan": "Limit  (cost=0.28..5.07 rows=6 width=30) (actual time=0.043..0.056 rows=6 loops=1)\n  Buffers: shared hit=8\n  ->  Index Scan using _hyper_1_3_chunk_idx_metrics_ts_device_desc on _hyper_1_3_chunk  (cost=0.28..38.60 rows=48 width=30) (actual time=0.042..0.054 rows=6 loops=1)\n        Index Cond: ((ts >= '2026-10-03 08:00:00+00'::timestamp with time zone) AND (ts < '2026-10-03 09:00:00+00'::timestamp with time zone) AND (ROW(ts, device_id) < ROW('2026-10-03 08:45:00+00'::timestamp with time zone, 'dev-05'::text)))\n        Buffers: shared hit=8\nPlanning:\n  Buffers: shared hit=807\nPlanning Time: 7.105 ms\nExecution Time: 0.103 ms"
+      }
+    },
+    {
+      "id": "02-time-bucket-filter",
+      "title": "time_bucket 15 分钟对齐聚合与 FILTER 条件计数",
+      "category": "聚合与分桶",
+      "notes": [
+        "使用 TimescaleDB 核心函数 time_bucket('15 minutes', ts) 规整任意时间跨度，并通过 FILTER (WHERE status_code >= 500) 单趟统计异常采样点。"
+      ],
+      "query": "-- time_bucket 15 分钟时间规整 + FILTER 条件聚合\nSELECT\n  time_bucket('15 minutes', ts) AS bucket,\n  count(*) AS samples,\n  count(*) FILTER (WHERE status_code >= 500) AS fault_samples,\n  round(avg(temperature_c), 2) AS avg_temp_c,\n  round(max(power_w), 2) AS peak_power_w\nFROM sensor_metrics\nWHERE ts >= '2026-10-03 00:00:00+00'\n  AND ts <  '2026-10-03 01:30:00+00'\nGROUP BY bucket\nORDER BY bucket;\n",
+      "status": "passed",
+      "operation": "time_bucket · FILTER",
+      "namespace": "telemetry_lab.sensor_metrics",
+      "inputSha256": "e9164a16e30451ab97d537c7e83d8ecd3ff8321ca2350cb49be2877d780efa0f",
+      "result": [
+        {
+          "bucket": "2026-10-03T00:00:00+00:00",
+          "samples": 33,
+          "avg_temp_c": 24.15,
+          "peak_power_w": 502,
+          "fault_samples": 0
+        },
+        {
+          "bucket": "2026-10-03T00:15:00+00:00",
+          "samples": 33,
+          "avg_temp_c": 24.9,
+          "peak_power_w": 527.5,
+          "fault_samples": 0
+        },
+        {
+          "bucket": "2026-10-03T00:30:00+00:00",
+          "samples": 33,
+          "avg_temp_c": 25.65,
+          "peak_power_w": 553,
+          "fault_samples": 0
+        },
+        {
+          "bucket": "2026-10-03T00:45:00+00:00",
+          "samples": 33,
+          "avg_temp_c": 26.4,
+          "peak_power_w": 502,
+          "fault_samples": 2
+        },
+        {
+          "bucket": "2026-10-03T01:00:00+00:00",
+          "samples": 33,
+          "avg_temp_c": 24.15,
+          "peak_power_w": 527.5,
+          "fault_samples": 3
+        },
+        {
+          "bucket": "2026-10-03T01:15:00+00:00",
+          "samples": 30,
+          "avg_temp_c": 25.1,
+          "peak_power_w": 553,
+          "fault_samples": 3
+        }
+      ],
+      "outputSha256": "7090a2ebadc734a2e0ac2372ecf6a7025359c0db3a4115a5864ea9403e137e6f",
+      "execution": {
+        "metrics": [
+          {
+            "unit": "rows",
+            "label": "返回行数",
+            "value": 6
+          },
+          {
+            "unit": "chunks",
+            "label": "命中 Chunk",
+            "value": 1
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Hit",
+            "value": 198
+          },
+          {
+            "unit": "ms",
+            "label": "规划耗时",
+            "value": 3.384
+          }
+        ],
+        "summary": "Aggregate ← Result ← Result ← Index Scan (_hyper_1_3_chunk_sensor_metrics_ts_idx) · 扫描 Chunk 1 个",
+        "durationMs": 0.174,
+        "plan": "GroupAggregate  (cost=0.28..69.54 rows=185 width=88) (actual time=0.060..0.127 rows=6 loops=1)\n  Group Key: (time_bucket('00:15:00'::interval, _hyper_1_3_chunk.ts))\n  Buffers: shared hit=198\n  ->  Result  (cost=0.28..63.06 rows=185 width=23) (actual time=0.017..0.094 rows=195 loops=1)\n        Buffers: shared hit=198\n        ->  Index Scan Backward using _hyper_1_3_chunk_sensor_metrics_ts_idx on _hyper_1_3_chunk  (cost=0.28..60.75 rows=185 width=23) (actual time=0.016..0.081 rows=195 loops=1)\n              Index Cond: ((ts >= '2026-10-03 00:00:00+00'::timestamp with time zone) AND (ts < '2026-10-03 01:30:00+00'::timestamp with time zone))\n              Buffers: shared hit=198\nPlanning:\n  Buffers: shared hit=893\nPlanning Time: 3.387 ms\nExecution Time: 0.179 ms"
+      }
+    },
+    {
+      "id": "03-time-bucket-gapfill-locf",
+      "title": "原生 time_bucket_gapfill 配合补零、locf 与线性插值",
+      "category": "聚合与分桶",
+      "notes": [
+        "种子数据在 01:15 与 01:30 两个 15 分钟区间模拟断网缺口；time_bucket_gapfill 自动补齐空桶，同时用 COALESCE 补 0、locf 前向保持温度、interpolate 线性插值功率。",
+        "注意：time_bucket_gapfill 必须在 WHERE 子句显式提供 ts 的上下界。"
+      ],
+      "query": "-- 原生 time_bucket_gapfill：locf / interpolate 须作为该层 SELECT 顶层表达式调用\nWITH gapfilled AS (\n  SELECT\n    time_bucket_gapfill('15 minutes', ts) AS bucket,\n    COALESCE(count(*), 0) AS sample_count,\n    locf(round(avg(temperature_c), 2)) AS temp_locf_c,\n    interpolate(avg(power_w::float8)) AS power_interp_w\n  FROM sensor_metrics\n  WHERE device_id = 'dev-01'\n    AND ts >= '2026-10-03 00:45:00+00'\n    AND ts <  '2026-10-03 02:15:00+00'\n  GROUP BY bucket\n)\nSELECT\n  bucket,\n  sample_count,\n  temp_locf_c,\n  round(power_interp_w::numeric, 2) AS power_interp_w\nFROM gapfilled\nORDER BY bucket;\n",
+      "status": "passed",
+      "operation": "time_bucket_gapfill · locf · interpolate",
+      "namespace": "telemetry_lab.sensor_metrics",
+      "inputSha256": "3b0bf368c4507abf7bc5006254512e772a90706b086ea59734df9a2da82e1a18",
+      "result": [
+        {
+          "bucket": "2026-10-03T00:45:00+00:00",
+          "temp_locf_c": 24.4,
+          "sample_count": 3,
+          "power_interp_w": 343.5
+        },
+        {
+          "bucket": "2026-10-03T01:00:00+00:00",
+          "temp_locf_c": 22.15,
+          "sample_count": 3,
+          "power_interp_w": 369
+        },
+        {
+          "bucket": "2026-10-03T01:15:00+00:00",
+          "temp_locf_c": 22.15,
+          "sample_count": 0,
+          "power_interp_w": 369
+        },
+        {
+          "bucket": "2026-10-03T01:30:00+00:00",
+          "temp_locf_c": 22.15,
+          "sample_count": 0,
+          "power_interp_w": 369
+        },
+        {
+          "bucket": "2026-10-03T01:45:00+00:00",
+          "temp_locf_c": 24.4,
+          "sample_count": 3,
+          "power_interp_w": 369
+        },
+        {
+          "bucket": "2026-10-03T02:00:00+00:00",
+          "temp_locf_c": 22.15,
+          "sample_count": 3,
+          "power_interp_w": 394.5
+        }
+      ],
+      "outputSha256": "2c1b4cc2098f14a55025fd05883420caabf9719df615e3bc944b1cd1235adcb9",
+      "execution": {
+        "metrics": [
+          {
+            "unit": "rows",
+            "label": "返回行数",
+            "value": 6
+          },
+          {
+            "unit": "chunks",
+            "label": "命中 Chunk",
+            "value": 1
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Hit",
+            "value": 7
+          },
+          {
+            "unit": "ms",
+            "label": "规划耗时",
+            "value": 3.753
+          }
+        ],
+        "summary": "CTE Scan ← Custom Scan (GapFill) ← Custom Scan (GapFill) ← Aggregate · 扫描 Chunk 1 个",
+        "durationMs": 0.158,
+        "plan": "CTE Scan on gapfilled  (cost=9.57..9.92 rows=14 width=80) (actual time=0.052..0.063 rows=6 loops=1)\n  Buffers: shared hit=7\n  CTE gapfilled\n    ->  Custom Scan (GapFill)  (cost=9.01..9.57 rows=14 width=0) (actual time=0.047..0.055 rows=6 loops=1)\n          Buffers: shared hit=7\n          ->  GroupAggregate  (cost=9.01..9.57 rows=14 width=0) (actual time=0.046..0.051 rows=4 loops=1)\n                Group Key: (time_bucket_gapfill('00:15:00'::interval, _hyper_1_3_chunk.ts, NULL::timestamp with time zone, NULL::timestamp with time zone))\n                Buffers: shared hit=7\n                ->  Sort  (cost=9.01..9.05 rows=14 width=19) (actual time=0.038..0.038 rows=12 loops=1)\n                      Sort Key: (time_bucket_gapfill('00:15:00'::interval, _hyper_1_3_chunk.ts, NULL::timestamp with time zone, NULL::timestamp with time zone))\n                      Sort Method: quicksort  Memory: 25kB\n                      Buffers: shared hit=7\n                      ->  Result  (cost=0.28..8.75 rows=14 width=19) (actual time=0.012..0.015 rows=12 loops=1)\n                            Buffers: shared hit=4\n                            ->  Index Scan using _hyper_1_3_chunk_idx_metrics_device_ts_desc on _hyper_1_3_chunk  (cost=0.28..8.57 rows=14 width=19) (actual time=0.011..0.013 rows=12 loops=1)\n                                  Index Cond: ((device_id = 'dev-01'::text) AND (ts >= '2026-10-03 00:45:00+00'::timestamp with time zone) AND (ts < '2026-10-03 02:15:00+00'::timestamp with time zone))\n                                  Buffers: shared hit=4\nPlanning:\n  Buffers: shared hit=923\nPlanning Time: 3.824 ms\nExecution Time: 0.152 ms"
+      }
+    },
+    {
+      "id": "04-skipscan-distinct-on",
+      "title": "DISTINCT ON 最新设备状态触发 SkipScan 跳跃扫描",
+      "category": "关联与窗口",
+      "notes": [
+        "对复合索引 (device_id, ts DESC) 执行 SELECT DISTINCT ON (device_id) 时，TimescaleDB 注入 Custom Scan (SkipScan) 算子直接跳至下一台设备最新点位，避免逐行扫描上万条历史记录。"
+      ],
+      "query": "-- DISTINCT ON 命中复合索引 (device_id, ts DESC) 触发 TimescaleDB Custom Scan (SkipScan)\nSELECT DISTINCT ON (device_id)\n  device_id,\n  ts AS latest_ts,\n  temperature_c,\n  power_w,\n  status_code\nFROM sensor_metrics\nORDER BY device_id ASC, ts DESC\nLIMIT 6;\n",
+      "status": "passed",
+      "operation": "DISTINCT ON · SkipScan",
+      "namespace": "telemetry_lab.sensor_metrics",
+      "inputSha256": "007864d42eb2c9ddfb910c1694ca3560e46f2ae418c37e62e25c94361eea39df",
+      "result": [
+        {
+          "power_w": 403,
+          "device_id": "dev-01",
+          "latest_ts": "2026-10-04T23:55:00+00:00",
+          "status_code": 200,
+          "temperature_c": 24.65
+        },
+        {
+          "power_w": 418,
+          "device_id": "dev-02",
+          "latest_ts": "2026-10-04T23:55:00+00:00",
+          "status_code": 200,
+          "temperature_c": 25.05
+        },
+        {
+          "power_w": 433,
+          "device_id": "dev-03",
+          "latest_ts": "2026-10-04T23:55:00+00:00",
+          "status_code": 200,
+          "temperature_c": 25.45
+        },
+        {
+          "power_w": 448,
+          "device_id": "dev-04",
+          "latest_ts": "2026-10-04T23:55:00+00:00",
+          "status_code": 200,
+          "temperature_c": 25.85
+        },
+        {
+          "power_w": 463,
+          "device_id": "dev-05",
+          "latest_ts": "2026-10-04T23:55:00+00:00",
+          "status_code": 200,
+          "temperature_c": 26.25
+        },
+        {
+          "power_w": 478,
+          "device_id": "dev-06",
+          "latest_ts": "2026-10-04T23:55:00+00:00",
+          "status_code": 200,
+          "temperature_c": 26.65
+        }
+      ],
+      "outputSha256": "19b94dd0c1c3efea27655034f63a75530ccf56885f0741e5850899733302a1c8",
+      "execution": {
+        "metrics": [
+          {
+            "unit": "rows",
+            "label": "返回行数",
+            "value": 6
+          },
+          {
+            "unit": "chunks",
+            "label": "命中 Chunk",
+            "value": 4
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Hit",
+            "value": 72
+          },
+          {
+            "unit": "ms",
+            "label": "规划耗时",
+            "value": 4.071
+          }
+        ],
+        "summary": "Limit ← Unique ← Unique ← Merge Append · 扫描 Chunk 4 个",
+        "durationMs": 0.316,
+        "plan": "Limit  (cost=1.16..8.57 rows=6 width=30) (actual time=0.055..0.243 rows=6 loops=1)\n  Buffers: shared hit=72\n  ->  Unique  (cost=1.16..14.75 rows=11 width=30) (actual time=0.054..0.242 rows=6 loops=1)\n        Buffers: shared hit=72\n        ->  Merge Append  (cost=1.16..14.64 rows=44 width=30) (actual time=0.053..0.237 rows=21 loops=1)\n              Sort Key: _hyper_1_1_chunk.device_id, _hyper_1_1_chunk.ts DESC\n              Buffers: shared hit=72\n              ->  Custom Scan (SkipScan) on _hyper_1_1_chunk  (cost=0.28..3.48 rows=11 width=30) (actual time=0.020..0.068 rows=6 loops=1)\n                    Buffers: shared hit=18\n                    ->  Index Scan using _hyper_1_1_chunk_idx_metrics_device_ts_desc on _hyper_1_1_chunk  (cost=0.28..116.49 rows=3168 width=30) (actual time=0.019..0.066 rows=6 loops=1)\n                          Buffers: shared hit=18\n              ->  Custom Scan (SkipScan) on _hyper_1_2_chunk  (cost=0.28..3.48 rows=11 width=30) (actual time=0.011..0.053 rows=6 loops=1)\n                    Buffers: shared hit=18\n                    ->  Index Scan using _hyper_1_2_chunk_idx_metrics_device_ts_desc on _hyper_1_2_chunk  (cost=0.28..116.49 rows=3168 width=30) (actual time=0.011..0.051 rows=6 loops=1)\n                          Buffers: shared hit=18\n              ->  Custom Scan (SkipScan) on _hyper_1_3_chunk  (cost=0.28..3.48 rows=11 width=30) (actual time=0.010..0.053 rows=6 loops=1)\n                    Buffers: shared hit=18\n                    ->  Index Scan using _hyper_1_3_chunk_idx_metrics_device_ts_desc on _hyper_1_3_chunk  (cost=0.28..116.40 rows=3162 width=30) (actual time=0.010..0.051 rows=6 loops=1)\n                          Buffers: shared hit=18\n              ->  Custom Scan (SkipScan) on _hyper_1_4_chunk  (cost=0.28..3.48 rows=11 width=30) (actual time=0.011..0.057 rows=6 loops=1)\n                    Buffers: shared hit=18\n                    ->  Index Scan using _hyper_1_4_chunk_idx_metrics_device_ts_desc on _hyper_1_4_chunk  (cost=0.28..116.49 rows=3168 width=30) (actual time=0.011..0.056 rows=6 loops=1)\n                          Buffers: shared hit=18\nPlanning:\n  Buffers: shared hit=1076\nPlanning Time: 4.052 ms\nExecution Time: 0.362 ms"
+      }
+    },
+    {
+      "id": "05-window-moving-average",
+      "title": "时序窗口移动平均与 LAG 相邻采样差值",
+      "category": "关联与窗口",
+      "notes": [
+        "使用 ROWS BETWEEN 2 PRECEDING AND CURRENT ROW 计算近 3 个采样点滚动均值，并结合 LAG 捕捉瞬时功率突增。"
+      ],
+      "query": "-- 窗口函数计算传感器近 3 点移动平均功率与相邻点位差值\nSELECT\n  ts,\n  device_id,\n  power_w,\n  round(\n    avg(power_w) OVER (\n      PARTITION BY device_id\n      ORDER BY ts\n      ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\n    ),\n    2\n  ) AS moving_avg_3pt,\n  power_w - lag(power_w) OVER (PARTITION BY device_id ORDER BY ts) AS delta_power_w\nFROM sensor_metrics\nWHERE device_id = 'dev-02'\n  AND ts >= '2026-10-03 06:00:00+00'\n  AND ts <  '2026-10-03 06:30:00+00'\nORDER BY ts;\n",
+      "status": "passed",
+      "operation": "AVG OVER · LAG",
+      "namespace": "telemetry_lab.sensor_metrics",
+      "inputSha256": "1da2aadee84b002cdf679ae3a0af2e6ae5d29aa715f469694c0544df030af447",
+      "result": [
+        {
+          "ts": "2026-10-03T06:00:00+00:00",
+          "power_w": 350,
+          "device_id": "dev-02",
+          "delta_power_w": null,
+          "moving_avg_3pt": 350
+        },
+        {
+          "ts": "2026-10-03T06:05:00+00:00",
+          "power_w": 358.5,
+          "device_id": "dev-02",
+          "delta_power_w": 8.5,
+          "moving_avg_3pt": 354.25
+        },
+        {
+          "ts": "2026-10-03T06:10:00+00:00",
+          "power_w": 367,
+          "device_id": "dev-02",
+          "delta_power_w": 8.5,
+          "moving_avg_3pt": 358.5
+        },
+        {
+          "ts": "2026-10-03T06:15:00+00:00",
+          "power_w": 375.5,
+          "device_id": "dev-02",
+          "delta_power_w": 8.5,
+          "moving_avg_3pt": 367
+        },
+        {
+          "ts": "2026-10-03T06:20:00+00:00",
+          "power_w": 384,
+          "device_id": "dev-02",
+          "delta_power_w": 8.5,
+          "moving_avg_3pt": 375.5
+        },
+        {
+          "ts": "2026-10-03T06:25:00+00:00",
+          "power_w": 392.5,
+          "device_id": "dev-02",
+          "delta_power_w": 8.5,
+          "moving_avg_3pt": 384
+        }
+      ],
+      "outputSha256": "96e1fdb7b7a5d455ee5e2ec67359ce311eb01f66f2bc74ec3f134b87e4008184",
+      "execution": {
+        "metrics": [
+          {
+            "unit": "rows",
+            "label": "返回行数",
+            "value": 6
+          },
+          {
+            "unit": "chunks",
+            "label": "命中 Chunk",
+            "value": 1
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Hit",
+            "value": 4
+          },
+          {
+            "unit": "ms",
+            "label": "规划耗时",
+            "value": 3.925
+          }
+        ],
+        "summary": "WindowAgg ← WindowAgg ← WindowAgg ← Index Scan (_hyper_1_3_chunk_idx_metrics_device_ts_desc) · 扫描 Chunk 1 个",
+        "durationMs": 0.129,
+        "plan": "WindowAgg  (cost=1.77..5.23 rows=6 width=84) (actual time=0.028..0.041 rows=6 loops=1)\n  Buffers: shared hit=4\n  ->  WindowAgg  (cost=1.09..5.11 rows=6 width=52) (actual time=0.022..0.028 rows=6 loops=1)\n        Buffers: shared hit=4\n        ->  Index Scan Backward using _hyper_1_3_chunk_idx_metrics_device_ts_desc on _hyper_1_3_chunk  (cost=0.28..5.02 rows=6 width=20) (actual time=0.012..0.013 rows=6 loops=1)\n              Index Cond: ((device_id = 'dev-02'::text) AND (ts >= '2026-10-03 06:00:00+00'::timestamp with time zone) AND (ts < '2026-10-03 06:30:00+00'::timestamp with time zone))\n              Buffers: shared hit=4\nPlanning:\n  Buffers: shared hit=794\nPlanning Time: 3.209 ms\nExecution Time: 0.097 ms"
+      }
+    },
+    {
+      "id": "06-lateral-device-alerts",
+      "title": "设备维表 LEFT JOIN LATERAL 取最近 2 条告警",
+      "category": "关联与窗口",
+      "notes": [
+        "主表筛选核心机柜设备后，横向驱动告警超表按 (device_id, ts DESC) 仅取最近 2 条告警；无告警记录的 dev-12 仍保留在结果集中。"
+      ],
+      "query": "-- 设备维表 LEFT JOIN LATERAL 告警超表取每台核心设备最近 2 条告警（保留无告警的 dev-12）\nSELECT\n  d.device_id,\n  d.site,\n  d.model,\n  a.ts AS alert_ts,\n  a.severity,\n  a.alert_code\nFROM devices AS d\nLEFT JOIN LATERAL (\n  SELECT ts, severity, alert_code\n  FROM device_alerts AS al\n  WHERE al.device_id = d.device_id\n  ORDER BY al.ts DESC\n  LIMIT 2\n) AS a ON TRUE\nWHERE d.tier = 'CRITICAL'\nORDER BY d.device_id ASC, a.ts DESC NULLS LAST;\n",
+      "status": "passed",
+      "operation": "LEFT JOIN LATERAL",
+      "namespace": "telemetry_lab.devices ⋈ device_alerts",
+      "inputSha256": "f7065e2de36f1c74da1cfe46029290981363e1a94771267503dbf03ef754f83a",
+      "result": [
+        {
+          "site": "beijing-dc2",
+          "model": "RackSensor-X2",
+          "alert_ts": "2026-10-04T18:05:00+00:00",
+          "severity": "WARN",
+          "device_id": "dev-01",
+          "alert_code": "FAN_JITTER"
+        },
+        {
+          "site": "beijing-dc2",
+          "model": "RackSensor-X2",
+          "alert_ts": "2026-10-03T09:20:00+00:00",
+          "severity": "HIGH",
+          "device_id": "dev-01",
+          "alert_code": "POWER_SPIKE"
+        },
+        {
+          "site": "shanghai-dc1",
+          "model": "RackSensor-X2",
+          "alert_ts": "2026-10-04T16:30:00+00:00",
+          "severity": "INFO",
+          "device_id": "dev-02",
+          "alert_code": "PSU_RECOVERED"
+        },
+        {
+          "site": "shanghai-dc1",
+          "model": "RackSensor-X2",
+          "alert_ts": "2026-10-03T11:40:00+00:00",
+          "severity": "HIGH",
+          "device_id": "dev-02",
+          "alert_code": "PSU_REDUNDANCY"
+        },
+        {
+          "site": "shanghai-dc1",
+          "model": "EdgeProbe-M1",
+          "alert_ts": null,
+          "severity": null,
+          "device_id": "dev-12",
+          "alert_code": null
+        }
+      ],
+      "outputSha256": "26eb453097063e5fca3309b760c3ed3ec63496a72bd5887c89e8605a6b8fc7f9",
+      "execution": {
+        "metrics": [
+          {
+            "unit": "rows",
+            "label": "返回行数",
+            "value": 5
+          },
+          {
+            "unit": "chunks",
+            "label": "命中 Chunk",
+            "value": 3
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Hit",
+            "value": 16
+          },
+          {
+            "unit": "ms",
+            "label": "规划耗时",
+            "value": 4.306
+          }
+        ],
+        "summary": "Sort ← Nested Loop ← Nested Loop ← Seq Scan · 扫描 Chunk 3 个",
+        "durationMs": 0.233,
+        "plan": "Sort  (cost=10.60..10.61 rows=6 width=57) (actual time=0.130..0.132 rows=5 loops=1)\n  Sort Key: d.device_id, al.ts DESC NULLS LAST\n  Sort Method: quicksort  Memory: 25kB\n  Buffers: shared hit=16\n  ->  Nested Loop Left Join  (cost=3.10..10.52 rows=6 width=57) (actual time=0.064..0.096 rows=5 loops=1)\n        Buffers: shared hit=10\n        ->  Seq Scan on devices d  (cost=0.00..1.15 rows=3 width=32) (actual time=0.015..0.016 rows=3 loops=1)\n              Filter: (tier = 'CRITICAL'::text)\n              Rows Removed by Filter: 9\n              Buffers: shared hit=1\n        ->  Limit  (cost=3.10..3.10 rows=2 width=25) (actual time=0.025..0.025 rows=1 loops=3)\n              Buffers: shared hit=9\n              ->  Sort  (cost=3.10..3.11 rows=3 width=25) (actual time=0.022..0.022 rows=1 loops=3)\n                    Sort Key: al.ts DESC\n                    Sort Method: quicksort  Memory: 25kB\n                    Buffers: shared hit=9\n                    ->  Custom Scan (ChunkAppend) on device_alerts al  (cost=0.00..3.08 rows=3 width=25) (actual time=0.007..0.014 rows=2 loops=3)\n                          Hypertables excluded during runtime: 0\n                          Buffers: shared hit=9\n                          ->  Seq Scan on _hyper_2_7_chunk al_1  (cost=0.00..1.04 rows=1 width=25) (actual time=0.005..0.005 rows=1 loops=3)\n                                Filter: (device_id = d.device_id)\n                                Rows Removed by Filter: 2\n                                Buffers: shared hit=3\n                          ->  Seq Scan on _hyper_2_6_chunk al_2  (cost=0.00..1.02 rows=1 width=26) (actual time=0.003..0.003 rows=1 loops=3)\n                                Filter: (device_id = d.device_id)\n                                Rows Removed by Filter: 1\n                                Buffers: shared hit=3\n                          ->  Seq Scan on _hyper_2_5_chunk al_3  (cost=0.00..1.01 rows=1 width=24) (actual time=0.003..0.003 rows=0 loops=3)\n                                Filter: (device_id = d.device_id)\n                                Rows Removed by Filter: 1\n                                Buffers: shared hit=3\nPlanning:\n  Buffers: shared hit=892\nPlanning Time: 4.397 ms\nExecution Time: 0.200 ms"
+      }
+    },
+    {
+      "id": "07-jsonb-tag-filtering",
+      "title": "超表 JSONB GIN 标签索引组合时间窗裁剪",
+      "category": "JSON 与检索",
+      "notes": [
+        "结合时间范围 Chunk 裁剪与 jsonb_path_ops GIN 索引过滤冷通道固件标签，兼顾半结构化设备属性扩展与时序检索效率。"
+      ],
+      "query": "-- 时间窗 Chunk 裁剪叠加 JSONB GIN (jsonb_path_ops) 标签包含过滤\nSELECT\n  ts,\n  device_id,\n  tags->>'zone' AS zone,\n  tags->>'firmware' AS firmware,\n  temperature_c,\n  power_w\nFROM sensor_metrics\nWHERE ts >= '2026-10-04 10:00:00+00'\n  AND ts <  '2026-10-04 11:00:00+00'\n  AND tags @> '{\"zone\": \"cold-aisle\", \"firmware\": \"v2.4.1\"}'::jsonb\nORDER BY ts DESC, device_id ASC\nLIMIT 6;\n",
+      "status": "passed",
+      "operation": "JSONB @> · GIN",
+      "namespace": "telemetry_lab.sensor_metrics",
+      "inputSha256": "1195272105745379f2abe4e72b626e3028c545401aa609c091d4c6e8c578bb24",
+      "result": [
+        {
+          "ts": "2026-10-04T10:55:00+00:00",
+          "zone": "cold-aisle",
+          "power_w": 377.5,
+          "firmware": "v2.4.1",
+          "device_id": "dev-01",
+          "temperature_c": 24.65
+        },
+        {
+          "ts": "2026-10-04T10:55:00+00:00",
+          "zone": "cold-aisle",
+          "power_w": 467.5,
+          "firmware": "v2.4.1",
+          "device_id": "dev-07",
+          "temperature_c": 27.05
+        },
+        {
+          "ts": "2026-10-04T10:50:00+00:00",
+          "zone": "cold-aisle",
+          "power_w": 369,
+          "firmware": "v2.4.1",
+          "device_id": "dev-01",
+          "temperature_c": 24.4
+        },
+        {
+          "ts": "2026-10-04T10:50:00+00:00",
+          "zone": "cold-aisle",
+          "power_w": 459,
+          "firmware": "v2.4.1",
+          "device_id": "dev-07",
+          "temperature_c": 26.8
+        },
+        {
+          "ts": "2026-10-04T10:45:00+00:00",
+          "zone": "cold-aisle",
+          "power_w": 360.5,
+          "firmware": "v2.4.1",
+          "device_id": "dev-01",
+          "temperature_c": 24.15
+        },
+        {
+          "ts": "2026-10-04T10:45:00+00:00",
+          "zone": "cold-aisle",
+          "power_w": 450.5,
+          "firmware": "v2.4.1",
+          "device_id": "dev-07",
+          "temperature_c": 26.55
+        }
+      ],
+      "outputSha256": "be72116cf62683fd491f2ace4481f250ba3ca8ab7eed527610016c1556b51b3e",
+      "execution": {
+        "metrics": [
+          {
+            "unit": "rows",
+            "label": "返回行数",
+            "value": 6
+          },
+          {
+            "unit": "chunks",
+            "label": "命中 Chunk",
+            "value": 1
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Hit",
+            "value": 45
+          },
+          {
+            "unit": "ms",
+            "label": "规划耗时",
+            "value": 4.284
+          }
+        ],
+        "summary": "Limit ← Incremental Sort ← Incremental Sort ← Result · 扫描 Chunk 1 个",
+        "durationMs": 0.332,
+        "plan": "Limit  (cost=2.79..17.46 rows=6 width=90) (actual time=0.111..0.113 rows=6 loops=1)\n  Buffers: shared hit=45\n  ->  Incremental Sort  (cost=2.79..61.46 rows=24 width=90) (actual time=0.111..0.111 rows=6 loops=1)\n        Sort Key: _hyper_1_4_chunk.ts DESC, _hyper_1_4_chunk.device_id\n        Presorted Key: _hyper_1_4_chunk.ts\n        Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB\n        Buffers: shared hit=45\n        ->  Result  (cost=0.28..60.38 rows=24 width=90) (actual time=0.021..0.065 rows=7 loops=1)\n              Buffers: shared hit=36\n              ->  Index Scan using _hyper_1_4_chunk_sensor_metrics_ts_idx on _hyper_1_4_chunk  (cost=0.28..60.02 rows=24 width=90) (actual time=0.019..0.061 rows=7 loops=1)\n                    Index Cond: ((ts >= '2026-10-04 10:00:00+00'::timestamp with time zone) AND (ts < '2026-10-04 11:00:00+00'::timestamp with time zone))\n                    Filter: (tags @> '{\"zone\": \"cold-aisle\", \"firmware\": \"v2.4.1\"}'::jsonb)\n                    Rows Removed by Filter: 27\n                    Buffers: shared hit=36\nPlanning:\n  Buffers: shared hit=824\nPlanning Time: 4.099 ms\nExecution Time: 0.150 ms"
+      }
+    },
+    {
+      "id": "08-hypertable-upsert-returning",
+      "title": "迟到补报数据 ON CONFLICT 幂等覆盖并 RETURNING",
+      "category": "幂等写入",
+      "notes": [
+        "超表唯一索引必须包含时间分区键 (device_id, ts)；边缘网关补报与重传点位通过 ON CONFLICT DO UPDATE 幂等修正并原子返回最新行。",
+        "采集脚本在 BEGIN ... ROLLBACK 事务中隔离执行，超表总行数保持不变。"
+      ],
+      "query": "-- 超表幂等 Upsert：唯一键包含时间分区列 (device_id, ts)，修正迟到补报点位并原子返回\nINSERT INTO sensor_metrics (ts, device_id, temperature_c, power_w, status_code, tags)\nVALUES\n  ('2026-10-04 23:55:00+00', 'dev-01', 24.80, 412.50, 200, '{\"zone\":\"cold-aisle\",\"firmware\":\"v2.4.1\",\"replayed\":true}'::jsonb),\n  ('2026-10-04 23:58:00+00', 'dev-01', 25.10, 418.00, 200, '{\"zone\":\"cold-aisle\",\"firmware\":\"v2.4.1\",\"late_arrival\":true}'::jsonb)\nON CONFLICT (device_id, ts) DO UPDATE\nSET\n  temperature_c = EXCLUDED.temperature_c,\n  power_w = EXCLUDED.power_w,\n  status_code = EXCLUDED.status_code,\n  tags = sensor_metrics.tags || EXCLUDED.tags\nRETURNING device_id, ts, temperature_c, power_w, tags;\n",
+      "status": "passed",
+      "operation": "ON CONFLICT · RETURNING",
+      "namespace": "telemetry_lab.sensor_metrics（事务回滚隔离）",
+      "inputSha256": "a8f02012b1e4832ab1acf409edfbc5980eeadc5cf235f665859e65d5f7e9b77c",
+      "result": [
+        {
+          "ts": "2026-10-04T23:55:00+00:00",
+          "tags": {
+            "rack": "R-01",
+            "zone": "cold-aisle",
+            "firmware": "v2.4.1",
+            "replayed": true
+          },
+          "power_w": 412.5,
+          "device_id": "dev-01",
+          "temperature_c": 24.8
+        },
+        {
+          "ts": "2026-10-04T23:58:00+00:00",
+          "tags": {
+            "zone": "cold-aisle",
+            "firmware": "v2.4.1",
+            "late_arrival": true
+          },
+          "power_w": 418,
+          "device_id": "dev-01",
+          "temperature_c": 25.1
+        }
+      ],
+      "outputSha256": "6a4dc606dce998a4e0716bb621313227d0fb506a33746a297dc9238dd4c44fe5",
+      "execution": {
+        "metrics": [
+          {
+            "unit": "rows",
+            "label": "返回行数",
+            "value": 2
+          },
+          {
+            "unit": "chunks",
+            "label": "命中 Chunk",
+            "value": 0
+          },
+          {
+            "unit": "blocks",
+            "label": "Shared Hit",
+            "value": 350
+          },
+          {
+            "unit": "ms",
+            "label": "规划耗时",
+            "value": 1.572
+          }
+        ],
+        "summary": "Custom Scan (ModifyHypertable) ← ModifyTable ← ModifyTable ← Custom Scan (ChunkDispatch) · 扫描 Chunk 0 个",
+        "durationMs": 1.467,
+        "plan": "Custom Scan (ModifyHypertable)  (cost=0.00..0.03 rows=2 width=104) (actual time=1.725..1.759 rows=2 loops=1)\n  Buffers: shared hit=350\n  ->  Insert on sensor_metrics  (cost=0.00..0.03 rows=2 width=104) (actual time=1.725..1.759 rows=2 loops=1)\n        Conflict Resolution: UPDATE\n        Conflict Arbiter Indexes: sensor_metrics_pkey\n        Tuples Inserted: 1\n        Conflicting Tuples: 1\n        Buffers: shared hit=350\n        ->  Custom Scan (ChunkDispatch)  (cost=0.00..0.03 rows=2 width=104) (actual time=1.600..1.604 rows=2 loops=1)\n              Buffers: shared hit=312\n              ->  Values Scan on \"*VALUES*\"  (cost=0.00..0.03 rows=2 width=104) (actual time=0.002..0.005 rows=2 loops=1)\nPlanning:\n  Buffers: shared hit=440\nPlanning Time: 2.126 ms\nExecution Time: 1.806 ms"
+      }
+    }
+  ]
+}

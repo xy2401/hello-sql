@@ -1,6 +1,6 @@
 # SQLite 常用查询与调优语法
 
-SQLite 虽是单文件嵌入式引擎，但在 3.30 ～ 3.53 版本中已陆续补齐了窗口函数、`NULLS FIRST/LAST`、`FILTER`、`RETURNING`、`FULL OUTER JOIN` 与二进制 `JSONB`。本页汇总日常 SQL 写法与 SQLite 特有的动态亲和性、`INSERT OR REPLACE` 陷阱及 `FTS5` 检索要点（跨库对照见 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects)，全部标准语句可在 [SQLite WASM 实验台](/playground/sqlite) 直接运行）。
+SQLite 虽是单文件嵌入式引擎，但在 3.30 ～ 3.53 版本中已陆续补齐了窗口函数、`NULLS FIRST/LAST`、`FILTER`、`RETURNING`、`FULL OUTER JOIN` 与二进制 `JSONB`。本页汇总日常 SQL 写法与 SQLite 特有的动态亲和性、`INSERT OR REPLACE` 陷阱及 `FTS5` 检索要点（跨库对照见 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects)，容器实测结果与 `EXPLAIN QUERY PLAN` 见 [示例数据操作](../sample-data-ops)，标准语句亦可在 [SQLite WASM 实验台](/playground/sqlite) 直接运行）。
 
 ## 1. 筛选、空值排序、混合大小写与行值游标 {#pagination}
 

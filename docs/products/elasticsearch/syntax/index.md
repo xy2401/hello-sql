@@ -1,6 +1,6 @@
 # Elasticsearch / OpenSearch 常用查询与调优 DSL
 
-作为基于 Apache Lucene 的分布式倒排与列存（DocValues）检索引擎，Elasticsearch（8.x / 9.x）与 [OpenSearch](/products/opensearch/)（2.x / 3.x）在空值索引规则、深分页游标、HLL++ 去重、对象数组扁平化、乐观锁更新与分片级性能剖析上有一套与关系型数据库截然不同的工程规范（跨库对照见 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects)）。
+作为基于 Apache Lucene 的分布式倒排与列存（DocValues）检索引擎，Elasticsearch（8.x / 9.x）与 [OpenSearch](/products/opensearch/)（2.x / 3.x）在空值索引规则、深分页游标、HLL++ 去重、对象数组扁平化、乐观锁更新与分片级性能剖析上有一套与关系型数据库截然不同的工程规范（跨库对照见 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects)，容器实测 JSON DSL 与 `profile` 耗时见 [示例数据操作](../sample-data-ops)）。
 
 ## 1. 空值不入索引、Mapping 大小写与 `PIT + search_after` 深分页 {#pagination}
 

@@ -1,6 +1,6 @@
 # TimescaleDB 常用查询与调优语法
 
-TimescaleDB 作为构建在 PostgreSQL 之上的时序数据库扩展，完整继承了 PostgreSQL 的 SQL 方言、事务、JSONB 与窗口语法（通用 SQL 细节见 [PostgreSQL 常用查询语法](/products/postgresql/syntax/)，横向对照见 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects)）。本页聚焦超表（Hypertable）分区裁剪、`time_bucket_gapfill` 插值、可卷起 HyperLogLog 与 **SkipScan** 最新状态加速等时序专属能力。
+TimescaleDB 作为构建在 PostgreSQL 之上的时序数据库扩展，完整继承了 PostgreSQL 的 SQL 方言、事务、JSONB 与窗口语法（通用 SQL 细节见 [PostgreSQL 常用查询语法](/products/postgresql/syntax/)，横向对照见 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects)，容器实测超表查询与计划见 [示例数据操作](../sample-data-ops)）。本页聚焦超表（Hypertable）分区裁剪、`time_bucket_gapfill` 插值、可卷起 HyperLogLog 与 **SkipScan** 最新状态加速等时序专属能力。
 
 ## 1. 左闭右开时间窗裁剪与游标分页 {#pagination}
 

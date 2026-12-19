@@ -1,0 +1,684 @@
+{
+  "schemaVersion": 1,
+  "id": "mssqlserver-samples",
+  "title": "SQL Server 2022 T-SQL 查询与执行计划剖析示例",
+  "description": "覆盖 2022+ IS NOT DISTINCT FROM 与 OR 展开多区间游标 Index Seek、GENERATE_SERIES + DATE_BUCKET + APPROX_COUNT_DISTINCT 空桶补零、OUTER APPLY 横向 Top-N、无 RECURSIVE 递归 CTE 与 MAXRECURSION、IGNORE NULLS 窗口前向填充、OPENJSON 同元素多条件过滤、窗口分组 Top-N 及 MERGE WITH (HOLDLOCK) ... OUTPUT 的实测结果与 STATISTICS IO/TIME + 算子执行计划。",
+  "language": "sql",
+  "defaultExampleId": "01-or-keyset-pagination",
+  "source": {
+    "label": "Hello Docker · SQL Server 2022 T-SQL 查询与执行计划剖析示例",
+    "url": "https://github.com/xy2401/hello-docker/tree/main/compose/mssqlserver-samples",
+    "recordedAt": "2026-12-19T04:03:05.052Z",
+    "engine": "SQL Server 2022 16.0.4135.4 (Developer Edition (64-bit)) · sqlcmd (mssql-tools18)",
+    "runId": "20261219T040304Z-236",
+    "license": "MIT",
+    "manifestSha256": "264c2438859def8c215d44483a933fee54d934d98cd3784aabd9874867d9c443",
+    "recordedManifestSha256": "264c2438859def8c215d44483a933fee54d934d98cd3784aabd9874867d9c443",
+    "note": "所有输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。"
+  },
+  "examples": [
+    {
+      "id": "01-or-keyset-pagination",
+      "title": "IS NOT DISTINCT FROM 与 OR 展开复合游标多区间 Index Seek",
+      "category": "筛选与分页",
+      "notes": [
+        "T-SQL 不支持 (ts, id) < (@ts, @id) 行值比较，需展开为 ts < @ts OR (ts = @ts AND id < @id)；优化器自动将其编译为复合索引上的双区间 Index Seek。",
+        "同时使用 SQL Server 2022 新增的 IS NOT DISTINCT FROM 安全匹配 NULL 优惠券。"
+      ],
+      "query": "-- SQL Server 2022 IS NOT DISTINCT FROM + OR 展开复合游标触发多区间 Index Seek\nSELECT\n  id,\n  customer_id,\n  status,\n  coupon_code,\n  total_cents,\n  CONVERT(VARCHAR(19), created_at, 120) AS created_at\nFROM dbo.orders\nWHERE status = 'PAID'\n  AND coupon_code IS NOT DISTINCT FROM NULL\n  AND (\n    created_at < '2026-10-01T07:00:00'\n    OR (created_at = '2026-10-01T07:00:00' AND id < 840)\n  )\nORDER BY created_at DESC, id DESC\nOFFSET 0 ROWS FETCH NEXT 6 ROWS ONLY;\n",
+      "status": "passed",
+      "operation": "IS NOT DISTINCT FROM · Keyset",
+      "namespace": "shop_lab.dbo.orders",
+      "inputSha256": "633096ae28f1ba75304e63e8d9a51aa796a8821c8a28b25ee21556a05bd184a3",
+      "result": [
+        {
+          "id": 839,
+          "customer_id": 14,
+          "status": "PAID",
+          "coupon_code": null,
+          "total_cents": 3641,
+          "created_at": "2026-10-01 06:59:30"
+        },
+        {
+          "id": 838,
+          "customer_id": 13,
+          "status": "PAID",
+          "coupon_code": null,
+          "total_cents": 77722,
+          "created_at": "2026-10-01 06:59:00"
+        },
+        {
+          "id": 835,
+          "customer_id": 10,
+          "status": "PAID",
+          "coupon_code": null,
+          "total_cents": 53965,
+          "created_at": "2026-10-01 06:57:30"
+        },
+        {
+          "id": 830,
+          "customer_id": 5,
+          "status": "PAID",
+          "coupon_code": null,
+          "total_cents": 14370,
+          "created_at": "2026-10-01 06:55:00"
+        },
+        {
+          "id": 829,
+          "customer_id": 1,
+          "status": "PAID",
+          "coupon_code": null,
+          "total_cents": 6451,
+          "created_at": "2026-10-01 06:54:30"
+        },
+        {
+          "id": 827,
+          "customer_id": 2,
+          "status": "PAID",
+          "coupon_code": null,
+          "total_cents": 72613,
+          "created_at": "2026-10-01 06:53:30"
+        }
+      ],
+      "outputSha256": "d505e04ad90d9e9266d5437819052cb200ed0fc45be2a3ff48f1c88c1e4dcec0",
+      "execution": {
+        "durationMs": 1,
+        "summary": "Sort ← Compute Scalar ← Index Seek · logical reads 10",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "Logical Reads",
+            "value": 10,
+            "unit": "pages"
+          },
+          {
+            "label": "计划算子数",
+            "value": 3,
+            "unit": "ops"
+          }
+        ],
+        "plan": "ACTUAL EXECUTION PLAN (SET STATISTICS XML, IO, TIME ON)\n|-- Sort (TopN Sort)  (actual=6, est=6, execs=1)\n  |-- Compute Scalar  (actual=0, est=550.1, execs=1)\n    |-- Index Seek  (actual=381, est=550.1, execs=1)\n\n--- STATISTICS IO & TIME ---\nTable 'orders'. Scan count 2, logical reads 10, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.\nSQL Server Execution Times:\nCPU time = 0 ms,  elapsed time = 0 ms."
+      }
+    },
+    {
+      "id": "02-date-bucket-hll-gapfill",
+      "title": "GENERATE_SERIES + DATE_BUCKET + APPROX_COUNT_DISTINCT 空桶补零",
+      "category": "聚合与分桶",
+      "notes": [
+        "利用 SQL Server 2022+ 原生 GENERATE_SERIES(0, 7, 1) 与 DATE_BUCKET(MINUTE, 15, created_at) 对齐 15 分钟刻度，并配合 HyperLogLog APPROX_COUNT_DISTINCT 统计独立访客。"
+      ],
+      "query": "-- SQL Server 2022+ GENERATE_SERIES + DATE_BUCKET + APPROX_COUNT_DISTINCT (HLL) 空桶补 0\nWITH spine AS (\n  SELECT DATEADD(MINUTE, value * 15, CAST('2026-10-01T00:00:00' AS DATETIME2(0))) AS bucket\n  FROM GENERATE_SERIES(0, 7, 1)\n),\nagg AS (\n  SELECT\n    DATE_BUCKET(MINUTE, 15, created_at, CAST('2026-10-01T00:00:00' AS DATETIME2(0))) AS bucket,\n    COUNT(*) AS total_requests,\n    SUM(CASE WHEN http_status >= 500 THEN 1 ELSE 0 END) AS error_5xx,\n    APPROX_COUNT_DISTINCT(client_id) AS approx_clients,\n    CAST(ROUND(AVG(CAST(latency_ms AS DECIMAL(10, 2))), 1) AS DECIMAL(10, 1)) AS avg_latency_ms\n  FROM dbo.api_logs\n  WHERE created_at >= '2026-10-01T00:00:00'\n    AND created_at <  '2026-10-01T02:00:00'\n  GROUP BY DATE_BUCKET(MINUTE, 15, created_at, CAST('2026-10-01T00:00:00' AS DATETIME2(0)))\n)\nSELECT\n  CONVERT(VARCHAR(19), s.bucket, 120) AS bucket_utc,\n  COALESCE(a.total_requests, 0) AS total_requests,\n  COALESCE(a.error_5xx, 0) AS error_5xx,\n  COALESCE(a.approx_clients, 0) AS approx_clients,\n  a.avg_latency_ms\nFROM spine AS s\nLEFT JOIN agg AS a ON a.bucket = s.bucket\nORDER BY s.bucket;\n",
+      "status": "passed",
+      "operation": "DATE_BUCKET · HLL · GENERATE_SERIES",
+      "namespace": "shop_lab.dbo.api_logs",
+      "inputSha256": "ff6ff97fc719f421356f6075553d1a81f66a0dadff543a898754d95aa83ce598",
+      "result": [
+        {
+          "bucket_utc": "2026-10-01 00:00:00",
+          "total_requests": 64,
+          "error_5xx": 5,
+          "approx_clients": 65,
+          "avg_latency_ms": 120.6
+        },
+        {
+          "bucket_utc": "2026-10-01 00:15:00",
+          "total_requests": 64,
+          "error_5xx": 5,
+          "approx_clients": 13,
+          "avg_latency_ms": 119.5
+        },
+        {
+          "bucket_utc": "2026-10-01 00:30:00",
+          "total_requests": 64,
+          "error_5xx": 6,
+          "approx_clients": 0,
+          "avg_latency_ms": 118.4
+        },
+        {
+          "bucket_utc": "2026-10-01 00:45:00",
+          "total_requests": 0,
+          "error_5xx": 0,
+          "approx_clients": 0,
+          "avg_latency_ms": null
+        },
+        {
+          "bucket_utc": "2026-10-01 01:00:00",
+          "total_requests": 64,
+          "error_5xx": 6,
+          "approx_clients": 0,
+          "avg_latency_ms": 120.5
+        },
+        {
+          "bucket_utc": "2026-10-01 01:15:00",
+          "total_requests": 64,
+          "error_5xx": 6,
+          "approx_clients": 0,
+          "avg_latency_ms": 119.4
+        },
+        {
+          "bucket_utc": "2026-10-01 01:30:00",
+          "total_requests": 64,
+          "error_5xx": 5,
+          "approx_clients": 0,
+          "avg_latency_ms": 115.1
+        },
+        {
+          "bucket_utc": "2026-10-01 01:45:00",
+          "total_requests": 51,
+          "error_5xx": 5,
+          "approx_clients": 0,
+          "avg_latency_ms": 121.9
+        }
+      ],
+      "outputSha256": "4b550fbaf391f6998b4fc3ca9df82e11d00e51647a3ce89b27b8a411f9edcb30",
+      "execution": {
+        "durationMs": 1,
+        "summary": "Sort ← Compute Scalar ← Hash Match · logical reads 5",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 8,
+            "unit": "rows"
+          },
+          {
+            "label": "Logical Reads",
+            "value": 5,
+            "unit": "pages"
+          },
+          {
+            "label": "计划算子数",
+            "value": 11,
+            "unit": "ops"
+          }
+        ],
+        "plan": "ACTUAL EXECUTION PLAN (SET STATISTICS XML, IO, TIME ON)\n|-- Sort  (actual=8, est=8, execs=1)\n  |-- Compute Scalar  (actual=8, est=8, execs=1)\n    |-- Hash Match (Left Outer Join)  (actual=8, est=8, execs=1)\n      |-- Compute Scalar  (actual=8, est=8, execs=1)\n        |-- Table-valued function  (actual=8, est=8, execs=1)\n      |-- Compute Scalar  (actual=7, est=4.3, execs=1)\n        |-- Compute Scalar  (actual=7, est=4.3, execs=1)\n          |-- Hash Match (Aggregate)  (actual=7, est=4.3, execs=1)\n            |-- Filter  (actual=435, est=4.3, execs=1)\n              |-- Compute Scalar  (actual=435, est=4.3, execs=1)\n                |-- Clustered Index Scan  (actual=435, est=4.3, execs=1)\n\n--- STATISTICS IO & TIME ---\nTable 'api_logs'. Scan count 1, logical reads 5, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.\nTable 'Worktable'. Scan count 0, logical reads 0, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.\nSQL Server Execution Times:\nCPU time = 0 ms,  elapsed time = 2 ms."
+      }
+    },
+    {
+      "id": "03-outer-apply-top-orders",
+      "title": "OUTER APPLY 横向关联每位 VIP 客户最高金额前 2 笔订单",
+      "category": "关联与窗口",
+      "notes": [
+        "T-SQL 使用 CROSS APPLY / OUTER APPLY 实现横向关联；无订单的 VIP 客户（id = 4）在 OUTER APPLY 下完整保留。"
+      ],
+      "query": "-- OUTER APPLY 横向取每位 VIP 客户金额最高前 2 笔已付订单（保留无订单的 Customer-004）\nSELECT\n  c.id AS customer_id,\n  c.name AS customer_name,\n  top_o.id AS order_id,\n  top_o.total_cents,\n  CONVERT(VARCHAR(19), top_o.created_at, 120) AS order_time\nFROM dbo.customers AS c\nOUTER APPLY (\n  SELECT TOP (2) o.id, o.total_cents, o.created_at\n  FROM dbo.orders AS o\n  WHERE o.customer_id = c.id\n    AND o.status = 'PAID'\n  ORDER BY o.total_cents DESC, o.id DESC\n) AS top_o\nWHERE c.tier = 'VIP'\nORDER BY c.id ASC, top_o.total_cents DESC;\n",
+      "status": "passed",
+      "operation": "OUTER APPLY · TOP (2)",
+      "namespace": "shop_lab.dbo.customers ⋈ orders",
+      "inputSha256": "1c537ca20f64a5cb26a28879bcd19c9de251a8a8a16eeae51cbe926d748ba064",
+      "result": [
+        {
+          "customer_id": 1,
+          "customer_name": "Customer-001",
+          "order_id": 62,
+          "total_cents": 82578,
+          "order_time": "2026-10-01 00:31:00"
+        },
+        {
+          "customer_id": 1,
+          "customer_name": "Customer-001",
+          "order_id": 590,
+          "total_cents": 81810,
+          "order_time": "2026-10-01 04:55:00"
+        },
+        {
+          "customer_id": 2,
+          "customer_name": "Customer-002",
+          "order_id": 414,
+          "total_cents": 82066,
+          "order_time": "2026-10-01 03:27:00"
+        },
+        {
+          "customer_id": 2,
+          "customer_name": "Customer-002",
+          "order_id": 1004,
+          "total_cents": 80276,
+          "order_time": "2026-10-01 08:22:00"
+        },
+        {
+          "customer_id": 3,
+          "customer_name": "Customer-003",
+          "order_id": 828,
+          "total_cents": 80532,
+          "order_time": "2026-10-01 06:54:00"
+        },
+        {
+          "customer_id": 3,
+          "customer_name": "Customer-003",
+          "order_id": 61,
+          "total_cents": 74659,
+          "order_time": "2026-10-01 00:30:30"
+        },
+        {
+          "customer_id": 4,
+          "customer_name": "Customer-004",
+          "order_id": null,
+          "total_cents": null,
+          "order_time": null
+        }
+      ],
+      "outputSha256": "181baa164a1db50fef5c1e9866d7da5f955c84abca86393a5a6ac813438c258f",
+      "execution": {
+        "durationMs": 1,
+        "summary": "Compute Scalar ← Nested Loops ← Clustered Index Scan · logical reads 22",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 7,
+            "unit": "rows"
+          },
+          {
+            "label": "Logical Reads",
+            "value": 22,
+            "unit": "pages"
+          },
+          {
+            "label": "计划算子数",
+            "value": 8,
+            "unit": "ops"
+          }
+        ],
+        "plan": "ACTUAL EXECUTION PLAN (SET STATISTICS XML, IO, TIME ON)\n|-- Compute Scalar  (actual=0, est=8, execs=1)\n  |-- Nested Loops (Left Outer Join)  (actual=7, est=8, execs=1)\n    |-- Clustered Index Scan  (actual=4, est=4, execs=1)\n    |-- Top  (actual=6, est=2, execs=4)\n      |-- Compute Scalar  (actual=0, est=2, execs=1)\n        |-- Nested Loops (Inner Join)  (actual=6, est=2, execs=4)\n          |-- Index Seek  (actual=6, est=2, execs=4)\n          |-- Clustered Index Seek  (actual=6, est=1, execs=6)\n\n--- STATISTICS IO & TIME ---\nTable 'orders'. Scan count 4, logical reads 20, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.\nTable 'customers'. Scan count 1, logical reads 2, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.\nSQL Server Execution Times:\nCPU time = 0 ms,  elapsed time = 0 ms."
+      }
+    },
+    {
+      "id": "04-recursive-cte-maxrecursion",
+      "title": "层级递归 CTE（不写 RECURSIVE）与 MAXRECURSION 护栏",
+      "category": "关联与窗口",
+      "notes": [
+        "T-SQL 递归 CTE 严禁书写 RECURSIVE 关键字；通过 CHARINDEX 维护路径防环并用 OPTION (MAXRECURSION 50) 显式控制递归深度上限。"
+      ],
+      "query": "-- T-SQL 递归 CTE（禁止写 RECURSIVE 关键字）配合路径防环与 MAXRECURSION 50\nWITH walk (node_id, node_name, depth, visited_path) AS (\n  SELECT\n    1,\n    CAST(N'核心交易网关' AS NVARCHAR(64)),\n    1,\n    CAST('/1/' AS VARCHAR(256))\n  UNION ALL\n  SELECT\n    e.child_id,\n    e.child_name,\n    w.depth + 1,\n    CAST(w.visited_path + CAST(e.child_id AS VARCHAR(12)) + '/' AS VARCHAR(256))\n  FROM dbo.category_edges AS e\n  INNER JOIN walk AS w ON e.parent_id = w.node_id\n  WHERE w.depth < 10\n    AND CHARINDEX('/' + CAST(e.child_id AS VARCHAR(12)) + '/', w.visited_path) = 0\n)\nSELECT node_id, node_name, depth, visited_path\nFROM walk\nORDER BY depth, node_id\nOPTION (MAXRECURSION 50);\n",
+      "status": "passed",
+      "operation": "WITH · OPTION (MAXRECURSION)",
+      "namespace": "shop_lab.dbo.category_edges",
+      "inputSha256": "0c577ca3f6c8768027019c08a7197054c70455c44295d750c259589e54a7a5e3",
+      "result": [
+        {
+          "node_id": 1,
+          "node_name": "核心交易网关",
+          "depth": 1,
+          "visited_path": "/1/"
+        },
+        {
+          "node_id": 2,
+          "node_name": "订单编排服务",
+          "depth": 2,
+          "visited_path": "/1/2/"
+        },
+        {
+          "node_id": 3,
+          "node_name": "清结算账务服务",
+          "depth": 2,
+          "visited_path": "/1/3/"
+        },
+        {
+          "node_id": 4,
+          "node_name": "库存预占节点",
+          "depth": 3,
+          "visited_path": "/1/2/4/"
+        },
+        {
+          "node_id": 5,
+          "node_name": "日终对账引擎",
+          "depth": 3,
+          "visited_path": "/1/3/5/"
+        }
+      ],
+      "outputSha256": "b9a5ca686b40600610b495417aa3ef10ee3c1e607f1cc49bf7e4c55760d0a578",
+      "execution": {
+        "durationMs": 1,
+        "summary": "Sort ← Index Spool ← Concatenation · logical reads 42",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 5,
+            "unit": "rows"
+          },
+          {
+            "label": "Logical Reads",
+            "value": 42,
+            "unit": "pages"
+          },
+          {
+            "label": "计划算子数",
+            "value": 15,
+            "unit": "ops"
+          }
+        ],
+        "plan": "ACTUAL EXECUTION PLAN (SET STATISTICS XML, IO, TIME ON)\n|-- Sort  (actual=5, est=4, execs=1)\n  |-- Index Spool (Lazy Spool)  (actual=5, est=4, execs=1)\n    |-- Concatenation  (actual=5, est=4, execs=1)\n      |-- Compute Scalar  (actual=0, est=1, execs=1)\n        |-- Constant Scan  (actual=1, est=1, execs=1)\n      |-- Assert  (actual=4, est=4, execs=1)\n        |-- Nested Loops (Inner Join)  (actual=4, est=4, execs=1)\n          |-- Compute Scalar  (actual=0, est=1, execs=1)\n            |-- Table Spool (Lazy Spool)  (actual=5, est=1, execs=1)\n          |-- Compute Scalar  (actual=0, est=1, execs=1)\n            |-- Nested Loops (Inner Join)  (actual=4, est=1, execs=5)\n              |-- Filter  (actual=5, est=1, execs=5)\n                |-- Constant Scan  (actual=5, est=1, execs=5)\n              |-- Compute Scalar  (actual=0, est=1, execs=1)\n                |-- Clustered Index Scan  (actual=4, est=1, execs=5)\n\n--- STATISTICS IO & TIME ---\nTable 'Worktable'. Scan count 2, logical reads 31, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.\nTable 'category_edges'. Scan count 1, logical reads 11, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.\nSQL Server Execution Times:\nCPU time = 0 ms,  elapsed time = 0 ms."
+      }
+    },
+    {
+      "id": "05-window-ignore-nulls",
+      "title": "LAST_VALUE (... IGNORE NULLS) 传感器缺失采样点前向填充",
+      "category": "关联与窗口",
+      "notes": [
+        "SQL Server 2022 为 FIRST_VALUE / LAST_VALUE 引入标准 IGNORE NULLS，无需再用分段 COUNT + MAX 双层窗口变通模拟前向填充。"
+      ],
+      "query": "-- SQL Server 2022 原生 LAST_VALUE (...) IGNORE NULLS 前向填充传感器缺失读数\nSELECT\n  sensor_id,\n  CONVERT(VARCHAR(8), sample_ts, 108) AS sample_time,\n  reading_c AS raw_reading_c,\n  LAST_VALUE(reading_c) IGNORE NULLS OVER (\n    PARTITION BY sensor_id\n    ORDER BY sample_ts\n    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n  ) AS locf_reading_c\nFROM dbo.sensor_readings\nORDER BY sensor_id, sample_ts;\n",
+      "status": "passed",
+      "operation": "LAST_VALUE · IGNORE NULLS",
+      "namespace": "shop_lab.dbo.sensor_readings",
+      "inputSha256": "d24e457019795a3692d427c00231560cd589dd40e9f6b007244fea5e15db3172",
+      "result": [
+        {
+          "sensor_id": "ups-room-01",
+          "sample_time": "08:00:00",
+          "raw_reading_c": 21.8,
+          "locf_reading_c": 21.8
+        },
+        {
+          "sensor_id": "ups-room-01",
+          "sample_time": "08:05:00",
+          "raw_reading_c": null,
+          "locf_reading_c": 21.8
+        },
+        {
+          "sensor_id": "ups-room-01",
+          "sample_time": "08:10:00",
+          "raw_reading_c": null,
+          "locf_reading_c": 21.8
+        },
+        {
+          "sensor_id": "ups-room-01",
+          "sample_time": "08:15:00",
+          "raw_reading_c": 22.6,
+          "locf_reading_c": 22.6
+        },
+        {
+          "sensor_id": "ups-room-01",
+          "sample_time": "08:20:00",
+          "raw_reading_c": null,
+          "locf_reading_c": 22.6
+        }
+      ],
+      "outputSha256": "bc90994bfb0d3563d102261161914e4100db4c14edde7d50034cbf1559660df4",
+      "execution": {
+        "durationMs": 1,
+        "summary": "Compute Scalar ← Stream Aggregate ← Window Spool · logical reads 2",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 5,
+            "unit": "rows"
+          },
+          {
+            "label": "Logical Reads",
+            "value": 2,
+            "unit": "pages"
+          },
+          {
+            "label": "计划算子数",
+            "value": 7,
+            "unit": "ops"
+          }
+        ],
+        "plan": "ACTUAL EXECUTION PLAN (SET STATISTICS XML, IO, TIME ON)\n|-- Compute Scalar  (actual=0, est=5, execs=1)\n  |-- Stream Aggregate (Aggregate)  (actual=5, est=5, execs=1)\n    |-- Window Spool  (actual=10, est=10, execs=1)\n      |-- Segment  (actual=5, est=5, execs=1)\n        |-- Sequence Project (Compute Scalar)  (actual=5, est=5, execs=1)\n          |-- Segment  (actual=5, est=5, execs=1)\n            |-- Clustered Index Scan  (actual=5, est=5, execs=1)\n\n--- STATISTICS IO & TIME ---\nTable 'Worktable'. Scan count 0, logical reads 0, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.\nTable 'sensor_readings'. Scan count 1, logical reads 2, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.\nSQL Server Execution Times:\nCPU time = 0 ms,  elapsed time = 0 ms."
+      }
+    },
+    {
+      "id": "06-openjson-same-element",
+      "title": "OPENJSON WITH 强类型投影与对象数组同元素多条件过滤",
+      "category": "JSON 与检索",
+      "notes": [
+        "通过 EXISTS (SELECT 1 FROM OPENJSON(o.payload, '$.items') WITH (...) WHERE qty >= 4 AND unit_cents < 3000) 精确约束同一数组元素满足复合条件。"
+      ],
+      "query": "-- JSON_VALUE 提取标量 + OPENJSON WITH 强类型校验数组同一元素多条件匹配\nSELECT TOP (6)\n  o.id AS order_id,\n  JSON_VALUE(o.payload, '$.channel') AS channel,\n  o.total_cents,\n  JSON_QUERY(o.payload, '$.items') AS items_json\nFROM dbo.orders AS o\nWHERE EXISTS (\n  SELECT 1\n  FROM OPENJSON(o.payload, '$.items')\n  WITH (\n    sku VARCHAR(32) '$.sku',\n    qty INT '$.qty',\n    unit_cents INT '$.unit_cents'\n  ) AS item\n  WHERE item.qty >= 4\n    AND item.unit_cents < 3000\n)\nORDER BY o.id ASC;\n",
+      "status": "passed",
+      "operation": "OPENJSON · JSON_VALUE",
+      "namespace": "shop_lab.dbo.orders",
+      "inputSha256": "3ec78500d9d77723359858ce336bcdc6155dc3dc89ff9b82269f0a2fc319bad0",
+      "result": [
+        {
+          "order_id": 30,
+          "channel": "web_portal",
+          "total_cents": 75170,
+          "items_json": [
+            {
+              "sku": "SKU-11",
+              "qty": 5,
+              "unit_cents": 2400
+            },
+            {
+              "sku": "SKU-ACC-07",
+              "qty": 1,
+              "unit_cents": 1900
+            }
+          ]
+        },
+        {
+          "order_id": 60,
+          "channel": "enterprise_erp",
+          "total_cents": 66740,
+          "items_json": [
+            {
+              "sku": "SKU-01",
+              "qty": 5,
+              "unit_cents": 2400
+            },
+            {
+              "sku": "SKU-ACC-05",
+              "qty": 1,
+              "unit_cents": 1900
+            }
+          ]
+        },
+        {
+          "order_id": 90,
+          "channel": "web_portal",
+          "total_cents": 58310,
+          "items_json": [
+            {
+              "sku": "SKU-11",
+              "qty": 5,
+              "unit_cents": 2400
+            },
+            {
+              "sku": "SKU-ACC-03",
+              "qty": 1,
+              "unit_cents": 1900
+            }
+          ]
+        },
+        {
+          "order_id": 120,
+          "channel": "enterprise_erp",
+          "total_cents": 49880,
+          "items_json": [
+            {
+              "sku": "SKU-01",
+              "qty": 5,
+              "unit_cents": 2400
+            },
+            {
+              "sku": "SKU-ACC-01",
+              "qty": 1,
+              "unit_cents": 1900
+            }
+          ]
+        },
+        {
+          "order_id": 150,
+          "channel": "web_portal",
+          "total_cents": 41450,
+          "items_json": [
+            {
+              "sku": "SKU-11",
+              "qty": 5,
+              "unit_cents": 2400
+            },
+            {
+              "sku": "SKU-ACC-07",
+              "qty": 1,
+              "unit_cents": 1900
+            }
+          ]
+        },
+        {
+          "order_id": 180,
+          "channel": "enterprise_erp",
+          "total_cents": 33020,
+          "items_json": [
+            {
+              "sku": "SKU-01",
+              "qty": 5,
+              "unit_cents": 2400
+            },
+            {
+              "sku": "SKU-ACC-05",
+              "qty": 1,
+              "unit_cents": 1900
+            }
+          ]
+        }
+      ],
+      "outputSha256": "73ab7568d19b3496222e2054968d1415f0e3a5a6f0072a68ff7b726e048a9fbf",
+      "execution": {
+        "durationMs": 1,
+        "summary": "Top ← Nested Loops ← Compute Scalar · logical reads 9",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "Logical Reads",
+            "value": 9,
+            "unit": "pages"
+          },
+          {
+            "label": "计划算子数",
+            "value": 6,
+            "unit": "ops"
+          }
+        ],
+        "plan": "ACTUAL EXECUTION PLAN (SET STATISTICS XML, IO, TIME ON)\n|-- Top  (actual=6, est=6, execs=1)\n  |-- Nested Loops (Left Semi Join)  (actual=6, est=6, execs=1)\n    |-- Compute Scalar  (actual=0, est=6, execs=1)\n      |-- Clustered Index Scan  (actual=180, est=6, execs=1)\n    |-- Filter  (actual=6, est=1, execs=180)\n      |-- Table-valued function  (actual=354, est=6.1, execs=180)\n\n--- STATISTICS IO & TIME ---\nTable 'orders'. Scan count 1, logical reads 9, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.\nSQL Server Execution Times:\nCPU time = 1 ms,  elapsed time = 3 ms."
+      }
+    },
+    {
+      "id": "07-window-group-topn",
+      "title": "CTE + ROW_NUMBER() OVER (PARTITION BY ...) 分组 Top-N",
+      "category": "关联与窗口",
+      "notes": [
+        "命中复合索引 idx_sales_cat_rev 消除额外 Sort 算子，高效提取各产品线营收前 2 名。"
+      ],
+      "query": "-- CTE + ROW_NUMBER() OVER (PARTITION BY ...) 命中复合索引求分组 Top-2\nWITH ranked AS (\n  SELECT\n    category,\n    sku,\n    product_name,\n    revenue_cents,\n    ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue_cents DESC, sku ASC) AS rn\n  FROM dbo.product_sales\n)\nSELECT category, sku, product_name, revenue_cents, rn\nFROM ranked\nWHERE rn <= 2\nORDER BY category ASC, rn ASC;\n",
+      "status": "passed",
+      "operation": "ROW_NUMBER() OVER",
+      "namespace": "shop_lab.dbo.product_sales",
+      "inputSha256": "4f9269d85b184159071ea7a0edc47c4337156423847b5086333fbc4968da729c",
+      "result": [
+        {
+          "category": "数据安全治理",
+          "sku": "SKU-SEC-01",
+          "product_name": "TDE 透明数据加密网关",
+          "revenue_cents": 1190000,
+          "rn": 1
+        },
+        {
+          "category": "数据安全治理",
+          "sku": "SKU-SEC-02",
+          "product_name": "Always Encrypted 密钥代理",
+          "revenue_cents": 940000,
+          "rn": 2
+        },
+        {
+          "category": "核心数据库组件",
+          "sku": "SKU-ENT-01",
+          "product_name": "Always On 高可用套件",
+          "revenue_cents": 1650000,
+          "rn": 1
+        },
+        {
+          "category": "核心数据库组件",
+          "sku": "SKU-ENT-02",
+          "product_name": "Columnstore 列存加速包",
+          "revenue_cents": 1320000,
+          "rn": 2
+        }
+      ],
+      "outputSha256": "e4c6e72d4b307d5560ceca12f634b852e8a55408497040dc1e4e5da8646b3970",
+      "execution": {
+        "durationMs": 1,
+        "summary": "Filter ← Sequence Project ← Segment · logical reads 14",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "Logical Reads",
+            "value": 14,
+            "unit": "pages"
+          },
+          {
+            "label": "计划算子数",
+            "value": 6,
+            "unit": "ops"
+          }
+        ],
+        "plan": "ACTUAL EXECUTION PLAN (SET STATISTICS XML, IO, TIME ON)\n|-- Filter  (actual=4, est=1.8, execs=1)\n  |-- Sequence Project (Compute Scalar)  (actual=6, est=6, execs=1)\n    |-- Segment  (actual=6, est=6, execs=1)\n      |-- Nested Loops (Inner Join)  (actual=6, est=6, execs=1)\n        |-- Index Scan  (actual=6, est=6, execs=1)\n        |-- Clustered Index Seek  (actual=6, est=1, execs=6)\n\n--- STATISTICS IO & TIME ---\nTable 'product_sales'. Scan count 1, logical reads 14, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.\nSQL Server Execution Times:\nCPU time = 0 ms,  elapsed time = 0 ms."
+      }
+    },
+    {
+      "id": "08-merge-holdlock-output",
+      "title": "并发安全 MERGE WITH (HOLDLOCK) 与 OUTPUT 变更前后审计",
+      "category": "幂等写入",
+      "notes": [
+        "T-SQL 并发执行 MERGE 必须显式加 WITH (HOLDLOCK)（范围锁）防止两个会话同时判定 NOT MATCHED 引发主键冲突。",
+        "配合 OUTPUT $action, DELETED.stock, INSERTED.stock 一次原子返回每行实际动作与新旧库存值（采集脚本在回滚事务中隔离执行）。"
+      ],
+      "query": "-- 并发安全 MERGE WITH (HOLDLOCK) 防竞态双插，并用 OUTPUT 返回动作与新旧库存对照\nMERGE INTO dbo.inventory WITH (HOLDLOCK) AS t\nUSING (\n  VALUES\n    ('SKU-ENT-01', 35, CAST('2026-10-01T10:30:00' AS DATETIME2(0))),\n    ('SKU-ENT-09', 20, CAST('2026-10-01T10:30:00' AS DATETIME2(0)))\n) AS s (sku, delta_stock, synced_at)\nON t.sku = s.sku\nWHEN MATCHED THEN\n  UPDATE SET\n    t.stock = t.stock + s.delta_stock,\n    t.updated_at = s.synced_at\nWHEN NOT MATCHED BY TARGET THEN\n  INSERT (sku, stock, updated_at)\n  VALUES (s.sku, s.delta_stock, s.synced_at)\nOUTPUT\n  $action AS merge_action,\n  INSERTED.sku AS sku,\n  DELETED.stock AS prev_stock,\n  INSERTED.stock AS new_stock,\n  CONVERT(VARCHAR(19), INSERTED.updated_at, 120) AS updated_at;\n",
+      "status": "passed",
+      "operation": "MERGE WITH (HOLDLOCK) · OUTPUT",
+      "namespace": "shop_lab.dbo.inventory（事务回滚隔离）",
+      "inputSha256": "8b3c417dfc166712008738b5dee16edb98e7ef6da21139ceda8c35938b4170e8",
+      "result": [
+        {
+          "merge_action": "UPDATE",
+          "sku": "SKU-ENT-01",
+          "prev_stock": 150,
+          "new_stock": 185,
+          "updated_at": "2026-10-01 10:30:00"
+        },
+        {
+          "merge_action": "INSERT",
+          "sku": "SKU-ENT-09",
+          "prev_stock": null,
+          "new_stock": 20,
+          "updated_at": "2026-10-01 10:30:00"
+        }
+      ],
+      "outputSha256": "c25014e0538032ed171ffc295882b245e88700c1cfe91fd9b89334e64d8397f6",
+      "execution": {
+        "durationMs": 1,
+        "summary": "Compute Scalar ← Clustered Index Merge ← Compute Scalar · logical reads 6",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 2,
+            "unit": "rows"
+          },
+          {
+            "label": "Logical Reads",
+            "value": 6,
+            "unit": "pages"
+          },
+          {
+            "label": "计划算子数",
+            "value": 10,
+            "unit": "ops"
+          }
+        ],
+        "plan": "ACTUAL EXECUTION PLAN (SET STATISTICS XML, IO, TIME ON)\n|-- Compute Scalar  (actual=0, est=2, execs=1)\n  |-- Clustered Index Merge (Merge)  (actual=2, est=2, execs=1)\n    |-- Compute Scalar  (actual=2, est=2, execs=1)\n      |-- Compute Scalar  (actual=0, est=2, execs=1)\n        |-- Compute Scalar  (actual=0, est=2, execs=1)\n          |-- Compute Scalar  (actual=2, est=2, execs=1)\n            |-- Nested Loops (Left Outer Join)  (actual=2, est=2, execs=1)\n              |-- Constant Scan  (actual=2, est=2, execs=1)\n              |-- Compute Scalar  (actual=0, est=1, execs=1)\n                |-- Clustered Index Seek  (actual=1, est=1, execs=2)\n\n--- STATISTICS IO & TIME ---\nTable 'inventory'. Scan count 0, logical reads 6, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.\nSQL Server Execution Times:\nCPU time = 0 ms,  elapsed time = 0 ms."
+      }
+    }
+  ]
+}

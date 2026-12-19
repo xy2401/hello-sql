@@ -1,6 +1,6 @@
 # DuckDB 常用查询与调优语法
 
-DuckDB 专为嵌入式列式分析（OLAP）设计，不仅全面兼容 PostgreSQL 风格表达式，还原生集成了 `QUALIFY`、`ASOF JOIN`、`GROUP BY ALL`、`IGNORE NULLS`、`MERGE ... RETURNING merge_action` 与嵌套列表高阶函数（跨库对照见 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects)，可在 [DuckDB-Wasm 实验台](/playground/duckdb) 直接在线运行）。
+DuckDB 专为嵌入式列式分析（OLAP）设计，不仅全面兼容 PostgreSQL 风格表达式，还原生集成了 `QUALIFY`、`ASOF JOIN`、`GROUP BY ALL`、`IGNORE NULLS`、`MERGE ... RETURNING merge_action` 与嵌套列表高阶函数（跨库对照见 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects)，实测向量化算子树见 [示例数据操作](../sample-data-ops)，也可在 [DuckDB-Wasm 实验台](/playground/duckdb) 直接在线运行）。
 
 ## 1. 筛选、升降序均 `NULLS LAST` 与列表三值语义 {#pagination}
 
@@ -95,17 +95,17 @@ FROM weather_series;
 
 - **JSON 与原生 `LIST` / `STRUCT` 展开**：
   - JSON 路径提取支持 `doc->>'$.a'`；对原生强类型数组列（`STRUCT(...)[]`）执行保留空数组父行的展开写 `LEFT JOIN LATERAL UNNEST(items) AS u(item) ON TRUE`。
-  - 对象数组同元素多条件匹配可直接用 Lambda 高阶函数 `list_any(items, x -> x.qty > 5 AND x.price < 100)`（或 `len(list_filter(items, x -> ...)) > 0`），免展开、纯向量化执行。
+  - 对象数组同元素多条件匹配可直接用 Lambda 高阶函数 `list_any(items, lambda x: x.qty > 5 AND x.price < 100)`（或 `len(list_filter(items, lambda x: ...)) > 0`；注：DuckDB 2.0 起已弃用旧版单箭头 `x -> ...` 以免与 JSON 提取符 `->` 冲突），免展开、纯向量化执行。
 - **幂等 Upsert 与 `MERGE ... RETURNING merge_action`**：
   - 有主键/唯一索引的表支持 `INSERT ... ON CONFLICT (k) DO UPDATE ... RETURNING *`；
   - 无主键约束的大宽表同样支持标准 **`MERGE INTO`**，且 DuckDB 1.4+ 支持 **`RETURNING merge_action, *`** 直接返回每行实际触发的是 `'INSERT'`、`'UPDATE'` 还是 `'DELETE'`！
 - **模糊与全文检索**：内置向量化 `ILIKE`、`prefix()`、`contains()`、`regexp_matches()` 吞吐极高；基于 BM25 的全文倒排索引可通过官方 `fts` 扩展（`PRAGMA create_fts_index(...)`）构建。
 
 ```sql
--- 1. Lambda 高阶函数避免跨元素误匹配（纯列式向量化过滤）
+-- 1. Lambda 高阶函数（DuckDB 2.0 lambda item: 语法）避免跨元素误匹配
 SELECT order_id
 FROM order_batches
-WHERE list_any(items, item -> item.qty > 5 AND item.unit_price < 100);
+WHERE len(list_filter(items, lambda item: item.qty > 5 AND item.unit_price < 100)) > 0;
 
 -- 2. MERGE INTO 配合 RETURNING merge_action 审计本批同步的新增与更新明细
 MERGE INTO dim_products AS tgt

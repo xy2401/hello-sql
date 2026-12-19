@@ -47,8 +47,14 @@ const planDisplay = computed(() => {
     ? { code: plan, language: 'text' as const }
     : { code: JSON.stringify(plan, null, 2), language: 'json' as const };
 });
+const queryLanguageLabel = computed(() => {
+  if (dataset.value?.language === 'javascript') return 'JavaScript';
+  if (dataset.value?.language === 'json') return 'JSON DSL';
+  return 'SQL';
+});
 const queryDisplay = computed(() => {
   const query = selected.value?.query ?? '';
+  if (dataset.value?.language === 'json') return { code: query.trim(), comments: '' };
   const comments = query.match(dataset.value?.language === 'sql'
     ? /^(?:[ \t]*--[^\r\n]*(?:\r?\n|$))+/
     : /^(?:[ \t]*\/\/[^\r\n]*(?:\r?\n|$))+/)?.[0] ?? '';
@@ -140,7 +146,7 @@ onBeforeUnmount(() => { mounted = false; request?.abort(); });
 
         <div v-if="selected" class="sample-panels">
           <section class="sample-pane" aria-label="查询条件与备注">
-            <div class="sample-pane-heading"><div class="sample-pane-label"><h3>查询条件</h3><span>{{ dataset.language === 'javascript' ? 'JavaScript' : 'SQL' }}<template v-if="selected.operation"> · {{ selected.operation }}</template></span><code v-if="selected.namespace">{{ selected.namespace }}</code></div><button type="button" @click="copy('query')">复制语句</button></div>
+            <div class="sample-pane-heading"><div class="sample-pane-label"><h3>查询条件</h3><span>{{ queryLanguageLabel }}<template v-if="selected.operation"> · {{ selected.operation }}</template></span><code v-if="selected.namespace">{{ selected.namespace }}</code></div><button type="button" @click="copy('query')">复制语句</button></div>
             <SampleQueryCode :code="queryDisplay.code" :language="dataset.language" label="查询条件（只读）" />
             <div v-if="selected.notes.length" class="sample-notes"><strong>备注</strong><div><span v-for="note in selected.notes" :key="note">{{ note }}</span></div></div>
           </section>

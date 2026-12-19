@@ -1,6 +1,6 @@
 # SQL Server (T-SQL) 常用查询与调优语法
 
-本页汇总 Microsoft SQL Server（重点覆盖 SQL Server 2019、2022 与 2025 17.x 新特性）在 T-SQL 日常筛选分页、分桶去重、`APPLY` 与递归控制、并发安全 `MERGE`、原生 `json` 索引及逻辑读调优中的标准模式（跨库对照见 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects)）。
+本页汇总 Microsoft SQL Server（重点覆盖 SQL Server 2019、2022 与 2025 17.x 新特性）在 T-SQL 日常筛选分页、分桶去重、`APPLY` 与递归控制、并发安全 `MERGE`、原生 `json` 索引及逻辑读调优中的标准模式（跨库对照见 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects)，容器实测 `logical reads` 与执行计划见 [示例数据操作](../sample-data-ops)）。
 
 ## 1. 筛选、空值排序、排序规则与 `OR` 游标分页 {#pagination}
 

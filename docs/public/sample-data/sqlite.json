@@ -1,0 +1,530 @@
+{
+  "schemaVersion": 1,
+  "id": "sqlite-samples",
+  "title": "SQLite 3 常用查询与 EXPLAIN QUERY PLAN 示例",
+  "description": "覆盖 IS NOT DISTINCT FROM 与 NULLS LAST 行值游标分页、FILTER 条件聚合与递归 CTE 空桶补零、3.39+ 原生 FULL OUTER JOIN 对账、手动路径防环递归、显式窗口帧与分组 Top-N、json_each 同元素多条件匹配、保留 rowid 的 ON CONFLICT ... RETURNING 以及 FTS5 trigram 中文子串全文检索的实测结果与 EXPLAIN QUERY PLAN 查询计划。",
+  "language": "sql",
+  "defaultExampleId": "01-keyset-nulls-last",
+  "source": {
+    "label": "Hello Docker · SQLite 3 常用查询与 EXPLAIN QUERY PLAN 示例",
+    "url": "https://github.com/xy2401/hello-docker/tree/main/compose/sqlite-samples",
+    "recordedAt": "2026-12-19T03:53:34.570Z",
+    "engine": "SQLite 3.40.1 · sqlite3 CLI",
+    "runId": "20261219T035334Z-174",
+    "license": "MIT",
+    "manifestSha256": "eec624d50fcf7ea77e3df68273b237a34d4d5887ab68d97ce6323033e37723cc",
+    "recordedManifestSha256": "eec624d50fcf7ea77e3df68273b237a34d4d5887ab68d97ce6323033e37723cc",
+    "note": "所有输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。"
+  },
+  "examples": [
+    {
+      "id": "01-keyset-nulls-last",
+      "title": "IS NOT DISTINCT FROM 空值安全与行值游标深分页",
+      "category": "筛选与分页",
+      "notes": [
+        "SQLite 3.39+ 支持标准 IS NOT DISTINCT FROM（等价于传统的 IS），配合 (updated_at, id) < (?, ?) 行值比较命中复合索引 idx_orders_cursor。"
+      ],
+      "query": "-- IS NOT DISTINCT FROM 空值安全过滤 + 行值游标深分页命中复合索引 idx_orders_cursor\nSELECT id, customer_id, status, coupon_code, total_cents, updated_at\nFROM orders\nWHERE status = 'PAID'\n  AND coupon_code IS NOT DISTINCT FROM NULL\n  AND (updated_at, id) < ('2026-10-01 06:00:00', 720)\nORDER BY updated_at DESC, id DESC\nLIMIT 6;\n",
+      "status": "passed",
+      "operation": "IS NOT DISTINCT FROM · Keyset",
+      "namespace": "shop_lab.orders",
+      "inputSha256": "617836b1ec9704bd26d0f1121162e0b34813a93f75fffd16fe104d6f11447283",
+      "result": [
+        {
+          "id": 719,
+          "customer_id": 39,
+          "status": "PAID",
+          "coupon_code": null,
+          "total_cents": 48187,
+          "updated_at": "2026-10-01 05:59:30"
+        },
+        {
+          "id": 718,
+          "customer_id": 38,
+          "status": "PAID",
+          "coupon_code": null,
+          "total_cents": 42014,
+          "updated_at": "2026-10-01 05:59:00"
+        },
+        {
+          "id": 716,
+          "customer_id": 36,
+          "status": "PAID",
+          "coupon_code": null,
+          "total_cents": 29668,
+          "updated_at": "2026-10-01 05:58:00"
+        },
+        {
+          "id": 713,
+          "customer_id": 33,
+          "status": "PAID",
+          "coupon_code": null,
+          "total_cents": 11149,
+          "updated_at": "2026-10-01 05:56:30"
+        },
+        {
+          "id": 710,
+          "customer_id": 30,
+          "status": "PAID",
+          "coupon_code": null,
+          "total_cents": 64630,
+          "updated_at": "2026-10-01 05:55:00"
+        },
+        {
+          "id": 709,
+          "customer_id": 29,
+          "status": "PAID",
+          "coupon_code": null,
+          "total_cents": 58457,
+          "updated_at": "2026-10-01 05:54:30"
+        }
+      ],
+      "outputSha256": "9f3e9cd09faba6543bec16ed48ad1ec2063fe0f4ae4ed43f18cd73d205dbf8f2",
+      "execution": {
+        "durationMs": 3.796,
+        "summary": "SEARCH orders USING INDEX idx_orders_cursor (status=? AND updated_at<?)",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "计划步骤数",
+            "value": 1,
+            "unit": "steps"
+          }
+        ],
+        "plan": "QUERY PLAN\n`--SEARCH orders USING INDEX idx_orders_cursor (status=? AND updated_at<?)"
+      }
+    },
+    {
+      "id": "02-filter-recursive-gapfill",
+      "title": "FILTER 条件聚合与递归 CTE 15 分钟空桶补零",
+      "category": "聚合与分桶",
+      "notes": [
+        "利用 Unix 秒级时间戳整除 900 秒规整 15 分钟桶，结合递归 CTE 生成连续时间轴并对 00:45 空白区间补 0。"
+      ],
+      "query": "-- FILTER 条件聚合 + 递归 CTE 生成连续 15 分钟时间轴补 0\nWITH RECURSIVE buckets(bucket_epoch) AS (\n  SELECT unixepoch('2026-10-01 00:00:00')\n  UNION ALL\n  SELECT bucket_epoch + 900\n  FROM buckets\n  WHERE bucket_epoch + 900 < unixepoch('2026-10-01 02:00:00')\n),\nagg AS (\n  SELECT\n    (ts_epoch / 900) * 900 AS bucket_epoch,\n    COUNT(*) AS total_requests,\n    COUNT(*) FILTER (WHERE http_status >= 500) AS error_5xx,\n    ROUND(AVG(latency_ms), 1) AS avg_latency_ms\n  FROM api_logs\n  WHERE ts_epoch >= unixepoch('2026-10-01 00:00:00')\n    AND ts_epoch <  unixepoch('2026-10-01 02:00:00')\n  GROUP BY bucket_epoch\n)\nSELECT\n  datetime(b.bucket_epoch, 'unixepoch') AS bucket_utc,\n  COALESCE(a.total_requests, 0) AS total_requests,\n  COALESCE(a.error_5xx, 0) AS error_5xx,\n  a.avg_latency_ms\nFROM buckets AS b\nLEFT JOIN agg AS a ON a.bucket_epoch = b.bucket_epoch\nORDER BY b.bucket_epoch;\n",
+      "status": "passed",
+      "operation": "FILTER · WITH RECURSIVE",
+      "namespace": "shop_lab.api_logs",
+      "inputSha256": "fbe208b74d9deec764fe5df4e1af3cf8fc689b2b26487de654ee9931ec4df93c",
+      "result": [
+        {
+          "bucket_utc": "2026-10-01 00:00:00",
+          "total_requests": 64,
+          "error_5xx": 5,
+          "avg_latency_ms": 100.3
+        },
+        {
+          "bucket_utc": "2026-10-01 00:15:00",
+          "total_requests": 64,
+          "error_5xx": 5,
+          "avg_latency_ms": 100.1
+        },
+        {
+          "bucket_utc": "2026-10-01 00:30:00",
+          "total_requests": 64,
+          "error_5xx": 6,
+          "avg_latency_ms": 99.8
+        },
+        {
+          "bucket_utc": "2026-10-01 00:45:00",
+          "total_requests": 0,
+          "error_5xx": 0,
+          "avg_latency_ms": null
+        },
+        {
+          "bucket_utc": "2026-10-01 01:00:00",
+          "total_requests": 64,
+          "error_5xx": 5,
+          "avg_latency_ms": 100.2
+        },
+        {
+          "bucket_utc": "2026-10-01 01:15:00",
+          "total_requests": 64,
+          "error_5xx": 6,
+          "avg_latency_ms": 97.1
+        },
+        {
+          "bucket_utc": "2026-10-01 01:30:00",
+          "total_requests": 64,
+          "error_5xx": 5,
+          "avg_latency_ms": 99.7
+        },
+        {
+          "bucket_utc": "2026-10-01 01:45:00",
+          "total_requests": 51,
+          "error_5xx": 5,
+          "avg_latency_ms": 101.5
+        }
+      ],
+      "outputSha256": "7dfd4f79511c1d9c25c771cc4f370acfddbac994a26b1fd2d8a1672fd5003b35",
+      "execution": {
+        "durationMs": 3.606,
+        "summary": "SCAN CONSTANT ROW · SCAN buckets",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 8,
+            "unit": "rows"
+          },
+          {
+            "label": "计划步骤数",
+            "value": 11,
+            "unit": "steps"
+          }
+        ],
+        "plan": "QUERY PLAN\n|--CO-ROUTINE buckets\n|  |--SETUP\n|  |  `--SCAN CONSTANT ROW\n|  `--RECURSIVE STEP\n|     `--SCAN buckets\n|--MATERIALIZE agg\n|  |--SEARCH api_logs USING INDEX idx_api_logs_ts (ts_epoch>? AND ts_epoch<?)\n|  `--USE TEMP B-TREE FOR GROUP BY\n|--SCAN b\n|--SEARCH a USING AUTOMATIC COVERING INDEX (bucket_epoch=?) LEFT-JOIN\n`--USE TEMP B-TREE FOR ORDER BY"
+      }
+    },
+    {
+      "id": "03-full-outer-join",
+      "title": "原生 FULL OUTER JOIN 本地台账与网关流水双向对账",
+      "category": "关联与窗口",
+      "notes": [
+        "SQLite 3.39.0+ 原生支持 FULL OUTER JOIN，无需再用 LEFT JOIN UNION ALL 反连接模拟双边差异对账。"
+      ],
+      "query": "-- SQLite 3.39+ 原生 FULL OUTER JOIN 双向流水对账\nSELECT\n  COALESCE(l.order_ref, g.order_ref) AS order_ref,\n  l.amount_cents AS local_cents,\n  g.amount_cents AS gateway_cents,\n  CASE\n    WHEN l.order_ref IS NULL THEN 'GATEWAY_ONLY'\n    WHEN g.order_ref IS NULL THEN 'LOCAL_ONLY'\n    WHEN l.amount_cents <> g.amount_cents THEN 'AMOUNT_MISMATCH'\n    ELSE 'MATCHED'\n  END AS reconcile_status\nFROM ledger_local AS l\nFULL OUTER JOIN ledger_gateway AS g ON l.order_ref = g.order_ref\nORDER BY order_ref;\n",
+      "status": "passed",
+      "operation": "FULL OUTER JOIN",
+      "namespace": "shop_lab.ledger_local ⋈ ledger_gateway",
+      "inputSha256": "ca4064831ee41b5e82c45644896765c3d5afdcdd16990a80a40083671546cd0b",
+      "result": [
+        {
+          "order_ref": "ORD-2026-001",
+          "local_cents": 12800,
+          "gateway_cents": 12800,
+          "reconcile_status": "MATCHED"
+        },
+        {
+          "order_ref": "ORD-2026-002",
+          "local_cents": 25600,
+          "gateway_cents": 25000,
+          "reconcile_status": "AMOUNT_MISMATCH"
+        },
+        {
+          "order_ref": "ORD-2026-003",
+          "local_cents": 9900,
+          "gateway_cents": null,
+          "reconcile_status": "LOCAL_ONLY"
+        },
+        {
+          "order_ref": "ORD-2026-004",
+          "local_cents": null,
+          "gateway_cents": 18800,
+          "reconcile_status": "GATEWAY_ONLY"
+        }
+      ],
+      "outputSha256": "377c8f1ae1a6cc77465e5f3af66f839306f3fb2732258c5f191b4abda8b9af18",
+      "execution": {
+        "durationMs": 3.461,
+        "summary": "SCAN l · SEARCH g USING INDEX sqlite_autoindex_ledger_gateway_1 (order_ref=?) LEFT-JOIN",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "计划步骤数",
+            "value": 5,
+            "unit": "steps"
+          }
+        ],
+        "plan": "QUERY PLAN\n|--SCAN l\n|--SEARCH g USING INDEX sqlite_autoindex_ledger_gateway_1 (order_ref=?) LEFT-JOIN\n|--RIGHT-JOIN ledger_gateway\n|  `--SCAN g\n`--USE TEMP B-TREE FOR ORDER BY"
+      }
+    },
+    {
+      "id": "04-recursive-cycle-path",
+      "title": "递归 CTE 维护路径串 instr() 阻断有向图环路",
+      "category": "关联与窗口",
+      "notes": [
+        "SQLite 不支持 SQL 标准 CYCLE 子句；通过拼接 '/1/2/4/' 路径串并用 instr(visited, '/' || child_id || '/') = 0 安全拦截测试边 4 -> 2 环路。"
+      ],
+      "query": "-- 递归 CTE 手动维护路径串并用 instr() 阻断 4 -> 2 有向图环路\nWITH RECURSIVE walk(node_id, node_name, depth, visited_path) AS (\n  SELECT 1, '网关入口', 1, '/1/'\n  UNION ALL\n  SELECT\n    e.child_id,\n    e.child_name,\n    w.depth + 1,\n    w.visited_path || e.child_id || '/'\n  FROM category_edges AS e\n  INNER JOIN walk AS w ON e.parent_id = w.node_id\n  WHERE w.depth < 10\n    AND instr(w.visited_path, '/' || e.child_id || '/') = 0\n)\nSELECT node_id, node_name, depth, visited_path\nFROM walk\nORDER BY depth, node_id;\n",
+      "status": "passed",
+      "operation": "WITH RECURSIVE · instr",
+      "namespace": "shop_lab.category_edges",
+      "inputSha256": "397390188e924a58b8f7630e9ae3312f4803efcd297dd2e05713ec0c8fbfdab7",
+      "result": [
+        {
+          "node_id": 1,
+          "node_name": "网关入口",
+          "depth": 1,
+          "visited_path": "/1/"
+        },
+        {
+          "node_id": 2,
+          "node_name": "支付路由层",
+          "depth": 2,
+          "visited_path": "/1/2/"
+        },
+        {
+          "node_id": 3,
+          "node_name": "风控审计层",
+          "depth": 2,
+          "visited_path": "/1/3/"
+        },
+        {
+          "node_id": 4,
+          "node_name": "渠道重试节点",
+          "depth": 3,
+          "visited_path": "/1/2/4/"
+        },
+        {
+          "node_id": 5,
+          "node_name": "规则决策引擎",
+          "depth": 3,
+          "visited_path": "/1/3/5/"
+        }
+      ],
+      "outputSha256": "5db8c07c1efbe005e2293e738313a639b523494949ec2e97d917e7e0ccd89008",
+      "execution": {
+        "durationMs": 3.706,
+        "summary": "SCAN CONSTANT ROW · SCAN w",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 5,
+            "unit": "rows"
+          },
+          {
+            "label": "计划步骤数",
+            "value": 8,
+            "unit": "steps"
+          }
+        ],
+        "plan": "QUERY PLAN\n|--CO-ROUTINE walk\n|  |--SETUP\n|  |  `--SCAN CONSTANT ROW\n|  `--RECURSIVE STEP\n|     |--SCAN w\n|     `--SEARCH e USING INDEX sqlite_autoindex_category_edges_1 (parent_id=?)\n|--SCAN walk\n`--USE TEMP B-TREE FOR ORDER BY"
+      }
+    },
+    {
+      "id": "05-window-frames-topn",
+      "title": "ROW_NUMBER 分组 Top-N 与显式 UNBOUNDED FOLLOWING 窗口帧",
+      "category": "关联与窗口",
+      "notes": [
+        "为 LAST_VALUE 显式声明 ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING，避免默认 RANGE ... CURRENT ROW 退化为取当前行。"
+      ],
+      "query": "-- ROW_NUMBER 分组 Top-2 + 显式声明 UNBOUNDED FOLLOWING 取组内最低营收对照\nSELECT\n  category,\n  sku,\n  product_name,\n  revenue_cents,\n  lowest_sku_in_category,\n  rn\nFROM (\n  SELECT\n    category,\n    sku,\n    product_name,\n    revenue_cents,\n    ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue_cents DESC, sku ASC) AS rn,\n    LAST_VALUE(sku) OVER (\n      PARTITION BY category\n      ORDER BY revenue_cents DESC, sku ASC\n      ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING\n    ) AS lowest_sku_in_category\n  FROM product_sales\n)\nWHERE rn <= 2\nORDER BY category ASC, rn ASC;\n",
+      "status": "passed",
+      "operation": "ROW_NUMBER · LAST_VALUE",
+      "namespace": "shop_lab.product_sales",
+      "inputSha256": "80a914318500614c4ff6e23851aa3694ab7df9448a8cebb7d0a224ae99f418ba",
+      "result": [
+        {
+          "category": "嵌入式组件",
+          "sku": "SKU-EMB-01",
+          "product_name": "SQLite WAL 同步模块",
+          "revenue_cents": 640000,
+          "lowest_sku_in_category": "SKU-EMB-03",
+          "rn": 1
+        },
+        {
+          "category": "嵌入式组件",
+          "sku": "SKU-EMB-02",
+          "product_name": "FTS5 离线检索包",
+          "revenue_cents": 510000,
+          "lowest_sku_in_category": "SKU-EMB-03",
+          "rn": 2
+        },
+        {
+          "category": "边缘同步",
+          "sku": "SKU-SYN-01",
+          "product_name": "增量快照复制器",
+          "revenue_cents": 880000,
+          "lowest_sku_in_category": "SKU-SYN-03",
+          "rn": 1
+        },
+        {
+          "category": "边缘同步",
+          "sku": "SKU-SYN-02",
+          "product_name": "断点续传网关",
+          "revenue_cents": 730000,
+          "lowest_sku_in_category": "SKU-SYN-03",
+          "rn": 2
+        }
+      ],
+      "outputSha256": "412c364c7cc383d65b8d894f5170687cbf1044cdf1f51887e6fef1b9365a5127",
+      "execution": {
+        "durationMs": 4.162,
+        "summary": "SCAN product_sales USING INDEX idx_sales_cat · SCAN (subquery-4)",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "计划步骤数",
+            "value": 8,
+            "unit": "steps"
+          }
+        ],
+        "plan": "QUERY PLAN\n|--CO-ROUTINE (subquery-1)\n|  |--CO-ROUTINE (subquery-3)\n|  |  |--CO-ROUTINE (subquery-4)\n|  |  |  `--SCAN product_sales USING INDEX idx_sales_cat\n|  |  `--SCAN (subquery-4)\n|  `--SCAN (subquery-3)\n|--SCAN (subquery-1)\n`--USE TEMP B-TREE FOR ORDER BY"
+      }
+    },
+    {
+      "id": "06-json-each-same-element",
+      "title": "->> 路径提取与 json_each 数组同元素多条件过滤",
+      "category": "JSON 与检索",
+      "notes": [
+        "通过 EXISTS (SELECT 1 FROM json_each(o.payload, '$.items') ...) 约束同一订单明细元素同时满足数量 >= 5 且单价 < 5000。"
+      ],
+      "query": "-- ->> 提取标量 JSON 属性 + json_each 约束数组内同一元素同时满足双条件\nSELECT\n  o.id AS order_id,\n  o.payload->>'$.channel' AS channel,\n  o.total_cents,\n  o.payload->>'$.items' AS items_json\nFROM orders AS o\nWHERE EXISTS (\n  SELECT 1\n  FROM json_each(o.payload, '$.items') AS je\n  WHERE CAST(je.value->>'$.qty' AS INTEGER) >= 4\n    AND CAST(je.value->>'$.unit_cents' AS INTEGER) < 3000\n)\nORDER BY o.id ASC\nLIMIT 6;\n",
+      "status": "passed",
+      "operation": "->> · json_each",
+      "namespace": "shop_lab.orders",
+      "inputSha256": "3e14893f93a8ffecc6fe0dc0977d7a1dc30ca329892344fa37dddd04c9c534bc",
+      "result": [
+        {
+          "order_id": 35,
+          "channel": "web",
+          "total_cents": 1855,
+          "items_json": "[{\"sku\":\"SKU-16\",\"qty\":5,\"unit_cents\":2400},{\"sku\":\"SKU-ACC-04\",\"qty\":1,\"unit_cents\":9900}]"
+        },
+        {
+          "order_id": 70,
+          "channel": "web",
+          "total_cents": 1910,
+          "items_json": "[{\"sku\":\"SKU-11\",\"qty\":5,\"unit_cents\":2400},{\"sku\":\"SKU-ACC-07\",\"qty\":1,\"unit_cents\":9900}]"
+        },
+        {
+          "order_id": 105,
+          "channel": "web",
+          "total_cents": 1965,
+          "items_json": "[{\"sku\":\"SKU-06\",\"qty\":5,\"unit_cents\":2400},{\"sku\":\"SKU-ACC-02\",\"qty\":1,\"unit_cents\":9900}]"
+        },
+        {
+          "order_id": 140,
+          "channel": "miniapp",
+          "total_cents": 2020,
+          "items_json": "[{\"sku\":\"SKU-01\",\"qty\":5,\"unit_cents\":2400},{\"sku\":\"SKU-ACC-05\",\"qty\":1,\"unit_cents\":9900}]"
+        },
+        {
+          "order_id": 175,
+          "channel": "web",
+          "total_cents": 2075,
+          "items_json": "[{\"sku\":\"SKU-16\",\"qty\":5,\"unit_cents\":2400},{\"sku\":\"SKU-ACC-08\",\"qty\":1,\"unit_cents\":9900}]"
+        },
+        {
+          "order_id": 210,
+          "channel": "web",
+          "total_cents": 2130,
+          "items_json": "[{\"sku\":\"SKU-11\",\"qty\":5,\"unit_cents\":2400},{\"sku\":\"SKU-ACC-03\",\"qty\":1,\"unit_cents\":9900}]"
+        }
+      ],
+      "outputSha256": "8d896ab680f5c760e440cc1127bb47d6eaf7d9d221b2df17fc0014f91db94fbe",
+      "execution": {
+        "durationMs": 4.245,
+        "summary": "SCAN o · SCAN je VIRTUAL TABLE INDEX 3:",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "计划步骤数",
+            "value": 3,
+            "unit": "steps"
+          }
+        ],
+        "plan": "QUERY PLAN\n|--SCAN o\n`--CORRELATED SCALAR SUBQUERY 1\n   `--SCAN je VIRTUAL TABLE INDEX 3:"
+      }
+    },
+    {
+      "id": "07-upsert-returning",
+      "title": "ON CONFLICT DO UPDATE 保留原 rowid 并 RETURNING",
+      "category": "幂等写入",
+      "notes": [
+        "严禁将 INSERT OR REPLACE 当作通用 Upsert（会先删后插改变 rowid 并误触发外键 ON DELETE CASCADE）；标准 ON CONFLICT DO UPDATE 原地更新并保留 rowid = 1。",
+        "采集脚本在 BEGIN ... ROLLBACK 中隔离执行，原始表与级联子表行数零变化。"
+      ],
+      "query": "-- 标准 ON CONFLICT DO UPDATE 原地更新保留原 rowid（避免 INSERT OR REPLACE 误触发级联删除）\nINSERT INTO feature_flags (flag_key, enabled, rollout_pct, updated_at)\nVALUES\n  ('checkout_v2', 1, 80, '2026-10-01 10:00:00'),\n  ('smart_retry', 1, 25, '2026-10-01 10:00:00')\nON CONFLICT (flag_key) DO UPDATE SET\n  enabled = excluded.enabled,\n  rollout_pct = excluded.rollout_pct,\n  updated_at = excluded.updated_at\nRETURNING rowid AS sqlite_rowid, flag_key, enabled, rollout_pct, updated_at;\n",
+      "status": "passed",
+      "operation": "ON CONFLICT · RETURNING",
+      "namespace": "shop_lab.feature_flags（事务回滚隔离）",
+      "inputSha256": "ad183b49667e59597c87bf2d6b2591f695881ae80c2296b34ede1c34f789bc45",
+      "result": [
+        {
+          "sqlite_rowid": 1,
+          "flag_key": "checkout_v2",
+          "enabled": 1,
+          "rollout_pct": 80,
+          "updated_at": "2026-10-01 10:00:00"
+        },
+        {
+          "sqlite_rowid": 3,
+          "flag_key": "smart_retry",
+          "enabled": 1,
+          "rollout_pct": 25,
+          "updated_at": "2026-10-01 10:00:00"
+        }
+      ],
+      "outputSha256": "bb10495cf08fdb5c56aa813edc42f2b64078de1d0eedd5ead8c13e43c8a4701a",
+      "execution": {
+        "durationMs": 20.132,
+        "summary": "SCAN 2 CONSTANT ROWS · SCAN flag_audit_refs",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 2,
+            "unit": "rows"
+          },
+          {
+            "label": "计划步骤数",
+            "value": 2,
+            "unit": "steps"
+          }
+        ],
+        "plan": "QUERY PLAN\n|--SCAN 2 CONSTANT ROWS\n`--SCAN flag_audit_refs"
+      }
+    },
+    {
+      "id": "08-fts5-trigram-chinese",
+      "title": "FTS5 trigram 分词器中文子串检索与 highlight 高亮",
+      "category": "JSON 与检索",
+      "notes": [
+        "内置 FTS5 虚拟表配置 tokenize = 'trigram' 后无需外部 C 扩展即可对 >= 3 字的中文关键词做倒排检索、BM25 排序与上下文高亮（< 3 字将回退扫描）。"
+      ],
+      "query": "-- FTS5 trigram 中文子串全文检索、BM25 相关性排序与上下文高亮\nSELECT\n  rowid AS doc_id,\n  title,\n  highlight(kb_docs, 1, '【', '】') AS matched_snippet,\n  ROUND(bm25(kb_docs), 4) AS bm25_score\nFROM kb_docs\nWHERE kb_docs MATCH '分布式事务'\nORDER BY bm25(kb_docs) ASC;\n",
+      "status": "passed",
+      "operation": "FTS5 · trigram · bm25",
+      "namespace": "shop_lab.kb_docs",
+      "inputSha256": "7846953b104c567a53ff251e651f658b48b720ec0b3e2388204911c19c050238",
+      "result": [
+        {
+          "doc_id": 103,
+          "title": "跨服务库存扣减与分布式事务防重",
+          "matched_snippet": "通过幂等唯一键与异步【分布式事务】编排保障高并发下单链路不超卖、不丢单。",
+          "bm25_score": 0
+        },
+        {
+          "doc_id": 101,
+          "title": "分布式事务一致性模式",
+          "matched_snippet": "深入对比两阶段提交、TCC 补偿与基于本地消息表的【分布式事务】最终一致性落地方案。",
+          "bm25_score": 0
+        }
+      ],
+      "outputSha256": "87d3c94ed989f8f5a64a38f3dd81bfe6a599c6c666e84a667aabc440ec7a5bc2",
+      "execution": {
+        "durationMs": 4.041,
+        "summary": "SCAN kb_docs VIRTUAL TABLE INDEX 0:M2",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 2,
+            "unit": "rows"
+          },
+          {
+            "label": "计划步骤数",
+            "value": 2,
+            "unit": "steps"
+          }
+        ],
+        "plan": "QUERY PLAN\n|--SCAN kb_docs VIRTUAL TABLE INDEX 0:M2\n`--USE TEMP B-TREE FOR ORDER BY"
+      }
+    }
+  ]
+}

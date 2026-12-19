@@ -1,6 +1,6 @@
 # MariaDB 常用查询与调优语法
 
-MariaDB 与 MySQL 共享早期语法根基，但在 10.5 ～ 11.8 LTS 演进中，两者在**标准分页语法、JSON 存储格式、写操作 `RETURNING`、系统版本化表以及实测执行计划命令**上已经产生明确分叉。通用基础写法可对照 [MySQL 8.4 常用查询语法](/products/mysql/syntax/) 与 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects)，本页重点聚焦 MariaDB 的标准写法与分叉红线。
+MariaDB 与 MySQL 共享早期语法根基，但在 10.5 ～ 11.8 LTS 演进中，两者在**标准分页语法、JSON 存储格式、写操作 `RETURNING`、系统版本化表以及实测执行计划命令**上已经产生明确分叉。通用基础写法可对照 [MySQL 8.4 常用查询语法](/products/mysql/syntax/) 与 [SQL 方言与跨库常用查询对比](/matrix/sql-dialects)，容器实测结果与 `ANALYZE FORMAT=JSON` 计划见 [示例数据操作](../sample-data-ops)。
 
 ## 1. 筛选、空值排序与 ANSI 分页扩展 {#pagination}
 

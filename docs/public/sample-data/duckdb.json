@@ -1,0 +1,612 @@
+{
+  "schemaVersion": 1,
+  "id": "duckdb-samples",
+  "title": "DuckDB 向量化分析查询与 EXPLAIN ANALYZE 示例",
+  "description": "覆盖升降序默认 NULLS LAST 与 IN (...) vs IN [...] 逻辑对照、GROUP BY ALL + time_bucket + approx_count_distinct 空桶补零、ASOF LEFT JOIN 时序报价对齐、QUALIFY 一步分组 Top-N、IGNORE NULLS 窗口前向填充、STRUCT[] 列表高阶 Lambda 过滤、LATERAL UNNEST 保留空列表展开以及 MERGE ... RETURNING merge_action 的实测结果与 EXPLAIN ANALYZE 向量化算子树。",
+  "language": "sql",
+  "defaultExampleId": "01-nulls-last-in-list",
+  "source": {
+    "label": "Hello Docker · DuckDB 向量化分析查询与 EXPLAIN ANALYZE 示例",
+    "url": "https://github.com/xy2401/hello-docker/tree/main/compose/duckdb-samples",
+    "recordedAt": "2026-12-19T04:01:56.154Z",
+    "engine": "DuckDB v2.0.1 · duckdb CLI (SHA-256 verified)",
+    "runId": "20261219T040155Z-62",
+    "license": "MIT",
+    "manifestSha256": "f5ba75aa9891c68d9f84fe77a36fcd5da9e9f6300627adbf0c5a296aeb420204",
+    "recordedManifestSha256": "f5ba75aa9891c68d9f84fe77a36fcd5da9e9f6300627adbf0c5a296aeb420204",
+    "note": "所有输入语句、查询结果、实测执行计划与种子/运行脚本均已按本次容器采集记录核对 SHA-256。"
+  },
+  "examples": [
+    {
+      "id": "01-nulls-last-in-list",
+      "title": "升降序默认 NULLS LAST、行值游标与 IN () vs IN [] 对照",
+      "category": "筛选与分页",
+      "notes": [
+        "DuckDB 无论 ASC 或 DESC 默认均将 NULL 置于末尾（NULLS LAST）。",
+        "同时对比 SQL 表达式列表 1 IN (0, NULL) 返回 NULL 与 DuckDB 原生 LIST 字面量 1 IN [0, NULL] 返回 false 的差异。"
+      ],
+      "query": "-- 验证 DuckDB 降序（DESC）同样默认 NULLS LAST，并对照 SQL IN (...) 与 LIST IN [...] 的三值逻辑\nSELECT\n  id,\n  status,\n  strftime(shipped_at, '%Y-%m-%d %H:%M:%S') AS shipped_at,\n  total_cents,\n  (1 IN (0, NULL)) AS sql_in_tuple_with_null,\n  (1 IN [0, NULL]) AS duckdb_in_list_with_null\nFROM orders\nWHERE status = 'PAID'\n  AND (created_at, id) <= (TIMESTAMP '2026-10-01 00:04:30', 9)\nORDER BY orders.shipped_at DESC, id DESC\nLIMIT 6;\n",
+      "status": "passed",
+      "operation": "NULLS LAST · IN []",
+      "namespace": "analytics_lab.orders",
+      "inputSha256": "c9a1abb1f5ea53dde0e0dcaa460581cba2d37e3a29b754162f77311688045429",
+      "result": [
+        {
+          "id": 8,
+          "status": "PAID",
+          "shipped_at": "2026-10-01 00:16:00",
+          "total_cents": 45768,
+          "sql_in_tuple_with_null": null,
+          "duckdb_in_list_with_null": false
+        },
+        {
+          "id": 5,
+          "status": "PAID",
+          "shipped_at": "2026-10-01 00:13:45",
+          "total_cents": 29355,
+          "sql_in_tuple_with_null": null,
+          "duckdb_in_list_with_null": false
+        },
+        {
+          "id": 4,
+          "status": "PAID",
+          "shipped_at": "2026-10-01 00:13:00",
+          "total_cents": 23884,
+          "sql_in_tuple_with_null": null,
+          "duckdb_in_list_with_null": false
+        },
+        {
+          "id": 2,
+          "status": "PAID",
+          "shipped_at": "2026-10-01 00:11:30",
+          "total_cents": 12942,
+          "sql_in_tuple_with_null": null,
+          "duckdb_in_list_with_null": false
+        },
+        {
+          "id": 1,
+          "status": "PAID",
+          "shipped_at": "2026-10-01 00:10:45",
+          "total_cents": 7471,
+          "sql_in_tuple_with_null": null,
+          "duckdb_in_list_with_null": false
+        },
+        {
+          "id": 9,
+          "status": "PAID",
+          "shipped_at": null,
+          "total_cents": 51239,
+          "sql_in_tuple_with_null": null,
+          "duckdb_in_list_with_null": false
+        }
+      ],
+      "outputSha256": "ff0ba77eb04673d297f65f015e3ee85a8f38b67b420f7c2bd8535ca7110643ec",
+      "execution": {
+        "durationMs": 5.7,
+        "summary": "Projection ← Order By ← Hash Join ← Table Scan",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "向量化算子数",
+            "value": 11,
+            "unit": "ops"
+          }
+        ],
+        "plan": "╭─ Summary ───────────╮\n│ Total Time: 0.0057s │\n╰─────────────────────╯\n╭─ Projection ──────────────────────────────────────────────────────────────╮\n│ Projections: #0, #1, #2, #3, #4, #5                                       │\n│ 6 rows                                                                0µs │\n╰─────────────────────────────────────┬─────────────────────────────────────╯\n╭─ Projection ────────────────────────┴─────────────────────────────────────╮\n│ Projections:                                                              │\n│ CAST(#0 AS BIGINT), __internal_decompress_string(#1), #2, #3, #4, #5, #6  │\n│ 6 rows                                                                0µs │\n╰─────────────────────────────────────┬─────────────────────────────────────╯\n╭─ Order By ──────────────────────────┴─────────────────────────────────────╮\n│ Order By: #6 DESC, id DESC                                                │\n│ 6 rows                                                                0µs │\n╰─────────────────────────────────────┬─────────────────────────────────────╯\n╭─ Projection ────────────────────────┴─────────────────────────────────────╮\n│ Projections:                                                              │\n│ CAST(#0 AS SMALLINT), __internal_compress_string_uhugeint(#1), #2, #3,    │\n│ #4, #5, #6                                                                │\n│ 6 rows                                                                0µs │\n╰─────────────────────────────────────┬─────────────────────────────────────╯\n╭─ Projection ────────────────────────┴─────────────────────────────────────╮\n│ Projections: id, status, shipped_at, total_cents, sql_in_tuple_with_null, │\n│              duckdb_in_list_with_null, shipped_at                         │\n│ 6 rows                                                                0µs │\n╰─────────────────────────────────────┬─────────────────────────────────────╯\n╭─ Hash Join ─────────────────────────┴─────────────────────────────────────╮\n│ Join Type: SEMI                                                           │\n│ Conditions: rowid = rowid                                                 │\n│ 6 rows                                                                0µs │\n╰─────────────────────────────────────┬─────────────────────────────────────╯\n                                      ├─────────────────────────────────────────────────────────────────────────╮\n╭─ Table Scan ────────────────────────┴─────────────────────────────────────╮  ╭─ Top N ────────────────────────┴───────────────────────────────╮\n│ Table: analytics_lab.main.orders                                          │  │ Top: 6                                                         │\n│ Type: Sequential Scan                                                     │  │ Order By: #1 DESC, id DESC                                     │\n│ Projections: status, id, shipped_at, total_cents                          │  │ 6 rows                                                     0µs │\n│ Filters: optional: (status = 'PAID')                                      │  ╰────────────────────────────────┬───────────────────────────────╯\n│ Dynamic Filters:                                                          │  ╭─ Projection ───────────────────┴───────────────────────────────╮\n│ optional: (rowid IN (0, 1, 3, 4, 7, 8)) AND optional: rowid IN PRF(rowid) │  │ Projections: #1, #2, #3                                        │\n│ Row Groups Scanned: 1 / 1                                                 │  │ 8 rows                                                     0µs │\n│ 6 rows                                                                0µs │  ╰────────────────────────────────┬───────────────────────────────╯\n╰───────────────────────────────────────────────────────────────────────────╯  ╭─ Filter ───────────────────────┴───────────────────────────────╮\n                                                                               │ Expression:                                                    │\n                                                                               │ \"row\"(created_at, id) <= ('2026-10-01 00:04:30'::TIMESTAMP, 9) │\n                                                                               │ 8 rows                                                     0µs │\n                                                                               ╰────────────────────────────────┒┎──────────────────────────────╯\n                                                                               ╭─ Table Scan ───────────────────┚┖──────────────────────────────╮\n                                                                               │ Table: analytics_lab.main.orders                               │\n                                                                               │ Type: Sequential Scan                                          │\n                                                                               │ Projections: created_at, id, shipped_at                        │\n                                                                               │ Filters:                                                       │\n                                                                               │ status = 'PAID', optional: Dynamic Filter (shipped_at)         │\n                                                                               │ Row Groups Scanned: 1 / 1                                      │\n                                                                               │ 780 rows                                                   0µs │\n                                                                               ╰────────────────────────────────────────────────────────────────╯"
+      }
+    },
+    {
+      "id": "02-group-by-all-hll-gapfill",
+      "title": "GROUP BY ALL、time_bucket、HLL 近似去重与空桶补零",
+      "category": "聚合与分桶",
+      "notes": [
+        "结合 generate_series 连续时间轴、time_bucket 15 分钟分桶、FILTER 条件计数、approx_count_distinct (HyperLogLog) 与 GROUP BY ALL 精简分析型聚合代码。"
+      ],
+      "query": "-- generate_series 连续时间轴 + time_bucket + FILTER + approx_count_distinct + GROUP BY ALL\nWITH spine AS (\n  SELECT unnest(\n    generate_series(\n      TIMESTAMP '2026-10-01 00:00:00',\n      TIMESTAMP '2026-10-01 01:45:00',\n      INTERVAL '15 minutes'\n    )\n  ) AS bucket\n),\nagg AS (\n  SELECT\n    time_bucket(INTERVAL '15 minutes', created_at) AS bucket,\n    COUNT(*) AS total_events,\n    COUNT(*) FILTER (WHERE http_status >= 500) AS error_5xx,\n    approx_count_distinct(user_id) AS approx_uv,\n    ROUND(AVG(latency_ms), 1) AS avg_latency_ms\n  FROM api_events\n  WHERE created_at >= TIMESTAMP '2026-10-01 00:00:00'\n    AND created_at <  TIMESTAMP '2026-10-01 02:00:00'\n  GROUP BY ALL\n)\nSELECT\n  strftime(s.bucket, '%Y-%m-%d %H:%M:%S') AS bucket_utc,\n  COALESCE(a.total_events, 0) AS total_events,\n  COALESCE(a.error_5xx, 0) AS error_5xx,\n  COALESCE(a.approx_uv, 0) AS approx_uv,\n  a.avg_latency_ms\nFROM spine AS s\nLEFT JOIN agg AS a USING (bucket)\nORDER BY s.bucket;\n",
+      "status": "passed",
+      "operation": "GROUP BY ALL · approx_count_distinct",
+      "namespace": "analytics_lab.api_events",
+      "inputSha256": "a5266e27c6836820ff59bf7b8a344ae95e11875dbdfc51e2b27c94eb3ef4bec0",
+      "result": [
+        {
+          "bucket_utc": "2026-10-01 00:00:00",
+          "total_events": 74,
+          "error_5xx": 5,
+          "approx_uv": 69,
+          "avg_latency_ms": 108
+        },
+        {
+          "bucket_utc": "2026-10-01 00:15:00",
+          "total_events": 75,
+          "error_5xx": 7,
+          "approx_uv": 74,
+          "avg_latency_ms": 103.5
+        },
+        {
+          "bucket_utc": "2026-10-01 00:30:00",
+          "total_events": 75,
+          "error_5xx": 6,
+          "approx_uv": 73,
+          "avg_latency_ms": 105.5
+        },
+        {
+          "bucket_utc": "2026-10-01 00:45:00",
+          "total_events": 0,
+          "error_5xx": 0,
+          "approx_uv": 0,
+          "avg_latency_ms": null
+        },
+        {
+          "bucket_utc": "2026-10-01 01:00:00",
+          "total_events": 75,
+          "error_5xx": 6,
+          "approx_uv": 71,
+          "avg_latency_ms": 104.3
+        },
+        {
+          "bucket_utc": "2026-10-01 01:15:00",
+          "total_events": 75,
+          "error_5xx": 7,
+          "approx_uv": 74,
+          "avg_latency_ms": 106.2
+        },
+        {
+          "bucket_utc": "2026-10-01 01:30:00",
+          "total_events": 75,
+          "error_5xx": 7,
+          "approx_uv": 71,
+          "avg_latency_ms": 103.1
+        },
+        {
+          "bucket_utc": "2026-10-01 01:45:00",
+          "total_events": 75,
+          "error_5xx": 5,
+          "approx_uv": 71,
+          "avg_latency_ms": 107.5
+        }
+      ],
+      "outputSha256": "0c32dfe14de5fce6749653224ec3994bb2a145b358d04e9cca8eeb6f1dc831a0",
+      "execution": {
+        "durationMs": 5.4,
+        "summary": "Order By ← Projection ← Hash Join ← Unnest",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 8,
+            "unit": "rows"
+          },
+          {
+            "label": "向量化算子数",
+            "value": 11,
+            "unit": "ops"
+          }
+        ],
+        "plan": "╭─ Summary ───────────╮\n│ Total Time: 0.0054s │\n│ Data Read: 262.1 kB │\n╰─────────────────────╯\n╭─ Order By ────────────────────────────────────╮\n│ Order By: #5 ASC                              │\n│ 8 rows                                    0µs │\n╰───────────────────────┬───────────────────────╯\n╭─ Projection ──────────┴───────────────────────╮\n│ Projections: bucket_utc, total_events,        │\n│              error_5xx, approx_uv,            │\n│              avg_latency_ms, bucket           │\n│ 8 rows                                    0µs │\n╰───────────────────────┬───────────────────────╯\n╭─ Hash Join ───────────┴───────────────────────╮\n│ Join Type: RIGHT                              │\n│ Conditions: bucket = bucket                   │\n│ 8 rows                                    0µs │\n╰───────────────────────┬───────────────────────╯\n                        ├─────────────────────────────────────╮\n╭─ Projection ──────────┴───────────────────────╮  ╭─ Projection ────────╮\n│ Projections: #0, total_events, error_5xx,     │  │ Projections: bucket │\n│              approx_uv, avg_latency_ms        │  │ 8 rows          0µs │\n│ 7 rows                                    0µs │  ╰──────────┬──────────╯\n╰───────────────────────┬───────────────────────╯  ╭─ Unnest ─┴──────────╮\n╭─ Projection ──────────┴───────────────────────╮  │ 8 rows          0µs │\n│ Projections:                                  │  ╰──────────┬──────────╯\n│ #0, #1, #2, #3,                               │  ╭─ Dummy Scan ────────╮\n│ \"/\"(CAST(#4 AS DOUBLE), CAST(#1 AS DOUBLE))   │  │ 1 row           0µs │\n│ 7 rows                                    0µs │  ╰─────────────────────╯\n╰───────────────────────┬───────────────────────╯\n╭─ Hash Group By ───────┴───────────────────────╮\n│ Groups: #0                                    │\n│ Aggregates:                                   │\n│ count_star(),                                 │\n│ count_star() FILTER (WHERE #2) Filter: #2,    │\n│ approx_count_distinct(#2),                    │\n│ sum_no_overflow(#3)                           │\n│ 7 rows                                    0µs │\n╰───────────────────────┒┎──────────────────────╯\n╭─ Projection ──────────┚┖──────────────────────╮\n│ Projections: bucket, http_status >= 500,      │\n│              user_id, latency_ms              │\n│ 524 rows                                  0µs │\n╰───────────────────────┒┎──────────────────────╯\n╭─ Table Scan ──────────┚┖──────────────────────╮\n│ Table: analytics_lab.main.api_events          │\n│ Type: Sequential Scan                         │\n│ Projections: created_at, http_status,         │\n│              user_id, latency_ms              │\n│ Filters:                                      │\n│ created_at < '2026-10-01 02:00:00'::TIMESTAMP │\n│ Row Groups Scanned: 1 / 1                     │\n│ 524 rows                                  0µs │\n╰───────────────────────────────────────────────╯"
+      }
+    },
+    {
+      "id": "03-asof-join-quotes",
+      "title": "ASOF LEFT JOIN 时序成交匹配最近一笔行情报价",
+      "category": "关联与窗口",
+      "notes": [
+        "原生 ASOF LEFT JOIN 按 t.symbol = q.symbol AND t.trade_ts >= q.quote_ts 自动对齐每笔成交时刻之前最新的一档买卖盘报价，无需自连接或窗口不等式展开。"
+      ],
+      "query": "-- ASOF LEFT JOIN 将每笔交易自动对齐到成交时刻之前最新的一档行情报价\nSELECT\n  t.trade_id,\n  t.symbol,\n  strftime(t.trade_ts, '%H:%M:%S') AS trade_time,\n  t.trade_price,\n  strftime(q.quote_ts, '%H:%M:%S') AS matched_quote_time,\n  q.bid_price,\n  ROUND(t.trade_price - q.bid_price, 2) AS spread_vs_bid\nFROM trades AS t\nASOF LEFT JOIN quotes AS q\n  ON t.symbol = q.symbol\n AND t.trade_ts >= q.quote_ts\nORDER BY t.trade_id;\n",
+      "status": "passed",
+      "operation": "ASOF LEFT JOIN",
+      "namespace": "analytics_lab.trades ⋈ quotes",
+      "inputSha256": "211d24a374c1d17d83796947974334ba30fe728d255f82fb256bb6ff9aae7264",
+      "result": [
+        {
+          "trade_id": 1,
+          "symbol": "NVDA",
+          "trade_time": "09:30:03",
+          "trade_price": "138.30",
+          "matched_quote_time": "09:30:00",
+          "bid_price": "138.20",
+          "spread_vs_bid": "0.10"
+        },
+        {
+          "trade_id": 2,
+          "symbol": "NVDA",
+          "trade_time": "09:30:09",
+          "trade_price": "138.60",
+          "matched_quote_time": "09:30:05",
+          "bid_price": "138.45",
+          "spread_vs_bid": "0.15"
+        },
+        {
+          "trade_id": 3,
+          "symbol": "NVDA",
+          "trade_time": "09:30:15",
+          "trade_price": "139.05",
+          "matched_quote_time": "09:30:12",
+          "bid_price": "138.90",
+          "spread_vs_bid": "0.15"
+        },
+        {
+          "trade_id": 4,
+          "symbol": "MSFT",
+          "trade_time": "09:30:06",
+          "trade_price": "442.25",
+          "matched_quote_time": "09:30:00",
+          "bid_price": "442.10",
+          "spread_vs_bid": "0.15"
+        },
+        {
+          "trade_id": 5,
+          "symbol": "MSFT",
+          "trade_time": "09:30:11",
+          "trade_price": "442.80",
+          "matched_quote_time": "09:30:08",
+          "bid_price": "442.60",
+          "spread_vs_bid": "0.20"
+        }
+      ],
+      "outputSha256": "79f41c29b48d6055c7d7061d73f777c79122cd3469562eaef7f891bc63b0f60c",
+      "execution": {
+        "durationMs": 4.5,
+        "summary": "Projection ← Order By ← Hash Group By ← Nested Loop Join",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 5,
+            "unit": "rows"
+          },
+          {
+            "label": "向量化算子数",
+            "value": 11,
+            "unit": "ops"
+          }
+        ],
+        "plan": "╭─ Summary ───────────╮\n│ Total Time: 0.0045s │\n╰─────────────────────╯\n╭─ Projection ────────────────────────────╮\n│ Projections:                            │\n│ CAST(#0 AS INTEGER),                    │\n│ __internal_decompress_string(#1), #2,   │\n│ #3, #4, #5, #6                          │\n│ 5 rows                              0µs │\n╰────────────────────┰────────────────────╯\n╭─ Order By ─────────┸────────────────────╮\n│ Order By: trade_id ASC                  │\n│ 5 rows                              0µs │\n╰────────────────────┰────────────────────╯\n╭─ Projection ───────┸────────────────────╮\n│ Projections:                            │\n│ CAST(#0 AS TINYINT),                    │\n│ __internal_compress_string_ubigint(#1), │\n│ #2, #3, #4, #5, #6                      │\n│ 5 rows                              0µs │\n╰────────────────────┰────────────────────╯\n╭─ Projection ───────┸────────────────────╮\n│ Projections: trade_id, symbol,          │\n│              trade_time, trade_price,   │\n│              matched_quote_time,        │\n│              bid_price, spread_vs_bid   │\n│ 5 rows                              0µs │\n╰────────────────────┰────────────────────╯\n╭─ Projection ───────┸────────────────────╮\n│ Projections: #1, #2, #3, #4, #5, #6     │\n│ 5 rows                              0µs │\n╰────────────────────┰────────────────────╯\n╭─ Hash Group By ────┸────────────────────╮\n│ Groups: #7                              │\n│ Aggregates: \"first\"(#3), \"first\"(#4),   │\n│             \"first\"(#5), \"first\"(#6),   │\n│             arg_max_null(#1, #8),       │\n│             arg_max_null(#2, #8)        │\n│ 5 rows                              0µs │\n╰────────────────────┒┎───────────────────╯\n╭─ Projection ───────┚┖───────────────────╮\n│ Projections: #0, #1, #2, #3, #4, #5,    │\n│              #6, #7, quote_ts           │\n│ 9 rows                              0µs │\n╰────────────────────┒┎───────────────────╯\n╭─ Nested Loop Join ─┚┖───────────────────╮\n│ Join Type: RIGHT                        │\n│ Conditions: symbol = symbol,            │\n│             quote_ts <= trade_ts        │\n│ 9 rows                              0µs │\n╰────────────────────┬────────────────────╯\n                     ┟─────────────────────────────────────────┒\n╭─ Table Scan ───────┸────────────────────╮  ╭─ Streaming Window ───────────────╮\n│ Table: analytics_lab.main.quotes        │  │ Projections: row_number          │\n│ Type: Sequential Scan                   │  │ 5 rows                       0µs │\n│ Projections: symbol, quote_ts,          │  ╰─────────────────┰────────────────╯\n│              bid_price                  │  ╭─ Table Scan ────┸────────────────╮\n│ Row Groups Scanned: 1 / 1               │  │ Table: analytics_lab.main.trades │\n│ 5 rows                              0µs │  │ Type: Sequential Scan            │\n╰─────────────────────────────────────────╯  │ Projections: symbol, trade_ts,   │\n                                             │              trade_id,           │\n                                             │              trade_price         │\n                                             │ Row Groups Scanned: 1 / 1        │\n                                             │ 5 rows                       0µs │\n                                             ╰──────────────────────────────────╯"
+      }
+    },
+    {
+      "id": "04-qualify-topn",
+      "title": "QUALIFY 子句单层查询直接过滤分组 Top-N",
+      "category": "关联与窗口",
+      "notes": [
+        "使用 QUALIFY ROW_NUMBER() OVER (...) <= 2 一步筛选各品类营收前 2 名，省去外层子查询或 CTE 包装。"
+      ],
+      "query": "-- QUALIFY 无需外层子查询一步筛选各品类营收 Top-2\nSELECT\n  category,\n  sku,\n  product_name,\n  revenue_cents,\n  ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue_cents DESC, sku ASC) AS rn\nFROM product_sales\nQUALIFY rn <= 2\nORDER BY category ASC, rn ASC;\n",
+      "status": "passed",
+      "operation": "QUALIFY ROW_NUMBER()",
+      "namespace": "analytics_lab.product_sales",
+      "inputSha256": "4dacd1e8a6a768f44eee26273933841b251f2d507024e9763c33e6a6899eed4a",
+      "result": [
+        {
+          "category": "列式引擎组件",
+          "sku": "SKU-OLAP-01",
+          "product_name": "Parquet 向量化扫描器",
+          "revenue_cents": 1280000,
+          "rn": 1
+        },
+        {
+          "category": "列式引擎组件",
+          "sku": "SKU-OLAP-02",
+          "product_name": "Arrow 零拷贝桥接层",
+          "revenue_cents": 960000,
+          "rn": 2
+        },
+        {
+          "category": "湖仓一体扩展",
+          "sku": "SKU-LAKE-01",
+          "product_name": "Iceberg 元数据目录",
+          "revenue_cents": 1150000,
+          "rn": 1
+        },
+        {
+          "category": "湖仓一体扩展",
+          "sku": "SKU-LAKE-02",
+          "product_name": "S3 分块预取缓存",
+          "revenue_cents": 890000,
+          "rn": 2
+        }
+      ],
+      "outputSha256": "188a41c4ce6c2f9c8d30a5d5c5d6721eb1f892a19666c938f7c9196033730b28",
+      "execution": {
+        "durationMs": 4.6,
+        "summary": "Projection ← Order By ← Filter ← Window",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 4,
+            "unit": "rows"
+          },
+          {
+            "label": "向量化算子数",
+            "value": 9,
+            "unit": "ops"
+          }
+        ],
+        "plan": "╭─ Summary ───────────╮\n│ Total Time: 0.0046s │\n╰─────────────────────╯\n╭─ Projection ─────────────────────────────────────────────────────────────────────────────────────────╮\n│ Projections:                                                                                         │\n│ #0, __internal_decompress_string(#1), #2, CAST(#3 AS BIGINT), #4                                     │\n│ 4 rows                                                                                           0µs │\n╰───────────────────────────────────────────────────┒┎─────────────────────────────────────────────────╯\n╭─ Order By ────────────────────────────────────────┚┖─────────────────────────────────────────────────╮\n│ Order By: category ASC, rn ASC                                                                       │\n│ 4 rows                                                                                           0µs │\n╰───────────────────────────────────────────────────┒┎─────────────────────────────────────────────────╯\n╭─ Projection ──────────────────────────────────────┚┖─────────────────────────────────────────────────╮\n│ Projections:                                                                                         │\n│ #0, __internal_compress_string_uhugeint(#1), #2, CAST(#3 AS INTEGER), #4                             │\n│ 4 rows                                                                                           0µs │\n╰───────────────────────────────────────────────────┒┎─────────────────────────────────────────────────╯\n╭─ Projection ──────────────────────────────────────┚┖─────────────────────────────────────────────────╮\n│ Projections: category, sku, product_name, revenue_cents, rn                                          │\n│ 4 rows                                                                                           0µs │\n╰───────────────────────────────────────────────────┒┎─────────────────────────────────────────────────╯\n╭─ Projection ──────────────────────────────────────┚┖─────────────────────────────────────────────────╮\n│ Projections: #0, #1, #2, #3, #5                                                                      │\n│ 4 rows                                                                                           0µs │\n╰───────────────────────────────────────────────────┒┎─────────────────────────────────────────────────╯\n╭─ Filter ──────────────────────────────────────────┚┖─────────────────────────────────────────────────╮\n│ Expression: rn <= 2                                                                                  │\n│ 4 rows                                                                                           0µs │\n╰───────────────────────────────────────────────────┒┎─────────────────────────────────────────────────╯\n╭─ Projection ──────────────────────────────────────┚┖─────────────────────────────────────────────────╮\n│ Projections: #0, #1, #2, #3, #4, #4                                                                  │\n│ 6 rows                                                                                           0µs │\n╰───────────────────────────────────────────────────┒┎─────────────────────────────────────────────────╯\n╭─ Window ──────────────────────────────────────────┚┖─────────────────────────────────────────────────╮\n│ Projections:                                                                                         │\n│ row_number() OVER (PARTITION BY category ORDER BY revenue_cents DESC NULLS LAST, sku ASC NULLS LAST) │\n│ 6 rows                                                                                           0µs │\n╰───────────────────────────────────────────────────┒┎─────────────────────────────────────────────────╯\n╭─ Table Scan ──────────────────────────────────────┚┖─────────────────────────────────────────────────╮\n│ Table: analytics_lab.main.product_sales                                                              │\n│ Type: Sequential Scan                                                                                │\n│ Projections: category, revenue_cents, sku, product_name                                              │\n│ Row Groups Scanned: 1 / 1                                                                            │\n│ 6 rows                                                                                           0µs │\n╰──────────────────────────────────────────────────────────────────────────────────────────────────────╯"
+      }
+    },
+    {
+      "id": "05-window-ignore-nulls-locf",
+      "title": "LAST_VALUE (... IGNORE NULLS) 传感器缺失读数前向填充",
+      "category": "关联与窗口",
+      "notes": [
+        "DuckDB 原生支持窗口函数 IGNORE NULLS 修饰符，一行表达式即可完成缺失采样点前向保持（LOCF）。"
+      ],
+      "query": "-- 原生 IGNORE NULLS 窗口修饰符实现传感器断续采样点前向填充（LOCF）\nSELECT\n  sensor_id,\n  strftime(ts, '%H:%M:%S') AS sample_time,\n  reading_c AS raw_reading_c,\n  LAST_VALUE(reading_c IGNORE NULLS) OVER (\n    PARTITION BY sensor_id\n    ORDER BY ts\n    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n  ) AS locf_reading_c\nFROM sensor_readings\nORDER BY sensor_id, ts;\n",
+      "status": "passed",
+      "operation": "LAST_VALUE · IGNORE NULLS",
+      "namespace": "analytics_lab.sensor_readings",
+      "inputSha256": "31386d5dfad690c773185f9cf2a24076bd0a858bb713e4dc27605391c82464c4",
+      "result": [
+        {
+          "sensor_id": "rack-a1",
+          "sample_time": "08:00:00",
+          "raw_reading_c": "22.40",
+          "locf_reading_c": "22.40"
+        },
+        {
+          "sensor_id": "rack-a1",
+          "sample_time": "08:05:00",
+          "raw_reading_c": null,
+          "locf_reading_c": "22.40"
+        },
+        {
+          "sensor_id": "rack-a1",
+          "sample_time": "08:10:00",
+          "raw_reading_c": null,
+          "locf_reading_c": "22.40"
+        },
+        {
+          "sensor_id": "rack-a1",
+          "sample_time": "08:15:00",
+          "raw_reading_c": "23.10",
+          "locf_reading_c": "23.10"
+        },
+        {
+          "sensor_id": "rack-a1",
+          "sample_time": "08:20:00",
+          "raw_reading_c": null,
+          "locf_reading_c": "23.10"
+        }
+      ],
+      "outputSha256": "fde973acaaaab30ac63c0b1ff3758ae42e0e47cd2dda1412c84e310931782def",
+      "execution": {
+        "durationMs": 4.1,
+        "summary": "Projection ← Order By ← Window ← Table Scan",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 5,
+            "unit": "rows"
+          },
+          {
+            "label": "向量化算子数",
+            "value": 7,
+            "unit": "ops"
+          }
+        ],
+        "plan": "╭─ Summary ───────────╮\n│ Total Time: 0.0041s │\n╰─────────────────────╯\n╭─ Projection ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\n│ Projections:                                                                                                                                 │\n│ __internal_decompress_string(#0), #1, #2, #3                                                                                                 │\n│ 5 rows                                                                                                                                   0µs │\n╰───────────────────────────────────────────────────────────────────────┒┎─────────────────────────────────────────────────────────────────────╯\n╭─ Order By ────────────────────────────────────────────────────────────┚┖─────────────────────────────────────────────────────────────────────╮\n│ Order By: sensor_id ASC, #4 ASC                                                                                                              │\n│ 5 rows                                                                                                                                   0µs │\n╰───────────────────────────────────────────────────────────────────────┒┎─────────────────────────────────────────────────────────────────────╯\n╭─ Projection ──────────────────────────────────────────────────────────┚┖─────────────────────────────────────────────────────────────────────╮\n│ Projections:                                                                                                                                 │\n│ __internal_compress_string_ubigint(#0), #1, #2, #3, #4                                                                                       │\n│ 5 rows                                                                                                                                   0µs │\n╰───────────────────────────────────────────────────────────────────────┒┎─────────────────────────────────────────────────────────────────────╯\n╭─ Projection ──────────────────────────────────────────────────────────┚┖─────────────────────────────────────────────────────────────────────╮\n│ Projections: sensor_id, sample_time, raw_reading_c, locf_reading_c, ts                                                                       │\n│ 5 rows                                                                                                                                   0µs │\n╰───────────────────────────────────────────────────────────────────────┒┎─────────────────────────────────────────────────────────────────────╯\n╭─ Projection ──────────────────────────────────────────────────────────┚┖─────────────────────────────────────────────────────────────────────╮\n│ Projections: #0, #1, #2, #3                                                                                                                  │\n│ 5 rows                                                                                                                                   0µs │\n╰───────────────────────────────────────────────────────────────────────┒┎─────────────────────────────────────────────────────────────────────╯\n╭─ Window ──────────────────────────────────────────────────────────────┚┖─────────────────────────────────────────────────────────────────────╮\n│ Projections:                                                                                                                                 │\n│ last_value(reading_c IGNORE NULLS) OVER (PARTITION BY sensor_id ORDER BY ts ASC NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) │\n│ 5 rows                                                                                                                                   0µs │\n╰───────────────────────────────────────────────────────────────────────┒┎─────────────────────────────────────────────────────────────────────╯\n╭─ Table Scan ──────────────────────────────────────────────────────────┚┖─────────────────────────────────────────────────────────────────────╮\n│ Table: analytics_lab.main.sensor_readings                                                                                                    │\n│ Type: Sequential Scan                                                                                                                        │\n│ Projections: sensor_id, ts, reading_c                                                                                                        │\n│ Row Groups Scanned: 1 / 1                                                                                                                    │\n│ 5 rows                                                                                                                                   0µs │\n╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯"
+      }
+    },
+    {
+      "id": "06-list-lambda-same-element",
+      "title": "STRUCT[] 列表高阶 Lambda list_filter 同元素多条件过滤",
+      "category": "JSON 与检索",
+      "notes": [
+        "DuckDB 2.0 默认禁用旧版 x -> ... 箭头以避免与 JSON 提取符 -> 冲突，改用 lambda x: x.qty >= 4 AND x.unit_cents < 3500 在向量化列上完成同元素复合筛选。"
+      ],
+      "query": "-- DuckDB 2.0 新版 lambda x: ... 语法（避免 -> 与 JSON 提取符冲突）在 STRUCT[] 上做同元素复合过滤\nSELECT\n  id AS order_id,\n  channel,\n  total_cents,\n  list_filter(items, lambda x: x.qty >= 4 AND x.unit_cents < 3500) AS matched_bulk_items\nFROM orders\nWHERE len(list_filter(items, lambda x: x.qty >= 4 AND x.unit_cents < 3500)) > 0\nORDER BY id ASC\nLIMIT 6;\n",
+      "status": "passed",
+      "operation": "STRUCT[] · list_filter",
+      "namespace": "analytics_lab.orders",
+      "inputSha256": "0a2c7005c4c229bbef73ea3e9223a02ec323c3f3a78a68c810364a0f5b1eacae",
+      "result": [
+        {
+          "order_id": 25,
+          "channel": "self_serve",
+          "total_cents": 2775,
+          "matched_bulk_items": [
+            {
+              "sku": "SKU-06",
+              "qty": 5,
+              "unit_cents": 2600
+            }
+          ]
+        },
+        {
+          "order_id": 50,
+          "channel": "self_serve",
+          "total_cents": 3550,
+          "matched_bulk_items": [
+            {
+              "sku": "SKU-11",
+              "qty": 5,
+              "unit_cents": 2600
+            }
+          ]
+        },
+        {
+          "order_id": 75,
+          "channel": "enterprise",
+          "total_cents": 4325,
+          "matched_bulk_items": [
+            {
+              "sku": "SKU-16",
+              "qty": 5,
+              "unit_cents": 2600
+            }
+          ]
+        },
+        {
+          "order_id": 100,
+          "channel": "self_serve",
+          "total_cents": 5100,
+          "matched_bulk_items": [
+            {
+              "sku": "SKU-01",
+              "qty": 5,
+              "unit_cents": 2600
+            }
+          ]
+        },
+        {
+          "order_id": 125,
+          "channel": "self_serve",
+          "total_cents": 5875,
+          "matched_bulk_items": [
+            {
+              "sku": "SKU-06",
+              "qty": 5,
+              "unit_cents": 2600
+            }
+          ]
+        },
+        {
+          "order_id": 150,
+          "channel": "enterprise",
+          "total_cents": 6650,
+          "matched_bulk_items": [
+            {
+              "sku": "SKU-11",
+              "qty": 5,
+              "unit_cents": 2600
+            }
+          ]
+        }
+      ],
+      "outputSha256": "cb99b66bbb3bfd7de6ed9a77f96a75a7b971e9af7b9aa63743f7f3d7b402905a",
+      "execution": {
+        "durationMs": 5.4,
+        "summary": "Projection ← Order By ← Hash Join ← Table Scan",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 6,
+            "unit": "rows"
+          },
+          {
+            "label": "向量化算子数",
+            "value": 8,
+            "unit": "ops"
+          }
+        ],
+        "plan": "╭─ Summary ───────────╮\n│ Total Time: 0.0054s │\n│ Data Read: 262.1 kB │\n╰─────────────────────╯\n╭─ Projection ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\n│ Projections:                                                                                                                                                        │\n│ CAST(#0 AS BIGINT), __internal_decompress_string(#1), #2, #3                                                                                                        │\n│ 6 rows                                                                                                                                                          0µs │\n╰──────────────────────────────────────────────────────────────────────────────────┬──────────────────────────────────────────────────────────────────────────────────╯\n╭─ Order By ───────────────────────────────────────────────────────────────────────┴──────────────────────────────────────────────────────────────────────────────────╮\n│ Order By: order_id ASC                                                                                                                                              │\n│ 6 rows                                                                                                                                                          0µs │\n╰──────────────────────────────────────────────────────────────────────────────────┬──────────────────────────────────────────────────────────────────────────────────╯\n╭─ Projection ─────────────────────────────────────────────────────────────────────┴──────────────────────────────────────────────────────────────────────────────────╮\n│ Projections:                                                                                                                                                        │\n│ CAST(#0 AS SMALLINT), __internal_compress_string_uhugeint(#1), #2, #3                                                                                               │\n│ 6 rows                                                                                                                                                          0µs │\n╰──────────────────────────────────────────────────────────────────────────────────┬──────────────────────────────────────────────────────────────────────────────────╯\n╭─ Projection ─────────────────────────────────────────────────────────────────────┴──────────────────────────────────────────────────────────────────────────────────╮\n│ Projections: id, channel, total_cents, matched_bulk_items                                                                                                           │\n│ 6 rows                                                                                                                                                          0µs │\n╰──────────────────────────────────────────────────────────────────────────────────┬──────────────────────────────────────────────────────────────────────────────────╯\n╭─ Hash Join ──────────────────────────────────────────────────────────────────────┴──────────────────────────────────────────────────────────────────────────────────╮\n│ Join Type: SEMI                                                                                                                                                     │\n│ Conditions: rowid = rowid                                                                                                                                           │\n│ 6 rows                                                                                                                                                          0µs │\n╰──────────────────────────────────────────────────────────────────────────────────┬──────────────────────────────────────────────────────────────────────────────────╯\n                                                                                   ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮\n╭─ Table Scan ─────────────────────────────────────────────────────────────────────┴──────────────────────────────────────────────────────────────────────────────────╮  ╭─ Top N ─────────────────────────────────────────────────────────────────────┴────────────────────────────────────────────────────────────────────────────╮\n│ Table: analytics_lab.main.orders                                                                                                                                    │  │ Top: 6                                                                                                                                                   │\n│ Type: Sequential Scan                                                                                                                                               │  │ Order By: order_id ASC                                                                                                                                   │\n│ Projections: items, id, channel, total_cents                                                                                                                        │  │ 6 rows                                                                                                                                               0µs │\n│ Filters:                                                                                                                                                            │  ╰─────────────────────────────────────────────────────────────────────────────┒┎───────────────────────────────────────────────────────────────────────────╯\n│ optional: (len(list_filter(items, lambda x: ((struct_extract(x, 'qty') >= CAST(4 AS INTEGER)) AND (struct_extract(x, 'unit_cents') < CAST(3500 AS INTEGER))))) > 0) │  ╭─ Table Scan ────────────────────────────────────────────────────────────────┚┖───────────────────────────────────────────────────────────────────────────╮\n│ Dynamic Filters:                                                                                                                                                    │  │ Table: analytics_lab.main.orders                                                                                                                         │\n│ optional: (rowid IN (24, 49, 74, 99, 124, 149)) AND optional: rowid IN PRF(rowid)                                                                                   │  │ Type: Sequential Scan                                                                                                                                    │\n│ Row Groups Scanned: 1 / 1                                                                                                                                           │  │ Projections: id                                                                                                                                          │\n│ 6 rows                                                                                                                                                          0µs │  │ Filters:                                                                                                                                                 │\n╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯  │ len(list_filter(items, lambda x: ((struct_extract(x, 'qty') >= CAST(4 AS INTEGER)) AND (struct_extract(x, 'unit_cents') < CAST(3500 AS INTEGER))))) > 0, │\n                                                                                                                                                                         │ optional: Dynamic Filter (id)                                                                                                                            │\n                                                                                                                                                                         │ Row Groups Scanned: 1 / 1                                                                                                                                │\n                                                                                                                                                                         │ 40 rows                                                                                                                                              0µs │\n                                                                                                                                                                         ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯"
+      }
+    },
+    {
+      "id": "07-unnest-preserve-empty",
+      "title": "LEFT JOIN LATERAL UNNEST 展开列表并保留空数组父行",
+      "category": "JSON 与检索",
+      "notes": [
+        "SELECT 列表中直接写 UNNEST(items) 会丢弃空数组行；改用 LEFT JOIN LATERAL UNNEST(o.items) AS u(item) ON TRUE 可完整保留空明细订单。"
+      ],
+      "query": "-- LEFT JOIN LATERAL UNNEST 展开嵌套 STRUCT[] 并保留空明细订单父行（id = 15）\nSELECT\n  o.id AS order_id,\n  o.total_cents,\n  u.item.sku AS sku,\n  u.item.qty AS qty,\n  u.item.unit_cents AS unit_cents\nFROM orders AS o\nLEFT JOIN LATERAL UNNEST(o.items) AS u(item) ON TRUE\nWHERE o.id IN (1, 15, 30)\nORDER BY o.id ASC, sku ASC NULLS LAST;\n",
+      "status": "passed",
+      "operation": "LATERAL UNNEST",
+      "namespace": "analytics_lab.orders",
+      "inputSha256": "26c6a41cef88007386af9c25581614c415bd3d8e9fb1eaea8ebfcc6095004dd9",
+      "result": [
+        {
+          "order_id": 1,
+          "total_cents": 7471,
+          "sku": "SKU-02",
+          "qty": 2,
+          "unit_cents": 3883
+        },
+        {
+          "order_id": 1,
+          "total_cents": 7471,
+          "sku": "SKU-ACC-02",
+          "qty": 1,
+          "unit_cents": 1800
+        },
+        {
+          "order_id": 15,
+          "total_cents": 16065,
+          "sku": null,
+          "qty": null,
+          "unit_cents": null
+        },
+        {
+          "order_id": 30,
+          "total_cents": 30130,
+          "sku": "SKU-11",
+          "qty": 1,
+          "unit_cents": 6290
+        },
+        {
+          "order_id": 30,
+          "total_cents": 30130,
+          "sku": "SKU-ACC-07",
+          "qty": 1,
+          "unit_cents": 1800
+        }
+      ],
+      "outputSha256": "8e0b1581113cb6bd0c44e92934ec2dbaad91dab170350030d30a051ae233343b",
+      "execution": {
+        "durationMs": 5.3,
+        "summary": "Projection ← Order By ← CTE ← Filter",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 5,
+            "unit": "rows"
+          },
+          {
+            "label": "向量化算子数",
+            "value": 14,
+            "unit": "ops"
+          }
+        ],
+        "plan": "╭─ Summary ───────────╮\n│ Total Time: 0.0053s │\n│ Data Read: 262.1 kB │\n╰─────────────────────╯\n╭─ Projection ───────────────────────╮\n│ Projections: CAST(#0 AS BIGINT),   │\n│              #1, #2, #3, #4        │\n│ 5 rows                         0µs │\n╰──────────────────┬─────────────────╯\n╭─ Order By ───────┴─────────────────╮\n│ Order By: order_id ASC, sku ASC    │\n│ 5 rows                         0µs │\n╰──────────────────┬─────────────────╯\n╭─ Projection ─────┴─────────────────╮\n│ Projections: CAST(#0 AS SMALLINT), │\n│              #1, #2, #3, #4        │\n│ 5 rows                         0µs │\n╰──────────────────┬─────────────────╯\n╭─ CTE ────────────┴─────────────────╮\n│ CTE Name: __duckdb_delim_19        │\n│ Table Index: 19                    │\n│ Execution Mode: HYBRID_FANOUT      │\n│ Fanout Mode: DIRECT                │\n│ Consumers: 1                       │\n│ Direct Consumers: 1                │\n│ Buffered Consumers: 0              │\n│ Chunk Storage: NONE                │\n│ Order Mode: BATCH_INDEX            │\n│ Materialized Consumers: 1          │\n│ 0 rows                         0µs │\n╰──────────────────┬─────────────────╯\n                   ├────────────────────────────────────────────╮\n╭─ Filter ─────────┴─────────────────╮  ╭─ Projection ──────────┴──────────────────────╮\n│ Expression:                        │  │ Projections:                                 │\n│ (id = 1) OR (id = 15) OR (id = 30) │  │ #0, #1, struct_extract(#2, 'sku'),           │\n│ 3 rows                         0µs │  │ struct_extract(#2, 'qty'),                   │\n╰──────────────────┒┎────────────────╯  │ struct_extract(#2, 'unit_cents')             │\n╭─ Table Scan ─────┚┖────────────────╮  │ 5 rows                                   0µs │\n│ Table: analytics_lab.main.orders   │  ╰───────────────────────┬──────────────────────╯\n│ Type: Sequential Scan              │  ╭─ Hash Join ───────────┴──────────────────────╮\n│ Projections: items, id,            │  │ Join Type: LEFT                              │\n│              total_cents           │  │ Conditions:                                  │\n│ Row Groups Scanned: 1 / 1          │  │ delim_index IS NOT DISTINCT FROM delim_index │\n│ 1,000 rows                     0µs │  │ 5 rows                                   0µs │\n╰────────────────────────────────────╯  ╰───────────────────────┬──────────────────────╯\n                                                                ├───────────────────────────────────────╮\n                                        ╭─ CTE Scan ────────────┴──────────────────────╮  ╭─ Inout Function ──────────╮\n                                        │ CTE Index: 19                                │  │ Name: unnest              │\n                                        │ 3 rows                                   0µs │  │ 4 rows                0µs │\n                                        ╰──────────────────────────────────────────────╯  ╰─────────────┬─────────────╯\n                                                                                          ╭─ Projection ┴─────────────╮\n                                                                                          │ Projections: items,       │\n                                                                                          │              delim_index, │\n                                                                                          │              items        │\n                                                                                          │ 3 rows                0µs │\n                                                                                          ╰─────────────┬─────────────╯\n                                                                                          ╭─ Hash Group By ───────────╮\n                                                                                          │ Groups: #0, #1            │\n                                                                                          │ 3 rows                0µs │\n                                                                                          ╰─────────────┬─────────────╯\n                                                                                          ╭─ Projection ┴─────────────╮\n                                                                                          │ Projections: #[9.0],      │\n                                                                                          │              #[0.0]       │\n                                                                                          │ 3 rows                0µs │\n                                                                                          ╰─────────────┬─────────────╯\n                                                                                          ╭─ CTE Scan ──┴─────────────╮\n                                                                                          │ CTE Index: 19             │\n                                                                                          │ CTE Mode: DIRECT          │\n                                                                                          │ Consumer: 1               │\n                                                                                          │ 3 rows                0µs │\n                                                                                          ╰───────────────────────────╯"
+      }
+    },
+    {
+      "id": "08-merge-returning-action",
+      "title": "MERGE INTO 同步库存并 RETURNING merge_action 审计动作",
+      "category": "幂等写入",
+      "notes": [
+        "DuckDB 1.4+ 的 MERGE INTO 不强制要求目标表声明主键约束，且支持 RETURNING merge_action 区分每行实际发生了 UPDATE 还是 INSERT。"
+      ],
+      "query": "-- MERGE INTO 批量同步库存并 RETURNING merge_action 审计每行实际动作\nMERGE INTO inventory AS t\nUSING (\n  SELECT * FROM (\n    VALUES\n      ('SKU-OLAP-01', 40, TIMESTAMP '2026-10-01 10:30:00'),\n      ('SKU-OLAP-09', 25, TIMESTAMP '2026-10-01 10:30:00')\n  ) AS v(sku, delta_stock, synced_at)\n) AS s\nON t.sku = s.sku\nWHEN MATCHED THEN\n  UPDATE SET\n    stock = t.stock + s.delta_stock,\n    updated_at = s.synced_at\nWHEN NOT MATCHED THEN\n  INSERT (sku, stock, updated_at)\n  VALUES (s.sku, s.delta_stock, s.synced_at)\nRETURNING merge_action, t.sku, t.stock, strftime(t.updated_at, '%Y-%m-%d %H:%M:%S') AS updated_at;\n",
+      "status": "passed",
+      "operation": "MERGE · RETURNING merge_action",
+      "namespace": "analytics_lab.inventory（副本隔离）",
+      "inputSha256": "5cff2808a1b37cdd7c59023d7c2916de335f102503cf9a9049c2c686de5f51f0",
+      "result": [
+        {
+          "merge_action": "UPDATE",
+          "sku": "SKU-OLAP-01",
+          "stock": 160,
+          "updated_at": "2026-10-01 10:30:00"
+        },
+        {
+          "merge_action": "INSERT",
+          "sku": "SKU-OLAP-09",
+          "stock": 25,
+          "updated_at": "2026-10-01 10:30:00"
+        }
+      ],
+      "outputSha256": "716b590556d8d194693a3a271c1f40410de745e2b47e8455c638221c6d3f173f",
+      "execution": {
+        "durationMs": 4.2,
+        "summary": "Projection ← Merge Into ← Insert ← Hash Join",
+        "metrics": [
+          {
+            "label": "返回行数",
+            "value": 2,
+            "unit": "rows"
+          },
+          {
+            "label": "向量化算子数",
+            "value": 13,
+            "unit": "ops"
+          }
+        ],
+        "plan": "╭─ Summary ───────────╮\n│ Total Time: 0.0042s │\n╰─────────────────────╯\n╭─ Projection ────────────────────────────────────────────────────────────────────╮\n│ Projections: merge_action, sku, stock, updated_at                               │\n│ 2 rows                                                                      0µs │\n╰────────────────────────────────────────┬────────────────────────────────────────╯\n╭─ Merge Into ───────────────────────────┴────────────────────────────────────────╮\n│ 0 rows                                                                      0µs │\n╰────────────────────────────────────────┰┰───────────────────────────────────────╯\n                                         ┃┠────────────────────────────────────────────────────────────────────────────────────┰───────────────────────────────────────┒\n╭─ Projection ───────────────────────────┚┖───────────────────────────────────────╮                          ╭─ Projection ────┸────────────────╮  ╭─ Projection ──────┸──────────────────╮\n│ Projections: sku, delta_stock, synced_at, stock + delta_stock, synced_at, #1,   │                          │ Projections: #0, #1, #2,         │  │ Projections: #0, #1, #2, 'INSERT'    │\n│              rowid                                                              │                          │              'UPDATE'            │  │ 1 row                            0µs │\n│ 2 rows                                                                      0µs │                          │ 1 row                        0µs │  ╰───────────────────┰──────────────────╯\n╰────────────────────────────────────────┒┎───────────────────────────────────────╯                          ╰─────────────────┰────────────────╯  ╭─ Insert ──────────┸──────────────────╮\n╭─ Hash Join ────────────────────────────┚┖───────────────────────────────────────╮                          ╭─ Update ────────┸────────────────╮  │ 1 row                            0µs │\n│ Join Type: RIGHT                                                                │                          │ 1 row                        0µs │  ╰───────────────────┰──────────────────╯\n│ Conditions: sku = sku                                                           │                          ╰─────────────────┰────────────────╯  ╭─ Projection ──────┸──────────────────╮\n│ 2 rows                                                                      0µs │                          ╭─ Merge Action Source ────────────╮  │ Projections: #0, #1, #2              │\n╰────────────────────────────────────────┰┰───────────────────────────────────────╯                          │ Action: WHEN MATCHED THEN UPDATE │  │ 1 row                            0µs │\n                                         ┃┠─────────────────────────────────────────────────────┰┒           │ 1 row                        0µs │  ╰───────────────────┰──────────────────╯\n╭─ Table Scan ───────────────────────────┚┖───────────────────────────────────────╮  ╭─ Column Data Scan ─╮  ╰──────────────────────────────────╯  ╭─ Merge Action Source ────────────────╮\n│ Table: analytics_dml2.main.inventory                                            │  │ 2 rows         0µs │                                        │ Action: WHEN NOT MATCHED THEN INSERT │\n│ Type: Sequential Scan                                                           │  ╰────────────────────╯                                        │ 1 row                            0µs │\n│ Projections: sku, stock, sku                                                    │                                                                ╰──────────────────────────────────────╯\n│ Dynamic Filters:                                                                │\n│ optional: (sku IN ('SKU-OLAP-09', 'SKU-OLAP-01')) AND optional: sku IN PRF(sku) │\n│ Row Groups Scanned: 1 / 1                                                       │\n│ 2 rows                                                                      0µs │\n╰─────────────────────────────────────────────────────────────────────────────────╯"
+      }
+    }
+  ]
+}
