@@ -30,4 +30,4 @@ SELECT course.title AS current_title, original_title FROM demo_signup:one;
 
 过滤发生在课程和报名两个不同对象上时，要检查候选数量与每条记录沿链接读取的字段数。调优前先比较只返回本表字段和返回链接字段两种查询。小样本不能验证服务端的长期吞吐、连接池或多用户策略。
 
-延伸阅读 [记录关联例题](/reference/surrealdb) 与 [SQL 的连接和聚合](/learn/join-left)。
+延伸阅读 [记录关联例题](/reference/surrealdb) 与 [SQL 的连接和聚合](/reference/learn/join-left)。

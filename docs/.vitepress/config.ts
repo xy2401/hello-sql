@@ -303,12 +303,12 @@ export default defineConfig({
       {
         text: '📚 参考资料',
         link: '/reference/',
-        activeMatch: '^/(?:reference|learn|exercises|examples|internals|datasets|projects|selection)/',
+        activeMatch: '^/reference/',
       },
     ],
     sidebar: {
-      '/learn/': [
-        { text: '📘 SQL 教程', link: '/learn/' },
+      '/reference/learn/': [
+        { text: '📘 SQL 教程', link: '/reference/learn/' },
         ...[
           { text: '读懂一张表', start: 0, end: 7 },
           { text: '连接与统计', start: 7, end: 13 },
@@ -316,20 +316,20 @@ export default defineConfig({
         ].map(({ text, start, end }) => ({
           text, collapsed: false,
           items: lessons.slice(start, end).map(({ id, title }, index) => ({
-            text: `${String(start + index + 1).padStart(2, '0')}  ${title}`, link: `/learn/${id}`,
+            text: `${String(start + index + 1).padStart(2, '0')}  ${title}`, link: `/reference/learn/${id}`,
           })),
         })),
       ],
-      '/internals/': [{ text: '🧩 数据库原理', items: [
-        { text: '查询执行过程', link: '/internals/' },
-        { text: '连接如何配对', link: '/internals/joins' },
-        { text: 'B+ 树与范围检索', link: '/internals/indexes' },
-        { text: '事务、MVCC 与行锁', link: '/internals/transactions' },
+      '/reference/internals/': [{ text: '🧩 数据库原理', items: [
+        { text: '查询执行过程', link: '/reference/internals/' },
+        { text: '连接如何配对', link: '/reference/internals/joins' },
+        { text: 'B+ 树与范围检索', link: '/reference/internals/indexes' },
+        { text: '事务、MVCC 与行锁', link: '/reference/internals/transactions' },
       ] }],
-      '/datasets/': [{ text: '🗃️ 数据集', items: [
-        { text: '电商数据字典', link: '/datasets/' },
-        { text: '员工与仓储', link: '/datasets/operations' },
-        { text: '六个业务小案例', link: '/datasets/more' },
+      '/reference/datasets/': [{ text: '🗃️ 数据集', items: [
+        { text: '电商数据字典', link: '/reference/datasets/' },
+        { text: '员工与仓储', link: '/reference/datasets/operations' },
+        { text: '六个业务小案例', link: '/reference/datasets/more' },
       ] }],
       ...databaseProductSidebars,
       '/products/': [
@@ -374,13 +374,13 @@ export default defineConfig({
         ],
       }],
       '/reference/': [{ text: '📚 参考资料', link: '/reference/', items: [
-        { text: '📘 SQL 教程', link: '/learn/' },
-        { text: '✍️ 在线练习', link: '/exercises/' },
-        { text: '🔎 查询案例库', link: '/examples/' },
-        { text: '🧩 数据库原理', link: '/internals/' },
-        { text: '🗃️ 数据集', link: '/datasets/' },
-        { text: '💼 业务实战', link: '/projects/' },
-        { text: '🧭 数据库选型', link: '/selection/' },
+        { text: '📘 SQL 教程', link: '/reference/learn/' },
+        { text: '✍️ 在线练习', link: '/reference/exercises/' },
+        { text: '🔎 查询案例库', link: '/reference/examples/' },
+        { text: '🧩 数据库原理', link: '/reference/internals/' },
+        { text: '🗃️ 数据集', link: '/reference/datasets/' },
+        { text: '💼 业务实战', link: '/reference/projects/' },
+        { text: '🧭 数据库选型', link: '/reference/selection/' },
         { text: '🗂️ 全部数据库', link: '/products/' },
         { text: '🔗 SurrealDB 记录与关联', link: '/reference/surrealdb' },
       ] }],

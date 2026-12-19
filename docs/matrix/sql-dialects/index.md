@@ -27,7 +27,7 @@
 
 ## 有采集记录的 22 款产品
 
-下列版本对应 [查询案例库](/examples/) 的采集环境。未采集的示例在对应页面中单独标明。
+下列版本对应 [查询案例库](/reference/examples/) 的采集环境。未采集的示例在对应页面中单独标明。
 
 ### 通用关系型
 - **PostgreSQL 18**：[常用查询语法](/products/postgresql/syntax/) · [示例数据操作](/products/postgresql/sample-data-ops)（`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)`）

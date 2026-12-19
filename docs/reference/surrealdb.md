@@ -29,7 +29,7 @@
 | 小陈 | active | SQL 从入门到进阶 |
 | Grace | completed | SQL 从入门到进阶 |
 
-试着增加筛选条件 `AND status = 'active'`。这时只保留小陈的记录。再回到 [SQLite 多表连接课](/learn/join-left)，观察连接键、输出字段和每行代表的业务对象有何差异。两种引擎使用各自的预置数据，报名总数不相同。
+试着增加筛选条件 `AND status = 'active'`。这时只保留小陈的记录。再回到 [SQLite 多表连接课](/reference/learn/join-left)，观察连接键、输出字段和每行代表的业务对象有何差异。两种引擎使用各自的预置数据，报名总数不相同。
 
 ## 运行范围
 

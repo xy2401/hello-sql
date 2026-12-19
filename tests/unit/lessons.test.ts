@@ -6,7 +6,7 @@ import { executeSqliteBatch } from '../../docs/.vitepress/theme/runtime/sqliteBa
 import { workbenchExample } from '../../docs/.vitepress/theme/runtime/workbenchExamples';
 
 const worker = readFileSync(new URL('../../docs/.vitepress/theme/runtime/workers/sqlite.worker.ts', import.meta.url), 'utf8');
-const article = (id: string) => readFileSync(new URL(`../../docs/learn/${id}.md`, import.meta.url), 'utf8');
+const article = (id: string) => readFileSync(new URL(`../../docs/reference/learn/${id}.md`, import.meta.url), 'utf8');
 
 describe('SQL course on the SQLite workbench', () => {
   let sqlite: Sqlite3Static;
@@ -85,7 +85,7 @@ describe('SQL course on the SQLite workbench', () => {
   });
 
   it('reproduces the employee hierarchy and flags the negative balance in the warehouse ledger', () => {
-    const source = readFileSync(new URL('../../docs/datasets/operations.md', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../../docs/reference/datasets/operations.md', import.meta.url), 'utf8');
     const staff = source.split('const staff = `')[1].split('`')[0];
     const stock = source.split('const stock = `')[1].split('`')[0];
     const [people] = run(staff);

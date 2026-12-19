@@ -149,9 +149,9 @@ const requiredPages = [
   'playground/sqlite.md',
   'playground/duckdb.md', 'playground/pglite.md', 'playground/surrealdb.md', 'playground/indexeddb.md',
   'matrix/sql-dialects/index.md', 'matrix/browser-wasm.md', 'matrix/connection-strings.md',
-  'learn/index.md', 'exercises/index.md', 'examples/index.md', 'projects/index.md',
-  'datasets/index.md', 'datasets/operations.md', 'datasets/more.md', 'selection/index.md', 'matrix/compare.md',
-  'internals/index.md', 'internals/joins.md', 'internals/indexes.md', 'internals/transactions.md',
+  'reference/learn/index.md', 'reference/exercises/index.md', 'reference/examples/index.md', 'reference/projects/index.md',
+  'reference/datasets/index.md', 'reference/datasets/operations.md', 'reference/datasets/more.md', 'reference/selection/index.md', 'matrix/compare.md',
+  'reference/internals/index.md', 'reference/internals/joins.md', 'reference/internals/indexes.md', 'reference/internals/transactions.md',
 ];
 for (const page of requiredPages) if (!fs.existsSync(path.join(docs, page))) errors.push(`缺少必需页面：docs/${page}`);
 

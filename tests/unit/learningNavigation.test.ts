@@ -3,13 +3,15 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { DefaultTheme } from 'vitepress';
 import siteConfig from '../../docs/.vitepress/config';
-import { buildTree, scan } from '../../docs/internals/btree';
+import { buildTree, scan } from '../../docs/reference/internals/btree';
 import { productGroups, recordedDatabases, sampleDataKey } from '../../docs/.vitepress/theme/data/databaseNavigation';
 import { exercises, levels } from '../../docs/.vitepress/theme/data/exercises';
 import { lessons } from '../../docs/.vitepress/theme/data/lessonExamples';
 import { workbenchExample } from '../../docs/.vitepress/theme/runtime/workbenchExamples';
 import type { EngineId } from '../../docs/.vitepress/theme/runtime/types';
-import catalog from '../../docs/examples/catalog.data';
+import catalog from '../../docs/reference/examples/catalog.data';
+
+const referenceSections = ['learn', 'exercises', 'examples', 'internals', 'datasets', 'projects', 'selection'];
 
 describe('learning site links', () => {
   it('keeps PostgreSQL, MongoDB and Redis shortcuts alongside the complete categorized menu', () => {
@@ -23,13 +25,13 @@ describe('learning site links', () => {
       { text: '📦 数据库分类', items: groups },
       { text: '🧪 实验台', link: '/playground/' },
       { text: '⚖️ 对比矩阵', link: '/matrix/' },
-      { text: '📚 参考资料', link: '/reference/' },
+      { text: '📚 参考资料', link: '/reference/', activeMatch: '^/reference/' },
     ]);
   });
 
   it('links to every learning section from the reference page and its sidebar', () => {
     const page = readFileSync('docs/reference/index.md', 'utf8');
-    const links = ['/learn/', '/exercises/', '/examples/', '/internals/', '/datasets/', '/projects/', '/selection/', '/products/'];
+    const links = [...referenceSections.map(name => `/reference/${name}/`), '/products/'];
     for (const link of links) {
       expect(page).toContain(`](${link})`);
       expect(existsSync(`docs${link}index.md`)).toBe(true);
@@ -37,16 +39,21 @@ describe('learning site links', () => {
     expect(siteConfig.themeConfig?.sidebar).toMatchObject({
       '/reference/': [{ items: expect.arrayContaining(links.map(link => expect.objectContaining({ link }))) }],
     });
+    for (const name of referenceSections) {
+      expect(existsSync(join('docs', name)), name).toBe(false);
+      expect(siteConfig.themeConfig?.sidebar).not.toHaveProperty(`/${name}/`);
+    }
   });
 
-  it('keeps the IndexedDB and WASM sidebars independent with valid links', () => {
+  it('keeps product and reference section sidebars scoped to their own routes', () => {
     const sidebars = siteConfig.themeConfig?.sidebar;
     if (!sidebars || Array.isArray(sidebars)) throw new Error('Expected per-product sidebars');
     function collectLinks(items: DefaultTheme.SidebarItem[]): string[] {
       return items.flatMap(item => [...(item.link ? [item.link] : []), ...collectLinks(item.items ?? [])]);
     }
-    for (const root of ['/products/indexeddb/', '/products/wasm/']) {
+    for (const root of ['/products/indexeddb/', '/products/wasm/', '/reference/learn/', '/reference/internals/', '/reference/datasets/']) {
       const sidebar = sidebars[root];
+      expect(sidebar, root).toBeDefined();
       const links = collectLinks(Array.isArray(sidebar) ? sidebar : sidebar.items);
       expect(links).toContain(root);
       for (const link of links) {
@@ -58,6 +65,7 @@ describe('learning site links', () => {
 
   it('every recorded example resolves to its product page, including SQL Server', () => {
     const dir = 'docs/public/sample-data';
+    expect(join('docs/reference/examples', catalog.watch)).toBe(join(dir, '*.json'));
     const files = readdirSync(dir).filter(name => name.endsWith('.json')).map(name => join(dir, name));
     const items = catalog.load(files);
     const counts = files.map(file => JSON.parse(readFileSync(file, 'utf8')).examples.length);
@@ -82,15 +90,15 @@ describe('learning site links', () => {
     expect(levels.map(level => exercises.filter(task => task.level === level).length)).toEqual([20, 25, 25, 15, 15]);
     expect(ids.size).toBe(100);
     for (const lesson of lessons) {
-      const text = readFileSync('docs/learn/' + lesson.id + '.md', 'utf8');
+      const text = readFileSync('docs/reference/learn/' + lesson.id + '.md', 'utf8');
       expect(text).toContain(`<SqlLesson id="${lesson.id}"`);
       expect(workbenchExample('sqlite', lesson.id)?.sql).toBe(lesson.sql);
     }
-    for (const directory of ['learn', 'projects', 'internals', 'datasets', 'exercises', 'matrix', 'playground', 'reference', 'products/indexeddb', 'products/wasm']) {
+    for (const directory of [...referenceSections.map(name => 'reference/' + name), 'matrix', 'playground', 'reference', 'products/indexeddb', 'products/wasm']) {
       const dir = join('docs', directory);
       for (const name of readdirSync(dir).filter(file => file.endsWith('.md'))) {
         const text = readFileSync(join(dir, name), 'utf8');
-        for (const match of text.matchAll(/\/exercises\/\?id=([\w-]+)/g)) expect(ids.has(match[1]), match[0]).toBe(true);
+        for (const match of text.matchAll(/\/reference\/exercises\/\?id=([\w-]+)/g)) expect(ids.has(match[1]), match[0]).toBe(true);
         for (const match of text.matchAll(/\/playground\/([a-z]+)\?example=([\w-]+)/g)) {
           expect(workbenchExample(match[1] as EngineId, match[2]), match[0]).toBeDefined();
         }

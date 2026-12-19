@@ -194,7 +194,7 @@ onBeforeUnmount(dispose);
       </div>
       <h2>{{ numberOf(task) }} · {{ task.title }}</h2>
       <p>{{ task.prompt }}</p>
-      <div class="note">金额单位为分，已付款订单满足 <code>status = 'paid'</code>。<a :href="withBase('/datasets/')">数据字典</a></div>
+      <div class="note">金额单位为分，已付款订单满足 <code>status = 'paid'</code>。<a :href="withBase('/reference/datasets/')">数据字典</a></div>
       <div v-for="table in related" :key="table.name" class="schema">
         <strong>{{ table.name }}</strong><span>{{ table.label }}</span><code>{{ table.fields }}</code>
       </div>

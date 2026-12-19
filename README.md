@@ -8,8 +8,8 @@
 
 - **[数据库手册](docs/products/index.md)** 按 13 个分类收录 37 个入口。「浏览器存储」中的 [IndexedDB](docs/products/indexeddb/index.md) 与 [\*-WASM](docs/products/wasm/index.md) 各有独立目录和侧栏。
 - **4 种 WASM 浏览器实验**：SQLite、PostgreSQL（PGlite）、DuckDB、SurrealDB 直接在浏览器 Worker 中运行，无需安装、无需后端。
-- **SQL 课程与练习**覆盖 20 节 [SQL 教程](docs/learn/index.md)、100 道 [电商练习](docs/exercises/index.md) 与 [订单对账项目](docs/projects/index.md)。SQLite 在新建的内存库中分别核对样例和扩展数据。
-- **数据库原理与对照**包括 [JOIN、B+ 树与双会话图解](docs/internals/index.md)、[三种引擎实测](docs/matrix/compare.md)、[查询案例库](docs/examples/index.md) 和 [选型助手](docs/selection/index.md)。
+- **SQL 课程与练习**覆盖 20 节 [SQL 教程](docs/reference/learn/index.md)、100 道 [电商练习](docs/reference/exercises/index.md) 与 [订单对账项目](docs/reference/projects/index.md)。SQLite 在新建的内存库中分别核对样例和扩展数据。
+- **数据库原理与对照**包括 [JOIN、B+ 树与双会话图解](docs/reference/internals/index.md)、[三种引擎实测](docs/matrix/compare.md)、[查询案例库](docs/reference/examples/index.md) 和 [选型助手](docs/reference/selection/index.md)。
 - **纯静态无后端**：文档站由 VitePress 构建，所有实验代码只在浏览器本地执行。
 
 ## 目录结构
@@ -18,17 +18,19 @@
 hello-sql/
 ├── docs/                   # VitePress 文档站（唯一文档入口）
 │   ├── index.md            # 首页与可运行的第一条 SQL
-│   ├── learn/              # 课程正文，SQL 从 theme/data/lessonExamples.ts 读取
-│   ├── exercises/          # 练习题与浏览器内判题
-│   ├── datasets/           # 电商数据字典及其他可运行场景
-│   ├── projects/           # 电商综合实战
-│   ├── internals/          # 数据库原理图解
-│   ├── examples/           # 从 public/sample-data 生成的案例索引
-│   ├── selection/          # 按用途和部署方式筛选候选产品
 │   ├── products/           # 数据库手册与 WebAssembly 引擎专题
 │   ├── playground/         # 浏览器内交互实验（四种 WASM 引擎与原生 IndexedDB）
 │   ├── matrix/             # 横向对照与三引擎实验
-│   ├── reference/          # 浏览器数据层与实践参考
+│   ├── reference/          # 参考资料
+│   │   ├── learn/          # SQL 教程
+│   │   ├── exercises/      # 练习题与浏览器内判题
+│   │   ├── examples/       # 从 docs/public/sample-data 生成的案例索引
+│   │   ├── internals/      # 数据库原理图解
+│   │   ├── datasets/       # 电商数据字典及其他可运行场景
+│   │   ├── projects/       # 电商综合实战
+│   │   ├── selection/      # 按用途和部署方式筛选候选产品
+│   │   ├── browser/        # 浏览器数据层
+│   │   └── surrealdb.md    # SurrealDB 记录与关联
 │   └── public/             # 静态资源（含 WASM 分片）
 ├── scripts/                # check-content.js 内容静态检查
 ├── tests/                  # unit（vitest）+ e2e（playwright）测试
@@ -58,9 +60,9 @@ npm run check         # 内容检查 + typecheck + vitest + docs:build
 ## 维护课程和题目
 
 - 在 `docs/.vitepress/theme/data/lessonExamples.ts` 为课程添加稳定 ID、标题和 SQL。页面由 `SqlLesson` 加载同一份 SQL，工作台只接受本地注册的 `?example=<id>`，手动运行。临时表应在脚本末尾清理。
-- 练习由 `docs/.vitepress/theme/data/exercise*.ts` 定义，样例与扩展数据来自 [ecommerce.ts](docs/.vitepress/theme/data/ecommerce.ts)。题号仅用于展示。更换题目 ID 会影响进度和 `/exercises/?id=<id>` 链接。查询题按列名、顺序要求和结果值核对，写入题仅开放指定表，按写入后整表判定。
+- 练习由 `docs/.vitepress/theme/data/exercise*.ts` 定义，样例与扩展数据来自 [ecommerce.ts](docs/.vitepress/theme/data/ecommerce.ts)。题号仅用于展示。更换题目 ID 会影响进度和 `/reference/exercises/?id=<id>` 链接。查询题按列名、顺序要求和结果值核对，写入题仅开放指定表，按写入后整表判定。
 - 新增数据集时用实际数据检查预期值，尤其是边界、并列、空值及重复行。演示脚本和练习不共用持久数据库。练习进度、查询历史与收藏保存在当前浏览器的站点存储中。
-- `docs/examples/catalog.data.ts` 在开发和构建时从现有 JSON 提取搜索信息。结果和计划仍从原产品页读取。保留未采集项及状态。
+- `docs/reference/examples/catalog.data.ts` 在开发和构建时从现有 JSON 提取搜索信息。结果和计划仍从原产品页读取。保留未采集项及状态。
 
 在模块根目录运行针对教学内容的验证：
 

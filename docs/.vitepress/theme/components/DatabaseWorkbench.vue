@@ -66,7 +66,7 @@
                   <small>Ctrl/⌘ + Enter 运行{{ hasSelection ? '选区' : '全部' }} · 最多展示 1,000 行</small>
                 </div>
                 <div class="toolbar-actions">
-                  <a v-if="query.exampleId && selectedEngine === 'sqlite'" :href="withBase('/learn/' + query.exampleId)">查看教程</a>
+                  <a v-if="query.exampleId && selectedEngine === 'sqlite'" :href="withBase('/reference/learn/' + query.exampleId)">查看教程</a>
                   <a v-if="query.exampleId && selectedEngine === 'surrealdb'" :href="withBase('/reference/surrealdb')">查看教程</a>
                   <button type="button" :disabled="!query.source.trim()" :aria-pressed="isSaved" @click="toggleSaved">{{ isSaved ? '★ 已收藏' : '☆ 收藏' }}</button>
                   <button v-if="metadata.editorLanguage === 'sql'" type="button" title="按 SQL 主要子句换行" @click="formatQuery">格式化</button>

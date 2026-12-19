@@ -18,4 +18,4 @@ import EngineComparison from './EngineComparison.vue';
 - [空值排序与游标分页](./sql-dialects/pagination) 讨论同分、空值与下一页边界。
 - [窗口函数与分组 Top-N](./sql-dialects/window-topn) 比较多种引擎筛选组内前几名的写法。
 - [执行计划](./sql-dialects/explain) 说明怎样看预估行数、扫描与排序。
-- [查询案例库](/examples/) 可按产品或主题查找采集记录和手册示例。
+- [查询案例库](/reference/examples/) 可按产品或主题查找采集记录和手册示例。

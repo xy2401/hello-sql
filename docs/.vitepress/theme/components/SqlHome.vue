@@ -9,12 +9,12 @@ import type { ExecutionResult } from '../runtime/types';
 import DatabaseLogo from './DatabaseLogo.vue';
 
 const paths = [
-  { title: '系统学 SQL', lead: '从查询、分组到事务与优化，按顺序学完 ' + lessons.length + ' 课。', href: '/learn/', icon: 'M3 5h6l3 2 3-2h6v14h-6l-3 2-3-2H3zM12 7v14' },
-  { title: '电商实战', lead: '用订单、支付和退款记录，算出每月的销售额。', href: '/projects/', icon: 'M3 19h18M6 15v-5m6 5V4m6 11V8' },
-  { title: '数据库原理', lead: '用可操作的示意图观察连接、索引与并发。', href: '/internals/', icon: 'M9 3h6v5H9zM2 16h7v5H2zm13 0h7v5h-7zM12 8v4m-7 4v-4h14v4' },
-  { title: '查询案例库', lead: '按产品和主题查找实测语句、结果与执行计划。', href: '/examples/', icon: 'M4 3h16v18H4zM4 9h16M4 15h16M10 9v12' },
+  { title: '系统学 SQL', lead: '从查询、分组到事务与优化，按顺序学完 ' + lessons.length + ' 课。', href: '/reference/learn/', icon: 'M3 5h6l3 2 3-2h6v14h-6l-3 2-3-2H3zM12 7v14' },
+  { title: '电商实战', lead: '用订单、支付和退款记录，算出每月的销售额。', href: '/reference/projects/', icon: 'M3 19h18M6 15v-5m6 5V4m6 11V8' },
+  { title: '数据库原理', lead: '用可操作的示意图观察连接、索引与并发。', href: '/reference/internals/', icon: 'M9 3h6v5H9zM2 16h7v5H2zm13 0h7v5h-7zM12 8v4m-7 4v-4h14v4' },
+  { title: '查询案例库', lead: '按产品和主题查找实测语句、结果与执行计划。', href: '/reference/examples/', icon: 'M4 3h16v18H4zM4 9h16M4 15h16M10 9v12' },
   { title: '跨库对照', lead: '比较同一查询在 SQLite、DuckDB 和 PostgreSQL 中的表现。', href: '/matrix/compare', icon: 'M3 7h17l-4-4m5 14H4l4 4M3 7l4 4m14 6-4-4' },
-  { title: '数据库选型', lead: '从部署方式与业务需求出发，列出候选产品和验证要点。', href: '/selection/', icon: 'M4 4h16l-6 8v6l-4 2v-8z' },
+  { title: '数据库选型', lead: '从部署方式与业务需求出发，列出候选产品和验证要点。', href: '/reference/selection/', icon: 'M4 4h16l-6 8v6l-4 2v-8z' },
 ];
 const featuredLessons = ['select-basic', 'join-left', 'window-rank', 'schema', 'transaction-rollback', 'indexes']
   .map(id => lessons.find(lesson => lesson.id === id)!);
@@ -63,8 +63,8 @@ function reset() {
         <h1>写下第一条 <em>SQL</em></h1>
         <p class="intro">在浏览器里查数据、做统计、读懂执行计划。学完一节课，再用电商订单练习。</p>
         <div class="actions">
-          <a class="primary" :href="withBase('/learn/')">开始学习 SQL <span aria-hidden="true">→</span></a>
-          <a :href="withBase('/exercises/')">在线练习 · 100 题</a>
+          <a class="primary" :href="withBase('/reference/learn/')">开始学习 SQL <span aria-hidden="true">→</span></a>
+          <a :href="withBase('/reference/exercises/')">在线练习 · 100 题</a>
         </div>
         <div class="shortcuts">
           <a :href="withBase('/playground/')">🧪 实验台</a>
@@ -109,10 +109,10 @@ function reset() {
       </div>
     </section>
     <section class="block">
-      <h2>SQL 基础 <a :href="withBase('/learn/')">全部 {{ lessons.length }} 课 →</a></h2>
+      <h2>SQL 基础 <a :href="withBase('/reference/learn/')">全部 {{ lessons.length }} 课 →</a></h2>
       <div class="lessons">
         <div v-for="item in featuredLessons" :key="item.id">
-          <a :href="withBase('/learn/' + item.id)">{{ item.title }}</a>
+          <a :href="withBase('/reference/learn/' + item.id)">{{ item.title }}</a>
           <a :href="withBase('/playground/sqlite?example=' + item.id)">载入示例 →</a>
         </div>
       </div>
@@ -131,7 +131,7 @@ function reset() {
       <div class="shortcuts topics">
         <a :href="withBase('/matrix/architecture')">分析与分布式 SQL →</a>
         <a :href="withBase('/matrix/vector')">向量检索 →</a>
-        <a :href="withBase('/selection/?use=java')">Java 嵌入式选型 →</a>
+        <a :href="withBase('/reference/selection/?use=java')">Java 嵌入式选型 →</a>
         <a :href="withBase('/products/?mode=manual')">手册示例 →</a>
       </div>
       <div class="products">

@@ -1,6 +1,6 @@
 import sqlite3InitModule, { type Sqlite3Static } from '@sqlite.org/sqlite-wasm';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { scenarios } from '../../docs/datasets/scenarios';
+import { scenarios } from '../../docs/reference/datasets/scenarios';
 import { executeSqliteBatch } from '../../docs/.vitepress/theme/runtime/sqliteBatch';
 
 describe('standalone SQLite scenarios', () => {

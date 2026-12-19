@@ -4,13 +4,13 @@
 
 <div class="reference-links">
 
-- [📘 SQL 教程](/learn/)
-- [✍️ 在线练习](/exercises/)
-- [🔎 查询案例库](/examples/)
-- [🧩 数据库原理](/internals/)
-- [🗃️ 数据集](/datasets/)
-- [💼 业务实战](/projects/)
-- [🧭 数据库选型](/selection/)
+- [📘 SQL 教程](/reference/learn/)
+- [✍️ 在线练习](/reference/exercises/)
+- [🔎 查询案例库](/reference/examples/)
+- [🧩 数据库原理](/reference/internals/)
+- [🗃️ 数据集](/reference/datasets/)
+- [💼 业务实战](/reference/projects/)
+- [🧭 数据库选型](/reference/selection/)
 - [🗂️ 全部数据库](/products/)
 
 </div>
@@ -28,15 +28,15 @@
 
 ## 选一套数据开始
 
-- [课程与报名](/learn/) 适合从第一条查询走到完成率报表。
-- [电商订单](/datasets/) 适合练习订单金额、拆分付款和退款分析。
-- [员工与仓储](/datasets/operations) 可以练习层级和库存流水。
-- [六个业务小案例](/datasets/more) 可以练习漏斗、借阅、异常分析等任务。
+- [课程与报名](/reference/learn/) 适合从第一条查询走到完成率报表。
+- [电商订单](/reference/datasets/) 适合练习订单金额、拆分付款和退款分析。
+- [员工与仓储](/reference/datasets/operations) 可以练习层级和库存流水。
+- [六个业务小案例](/reference/datasets/more) 可以练习漏斗、借阅、异常分析等任务。
 
 ## 运行环境和实测记录
 
 - [🧪 实验台](/playground/) 与 [WASM 成熟度目录](/playground/catalog)
 - [IndexedDB](/products/indexeddb/) 介绍浏览器的对象仓库与事务，[\*-WASM](/products/wasm/) 介绍四种数据库引擎。参阅[两者的区别与配合方式](./browser/)。
 - [SurrealDB 记录与关联](./surrealdb) 用报名记录演示跨表查询。
-- [查询案例库](/examples/) 提供已采集的记录和执行计划。记录中的版本、样本与当前临时库可能不同。
+- [查询案例库](/reference/examples/) 提供已采集的记录和执行计划。记录中的版本、样本与当前临时库可能不同。
 - [手册示例](/products/?mode=manual) 提供查询步骤和预期结果。需要对照多种产品时，可以查看 [向量检索与过滤](/matrix/vector) 和 [分析与分布式 SQL](/matrix/architecture)。

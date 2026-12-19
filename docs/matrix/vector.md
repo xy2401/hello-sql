@@ -32,4 +32,4 @@ import VectorDemo from './VectorDemo.vue'
 
 上面的计算器只遍历三个向量，不会启动数据库。实际使用近似索引时，应当在**相同过滤条件**下比较精确结果和近似结果，记录召回率、尾延迟、内存和写入后可见性。结果少于 K 条时先核对满足条件的候选数。遇到同分，还要约定如何处理边界并列。
 
-官方说明见 [Milvus 相似度量](https://milvus.io/docs/metric.md)、[Milvus 过滤检索](https://milvus.io/docs/filtered-search.md)、[Qdrant 检索](https://qdrant.tech/documentation/search/search/) 与 [Qdrant 过滤](https://qdrant.tech/documentation/search/filtering/)。另见 [向量数据库选型](/selection/?use=vector)。
+官方说明见 [Milvus 相似度量](https://milvus.io/docs/metric.md)、[Milvus 过滤检索](https://milvus.io/docs/filtered-search.md)、[Qdrant 检索](https://qdrant.tech/documentation/search/search/) 与 [Qdrant 过滤](https://qdrant.tech/documentation/search/filtering/)。另见 [向量数据库选型](/reference/selection/?use=vector)。
