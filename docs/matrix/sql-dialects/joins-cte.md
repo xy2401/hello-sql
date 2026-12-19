@@ -4,8 +4,8 @@
 
 ## 1. `FULL OUTER JOIN` 支持现状
 
-- **原生支持**：[PostgreSQL](/products/postgresql/syntax/analytics#joins)、[TimescaleDB](/products/timescaledb/syntax/#joins-window)、[SQLite](/products/sqlite/syntax/#joins-window)（3.39.0+）、[DuckDB](/products/duckdb/syntax/#joins-window)、[SQL Server](/products/mssqlserver/syntax/#joins-window)、[Oracle](/products/oracle/syntax/#joins-window)、[ClickHouse](/products/clickhouse/syntax/#joins-window)。
-- **不支持**：[MySQL 8.4 / MariaDB](/products/mysql/syntax/#joins-window) 仍无原生 `FULL OUTER JOIN`，需用 `LEFT JOIN` 与反连接的 `UNION ALL` 模拟；[MongoDB](/products/mongodb/syntax/analytics#lookup) 仅提供左外关联 `$lookup`；[Elasticsearch](/products/elasticsearch/syntax/#joins-window) 不支持跨索引通用关联。
+- **原生支持**：[PostgreSQL](/products/postgresql/syntax/analytics#joins)、[TimescaleDB](/products/timescaledb/syntax/analytics#joins)、[SQLite](/products/sqlite/syntax/analytics#joins)（3.39.0+）、[DuckDB](/products/duckdb/syntax/analytics#joins)、[SQL Server](/products/mssqlserver/syntax/analytics#joins)、[Oracle](/products/oracle/syntax/analytics#joins)、[ClickHouse](/products/clickhouse/syntax/analytics#joins)。
+- **不支持**：[MySQL 8.4 / MariaDB](/products/mysql/syntax/analytics#joins) 仍无原生 `FULL OUTER JOIN`，需用 `LEFT JOIN` 与反连接的 `UNION ALL` 模拟；[MongoDB](/products/mongodb/syntax/analytics#lookup) 仅提供左外关联 `$lookup`；[Elasticsearch](/products/elasticsearch/syntax/analytics#joins) 不支持跨索引通用关联。
 
 ::: warning 常见逻辑陷阱
 - **MySQL / 通用 SQL**：在 `LEFT JOIN` 的 `WHERE` 子句中对右表加非空过滤条件，会被优化器静默退化为 `INNER JOIN`，过滤条件应放在 `ON` 中。
@@ -93,5 +93,18 @@ db.movies.aggregate([
 ```
 :::
 
-## 延伸阅读
-- 各库专章：[PostgreSQL](/products/postgresql/syntax/analytics#joins) · [MySQL](/products/mysql/syntax/#joins-window) · [SQLite](/products/sqlite/syntax/#joins-window) · [DuckDB](/products/duckdb/syntax/#joins-window) · [SQL Server](/products/mssqlserver/syntax/#joins-window) · [Oracle](/products/oracle/syntax/#joins-window) · [ClickHouse](/products/clickhouse/syntax/#joins-window) · [TimescaleDB](/products/timescaledb/syntax/#joins-window) · [MongoDB `$lookup`](/products/mongodb/syntax/analytics#lookup) · [Elasticsearch](/products/elasticsearch/syntax/#joins-window)
+## 各库专章
+
+<div class="db-chapter-links">
+  <a href="/products/postgresql/syntax/analytics#joins"><DatabaseLogo id="postgresql" :size="20" /><span>PostgreSQL</span></a>
+  <a href="/products/mysql/syntax/analytics#joins"><DatabaseLogo id="mysql" :size="20" /><span>MySQL</span></a>
+  <a href="/products/mariadb/syntax/analytics#joins"><DatabaseLogo id="mariadb" :size="20" /><span>MariaDB</span></a>
+  <a href="/products/sqlite/syntax/analytics#joins"><DatabaseLogo id="sqlite" :size="20" /><span>SQLite</span></a>
+  <a href="/products/duckdb/syntax/analytics#joins"><DatabaseLogo id="duckdb" :size="20" /><span>DuckDB</span></a>
+  <a href="/products/mssqlserver/syntax/analytics#joins"><DatabaseLogo id="sql-server" :size="20" /><span>SQL Server</span></a>
+  <a href="/products/oracle/syntax/analytics#joins"><DatabaseLogo id="oracle" :size="20" /><span>Oracle</span></a>
+  <a href="/products/clickhouse/syntax/analytics#joins"><DatabaseLogo id="clickhouse" :size="20" /><span>ClickHouse</span></a>
+  <a href="/products/timescaledb/syntax/analytics#joins"><DatabaseLogo id="timescaledb" :size="20" /><span>TimescaleDB</span></a>
+  <a href="/products/mongodb/syntax/analytics#lookup"><DatabaseLogo id="mongodb" :size="20" /><span>MongoDB <code>$lookup</code></span></a>
+  <a href="/products/elasticsearch/syntax/analytics#joins"><DatabaseLogo id="elasticsearch" :size="20" /><span>Elasticsearch</span></a>
+</div>

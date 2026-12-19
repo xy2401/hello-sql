@@ -1,47 +1,28 @@
 # Valkey 常用操作模式与性能剖析语法
 
-Valkey 9.0 是由 Linux 基金会托管、完全开源（BSD-3-Clause）的高性能内存键值与多结构数据库（源自 Redis 7.2 分支并在多核异步 I/O 字典加速、内存效率与 **Hash 字段级独立 TTL** 等方向持续演进）。本页梳理 Valkey 9.0 在游标扫描、**`HEXPIRE` 字段级过期**、`ZSET` 分页、HyperLogLog 去重、`Streams` 消费组、Lua 原子幂等写入以及 `OBJECT ENCODING` / `COMMANDLOG` 剖析中的高频实战准则（与 Redis 基础命令对照见 [Redis 常用操作语法](/products/redis/syntax/)，容器实测结果与底层编码剖析见 [示例数据操作](../sample-data-ops)）。
+Valkey 9.0 是由 Linux 基金会托管、完全开源（BSD-3-Clause）的高性能内存键值与多结构数据库（源自 Redis 7.2 分支，并在多核异步 I/O 字典加速、内存效率、**Hash 字段级独立 TTL（`HEXPIRE`）**与统一 **`COMMANDLOG`** 审计等方向持续演进）。本手册按 **查（Queries）、写（Writes）、析（Analytics）、调（Explain）** 四个主题梳理 Valkey 高频模式。
 
-## 1. 空值语义、`SCAN` 类型过滤游标与 `ZRANGE` 游标分页 {#pagination}
+- **跨库横向对照**：[SQL 方言与跨库常用查询对比](/matrix/sql-dialects/) · Redis 对照：[Redis 常用操作语法](/products/redis/syntax/)
+- **容器实测结果与底层编码剖析**：[Valkey 示例数据操作](../sample-data-ops)
 
-- **空键与字段缺失**：不存在的键或 Hash 字段返回 `nil`（JSON 映射为 `null`），与空串 `""` 严格区分；键名与字符串值按二进制字节数组（Binary-Safe）精确区分大小写。
-- **带 `TYPE` 过滤的渐进 `SCAN`**：线上排查特定结构的键空间时，使用 **`SCAN 0 MATCH session:* COUNT 200 TYPE hash`** 渐进游标遍历，严禁执行 `KEYS *`。
-- **排行榜深分页**：统一使用 `ZRANGE key max min BYSCORE REV WITHSCORES LIMIT 0 count` 实现无惧高频插入漂移的分数游标翻页。
+## 手册章节
 
----
-
-## 2. Hash 字段级独立过期（`HEXPIRE` / `HTTL`）与 HLL 去重分桶 {#aggregation}
-
-- **Hash 字段级 TTL（大幅降低顶层 Key 元数据开销的杀手特性）**：
-  - 传统方案为了让单个用户的多端会话 Token 或滑动时间桶单独过期，不得不拆成海量顶层 String 键 `sess:<uid>:<device>`（每个顶层键额外消耗数十字节 `dictEntry` 与 `expire` 字典开销）。
-  - Valkey 原生支持对同一 Hash 内部的单个字段设置独立过期时间：**`HEXPIRE user:1001:sessions 3600 FIELDS 1 mobile_token`**（支持 `NX` / `XX` / `GT` / `LT` 条件修饰符），并用 **`HTTL user:1001:sessions FIELDS 2 mobile_token web_token`** 查看各字段剩余秒数！
-- **时间分桶与 HyperLogLog 常数内存去重**：15 分钟活跃设备去重使用 `PFADD` + `PFCOUNT` + `PFMERGE`（单桶封顶 12 KB），数值计数使用 `HINCRBY` 紧凑聚合在 `listpack` 编码的 Hash 桶中。
+<div class="path-grid">
+  <article class="path-card"><a href="./queries"><h3>1. 常用查询与游标扫描（R）</h3><p>空键与二进制安全语义、带 TYPE 过滤的 SCAN、ZRANGE 分数游标分页、Hash/HTTL 与字典序前缀查询。</p></a></article>
+  <article class="path-card"><a href="./writes"><h3>2. 写入、字段级 TTL 与幂等（CUD）</h3><p>HEXPIRE/HTTL 字段独立过期、SET NX EX/XX GET、EVAL Lua 原子脚本、Streams 消费组与 UNLINK 异步删键。</p></a></article>
+  <article class="path-card"><a href="./analytics"><h3>3. 去重分桶、关联组装与榜单</h3><p>12 KB HyperLogLog 去重、listpack Hash 分桶、Pipeline/{tenant_42} 槽位对齐与 ZINTER/ZUNIONSTORE 榜单。</p></a></article>
+  <article class="path-card"><a href="./explain"><h3>4. COMMANDLOG 与内存剖析</h3><p>COMMANDLOG SLOW / LARGE-REQUEST / LARGE-REPLY 统一审计、OBJECT ENCODING 与 MEMORY USAGE 诊断。</p></a></article>
+</div>
 
 ---
 
-## 3. Pipeline 批量组装、Cluster `{hash_tag}` 与多维榜单合成 {#joins-window}
+## 按任务快速定位
 
-- **Pipeline 批处理与多键槽位对齐**：多键读取优先合并进单次 Pipeline 以将 `N` 次网络 RTT 压缩至 `1` 次；在分片集群模式下，涉及多键原子操作的命令（`MGET`、`ZINTER`、`PFMERGE`、`EVAL`）必须通过 **`{tenant_42}`** Hash Tag 确保相关键落入同一哈希槽（Slot 0–16383）。
-- **实时加权集合运算**：通过 `ZINTER` / `ZUNIONSTORE` 对多维度评分 ZSet 做加权交并集计算分组或全局 Top-N。
-
----
-
-## 4. `SET NX EX GET` 原子幂等写、`EVAL` 脚本与 Streams 流处理 {#json-upsert-fts}
-
-- **原子防重与条件更新**：
-  - 幂等锁与请求去重：`SET lock:order:801 "worker-1" NX EX 30`；
-  - 乐观替换并返回旧值：`SET config:rate_limit "1200" XX GET`；
-  - 多键/跨结构复合校验扣减（如令牌桶限流、库存防超卖）：使用 **`EVAL`** Lua 脚本在服务端原子完成“读-判-写”，脚本内访问的所有键必须显式通过 `KEYS[1..n]` 传入而严禁在 Lua 代码中硬编码拼接键名。
-- **Streams 消费组**：使用 `XADD stream:orders MAXLEN ~ 10000 * ...`（带 `~` 近似裁剪可按整块宏节点释放内存，性能远高于精确裁剪！）配合 `XREADGROUP GROUP cg-billing worker-1 COUNT 5 STREAMS stream:orders >` 实现可回溯、可确认的消息处理。
-
----
-
-## 5. 性能与内存剖析黄金命令：`COMMANDLOG`、`MEMORY USAGE` 与 `OBJECT ENCODING` {#explain}
-
-- **Valkey 增强型 `COMMANDLOG`（统一慢命令与大请求/大响应审计！）**：
-  - 除兼容传统 `SLOWLOG GET` 外，Valkey 新增了统一的 **`COMMANDLOG`** 子系统：
-    - `COMMANDLOG GET 10 SLOW`：捕获执行耗时超阈值的慢命令（微秒）；
-    - **`COMMANDLOG GET 10 LARGE-REQUEST`** 与 **`COMMANDLOG GET 10 LARGE-REPLY`**：直接揪出单次请求入参过大或一次性返回几十 MB 响应（如误对大 Hash 执行 `HGETALL`）的罪魁祸首！
-- **内存编码核验与无阻塞清理**：
-  - 用 `OBJECT ENCODING <key>` 与 `MEMORY USAGE <key>` 监控 `intset` / `listpack` 到 `hashtable` / `skiplist` 的编码膨胀拐点；
-  - 淘汰大键始终使用异步回收命令 **`UNLINK`** 替代同步阻塞的 `DEL`。
+- **空键与二进制大小写语义、带 `TYPE` 过滤的 `SCAN` 与 `ZRANGE BYSCORE` 游标翻页**：[空值语义、SCAN 与 ZRANGE 深分页](./queries#pagination) · 跨库对照：[筛选、空值与游标分页](/matrix/sql-dialects/pagination)
+- **Hash 精准字段投影、`HTTL` 字段剩余寿命与 JSON/结构化读取**：[Hash 投影、HTTL 与 JSON 读取](./queries#json) · 跨库对照：[JSON 与数组匹配](/matrix/sql-dialects/json-arrays)
+- **同分 ZSet 字典序前缀检索与 Valkey Search 全文/向量检索**：[字典序前缀与全文检索](./queries#text) · 跨库对照：[模糊匹配与全文检索](/matrix/sql-dialects/text-search)
+- **写入、`HEXPIRE` 字段级过期、`SET NX EX GET` 幂等、Lua 脚本、Streams 与 `UNLINK`**：[写入与 Streams](./writes#insert) · [局部更新与 HEXPIRE](./writes#update) · [幂等与 Lua 脚本](./writes#upsert) · [安全删除与 TTL](./writes#delete) · 跨库对照：[幂等写入与返回行](/matrix/sql-dialects/upsert)
+- **HyperLogLog 常数内存去重与 Hash 分桶计数**：[HLL 去重与 Hash 分桶](./analytics#aggregation) · 跨库对照：[聚合、去重与区间分桶](/matrix/sql-dialects/aggregation)
+- **Pipeline 批处理与 Cluster `{hash_tag}` 槽位对齐**：[Pipeline 与槽位对齐](./analytics#joins) · 跨库对照：[关联与递归 CTE](/matrix/sql-dialects/joins-cte)
+- **`ZINTER`/`ZUNIONSTORE` 多维加权榜单与分组 Top-N**：[加权榜单与 Top-N](./analytics#window) · 跨库对照：[窗口函数与分组 Top-N](/matrix/sql-dialects/window-topn)
+- **`COMMANDLOG`（慢命令/大请求/大响应）、`OBJECT ENCODING` 与 `MEMORY USAGE`**：[COMMANDLOG 与内存编码剖析](./explain#explain) · 跨库对照：[执行计划与调优红线](/matrix/sql-dialects/explain) · 实测案例：[示例数据操作](../sample-data-ops)

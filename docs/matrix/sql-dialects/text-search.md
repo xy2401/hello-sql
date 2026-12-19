@@ -68,6 +68,19 @@ SELECT title FROM articles_fts WHERE articles_fts MATCH '执行计划';
 ```
 :::
 
-## 延伸阅读
-- 底层结构：[索引、搜索与 JSON](/matrix/indexes-json)
-- 各库专章：[PostgreSQL](/products/postgresql/syntax/queries#text) · [MySQL](/products/mysql/syntax/#json-upsert-fts) · [SQLite](/products/sqlite/syntax/#json-upsert-fts) · [DuckDB](/products/duckdb/syntax/#json-upsert-fts) · [SQL Server](/products/mssqlserver/syntax/#json-upsert-fts) · [Oracle](/products/oracle/syntax/#json-upsert-fts) · [ClickHouse](/products/clickhouse/syntax/#json-upsert-fts) · [MongoDB 正则与全文](/products/mongodb/syntax/queries#text) · [Elasticsearch](/products/elasticsearch/syntax/#json-upsert-fts)
+## 各库专章与延伸阅读
+
+底层索引结构详见 [索引、搜索与 JSON](/matrix/indexes-json)。
+
+<div class="db-chapter-links">
+  <a href="/products/postgresql/syntax/queries#text"><DatabaseLogo id="postgresql" :size="20" /><span>PostgreSQL</span></a>
+  <a href="/products/mysql/syntax/queries#text"><DatabaseLogo id="mysql" :size="20" /><span>MySQL</span></a>
+  <a href="/products/mariadb/syntax/queries#text"><DatabaseLogo id="mariadb" :size="20" /><span>MariaDB</span></a>
+  <a href="/products/sqlite/syntax/queries#text"><DatabaseLogo id="sqlite" :size="20" /><span>SQLite</span></a>
+  <a href="/products/duckdb/syntax/queries#text"><DatabaseLogo id="duckdb" :size="20" /><span>DuckDB</span></a>
+  <a href="/products/mssqlserver/syntax/queries#text"><DatabaseLogo id="sql-server" :size="20" /><span>SQL Server</span></a>
+  <a href="/products/oracle/syntax/queries#text"><DatabaseLogo id="oracle" :size="20" /><span>Oracle</span></a>
+  <a href="/products/clickhouse/syntax/queries#text"><DatabaseLogo id="clickhouse" :size="20" /><span>ClickHouse</span></a>
+  <a href="/products/mongodb/syntax/queries#text"><DatabaseLogo id="mongodb" :size="20" /><span>MongoDB 正则与全文</span></a>
+  <a href="/products/elasticsearch/syntax/queries#text"><DatabaseLogo id="elasticsearch" :size="20" /><span>Elasticsearch</span></a>
+</div>

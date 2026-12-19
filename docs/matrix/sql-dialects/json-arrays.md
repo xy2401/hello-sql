@@ -4,10 +4,10 @@
 
 ## 1. JSON 存储类型与路径提取
 
-- **原生二进制 JSON**：[PostgreSQL / TimescaleDB](/products/postgresql/syntax/queries#json) 使用 `JSONB`（`col->>'k'` 提取文本）；[Oracle](/products/oracle/syntax/#json-upsert-fts) 21c+ 原生二进制 `JSON` 配 `JSON_VALUE`；[SQLite](/products/sqlite/syntax/#json-upsert-fts) 3.45+ 新增二进制 `JSONB`（注意**字节格式与 PostgreSQL 不兼容**）；[SQL Server 2025](/products/mssqlserver/syntax/#json-upsert-fts) 新增原生二进制 `json` 类型与 `CREATE JSON INDEX`（表须有聚集主键）。
-- **列式子列与嵌套类型**：[ClickHouse](/products/clickhouse/syntax/#json-upsert-fts) 25.3+ 新版列式 `JSON` 类型生产就绪，可直接按 `data.a.b` 子列读取；[DuckDB](/products/duckdb/syntax/#json-upsert-fts) 原生支持强类型 `STRUCT` / `LIST` 及 `col->>'$.a'`。
+- **原生二进制 JSON**：[PostgreSQL / TimescaleDB](/products/postgresql/syntax/queries#json) 使用 `JSONB`（`col->>'k'` 提取文本）；[Oracle](/products/oracle/syntax/queries#json) 21c+ 原生二进制 `JSON` 配 `JSON_VALUE`；[SQLite](/products/sqlite/syntax/queries#json) 3.45+ 新增二进制 `JSONB`（注意**字节格式与 PostgreSQL 不兼容**）；[SQL Server 2025](/products/mssqlserver/syntax/queries#json) 新增原生二进制 `json` 类型与 `CREATE JSON INDEX`（表须有聚集主键）。
+- **列式子列与嵌套类型**：[ClickHouse](/products/clickhouse/syntax/queries#json) 25.3+ 新版列式 `JSON` 类型生产就绪，可直接按 `data.a.b` 子列读取；[DuckDB](/products/duckdb/syntax/queries#json) 原生支持强类型 `STRUCT` / `LIST` 及 `col->>'$.a'`。
 - **MySQL / MariaDB**：`JSON` 类型配 `col->>'$.a'`。
-- **文档与搜索引擎**：[MongoDB](/products/mongodb/syntax/queries#arrays) 原生 BSON 点路径 `'a.b'`；[Elasticsearch](/products/elasticsearch/syntax/#json-upsert-fts) / OpenSearch 原生 JSON 文档。
+- **文档与搜索引擎**：[MongoDB](/products/mongodb/syntax/queries#arrays) 原生 BSON 点路径 `'a.b'`；[Elasticsearch](/products/elasticsearch/syntax/queries#json) / OpenSearch 原生 JSON 文档。
 
 ---
 
@@ -103,6 +103,19 @@ db.orders.find({
 - **Elasticsearch `nested` vs `flattened`**：`nested` 默认上限 50 个字段、单文档 10,000 个嵌套对象；高动态任意键值属性应改用 `"type": "flattened"` 防止 Mapping 爆炸。
 :::
 
-## 延伸阅读
-- 底层结构：[索引、搜索与 JSON](/matrix/indexes-json)
-- 各库专章：[PostgreSQL](/products/postgresql/syntax/queries#json) · [MySQL](/products/mysql/syntax/#json-upsert-fts) · [SQLite](/products/sqlite/syntax/#json-upsert-fts) · [DuckDB](/products/duckdb/syntax/#json-upsert-fts) · [SQL Server](/products/mssqlserver/syntax/#json-upsert-fts) · [Oracle](/products/oracle/syntax/#json-upsert-fts) · [ClickHouse](/products/clickhouse/syntax/#json-upsert-fts) · [MongoDB 数组查询](/products/mongodb/syntax/queries#arrays) · [Elasticsearch](/products/elasticsearch/syntax/#json-upsert-fts)
+## 各库专章与延伸阅读
+
+底层索引结构详见 [索引、搜索与 JSON](/matrix/indexes-json)。
+
+<div class="db-chapter-links">
+  <a href="/products/postgresql/syntax/queries#json"><DatabaseLogo id="postgresql" :size="20" /><span>PostgreSQL</span></a>
+  <a href="/products/mysql/syntax/queries#json"><DatabaseLogo id="mysql" :size="20" /><span>MySQL</span></a>
+  <a href="/products/mariadb/syntax/queries#json"><DatabaseLogo id="mariadb" :size="20" /><span>MariaDB</span></a>
+  <a href="/products/sqlite/syntax/queries#json"><DatabaseLogo id="sqlite" :size="20" /><span>SQLite</span></a>
+  <a href="/products/duckdb/syntax/queries#json"><DatabaseLogo id="duckdb" :size="20" /><span>DuckDB</span></a>
+  <a href="/products/mssqlserver/syntax/queries#json"><DatabaseLogo id="sql-server" :size="20" /><span>SQL Server</span></a>
+  <a href="/products/oracle/syntax/queries#json"><DatabaseLogo id="oracle" :size="20" /><span>Oracle</span></a>
+  <a href="/products/clickhouse/syntax/queries#json"><DatabaseLogo id="clickhouse" :size="20" /><span>ClickHouse</span></a>
+  <a href="/products/mongodb/syntax/queries#arrays"><DatabaseLogo id="mongodb" :size="20" /><span>MongoDB 数组查询</span></a>
+  <a href="/products/elasticsearch/syntax/queries#json"><DatabaseLogo id="elasticsearch" :size="20" /><span>Elasticsearch</span></a>
+</div>

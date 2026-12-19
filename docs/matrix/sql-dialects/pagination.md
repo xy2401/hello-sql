@@ -5,10 +5,10 @@
 ## 1. 空值（NULL）与字段缺失语义
 
 ### `NULL` 在排序中的默认落点
-- **升序置底、降序置顶（视 `NULL` 为最大值）**：[PostgreSQL](/products/postgresql/syntax/queries#pagination)、[TimescaleDB](/products/timescaledb/syntax/#pagination)、[Oracle](/products/oracle/syntax/#pagination)（均支持 `NULLS FIRST` / `NULLS LAST`）。
-- **升序置顶、降序置底（视 `NULL` 为最小值）**：[MySQL 8.4 / MariaDB](/products/mysql/syntax/#pagination)、[SQLite](/products/sqlite/syntax/#pagination)（3.30+ 支持 `NULLS FIRST/LAST`）、[SQL Server](/products/mssqlserver/syntax/#pagination)。MySQL 与 SQL Server 不支持 `NULLS LAST`，需改写为 `ORDER BY (col IS NULL), col` 或 `ORDER BY CASE WHEN col IS NULL THEN 1 ELSE 0 END, col`。
-- **升降序默认均置底**：[DuckDB](/products/duckdb/syntax/#pagination)、[ClickHouse](/products/clickhouse/syntax/#pagination)（ClickHouse 按 `值 → NaN → NULL` 排序，且每个 `Nullable(T)` 列都会附带 `UInt8` 掩码开销，建议尽量用类型哨兵值替代）。
-- **非关系型引擎**：[MongoDB](/products/mongodb/syntax/queries#filter) 按 BSON 类型序排列（`null` 与缺失同序）；[Elasticsearch](/products/elasticsearch/syntax/#pagination) 默认不将 `null` 或空数组 `[]` 写入倒排与 DocValues。
+- **升序置底、降序置顶（视 `NULL` 为最大值）**：[PostgreSQL](/products/postgresql/syntax/queries#pagination)、[TimescaleDB](/products/timescaledb/syntax/queries#pagination)、[Oracle](/products/oracle/syntax/queries#pagination)（均支持 `NULLS FIRST` / `NULLS LAST`）。
+- **升序置顶、降序置底（视 `NULL` 为最小值）**：[MySQL 8.4 / MariaDB](/products/mysql/syntax/queries#pagination)、[SQLite](/products/sqlite/syntax/queries#pagination)（3.30+ 支持 `NULLS FIRST/LAST`）、[SQL Server](/products/mssqlserver/syntax/queries#pagination)。MySQL 与 SQL Server 不支持 `NULLS LAST`，需改写为 `ORDER BY (col IS NULL), col` 或 `ORDER BY CASE WHEN col IS NULL THEN 1 ELSE 0 END, col`。
+- **升降序默认均置底**：[DuckDB](/products/duckdb/syntax/queries#pagination)、[ClickHouse](/products/clickhouse/syntax/queries#pagination)（ClickHouse 按 `值 → NaN → NULL` 排序，且每个 `Nullable(T)` 列都会附带 `UInt8` 掩码开销，建议尽量用类型哨兵值替代）。
+- **非关系型引擎**：[MongoDB](/products/mongodb/syntax/queries#filter) 按 BSON 类型序排列（`null` 与缺失同序）；[Elasticsearch](/products/elasticsearch/syntax/queries#pagination) 默认不将 `null` 或空数组 `[]` 写入倒排与 DocValues。
 
 ### `NULL` 安全相等与特殊陷阱
 - **标准 `IS NOT DISTINCT FROM`**：PostgreSQL、TimescaleDB、SQLite（3.39+）、DuckDB、SQL Server（2022+）。
@@ -98,5 +98,18 @@ db.movies.find({
 ```
 :::
 
-## 延伸阅读
-- 各库专章：[PostgreSQL](/products/postgresql/syntax/queries#pagination) · [MySQL](/products/mysql/syntax/#pagination) · [MariaDB](/products/mariadb/syntax/#pagination) · [SQLite](/products/sqlite/syntax/#pagination) · [DuckDB](/products/duckdb/syntax/#pagination) · [SQL Server](/products/mssqlserver/syntax/#pagination) · [Oracle](/products/oracle/syntax/#pagination) · [ClickHouse](/products/clickhouse/syntax/#pagination) · [TimescaleDB](/products/timescaledb/syntax/#pagination) · [MongoDB](/products/mongodb/syntax/queries#pagination) · [Elasticsearch](/products/elasticsearch/syntax/#pagination)
+## 各库专章
+
+<div class="db-chapter-links">
+  <a href="/products/postgresql/syntax/queries#pagination"><DatabaseLogo id="postgresql" :size="20" /><span>PostgreSQL</span></a>
+  <a href="/products/mysql/syntax/queries#pagination"><DatabaseLogo id="mysql" :size="20" /><span>MySQL</span></a>
+  <a href="/products/mariadb/syntax/queries#pagination"><DatabaseLogo id="mariadb" :size="20" /><span>MariaDB</span></a>
+  <a href="/products/sqlite/syntax/queries#pagination"><DatabaseLogo id="sqlite" :size="20" /><span>SQLite</span></a>
+  <a href="/products/duckdb/syntax/queries#pagination"><DatabaseLogo id="duckdb" :size="20" /><span>DuckDB</span></a>
+  <a href="/products/mssqlserver/syntax/queries#pagination"><DatabaseLogo id="sql-server" :size="20" /><span>SQL Server</span></a>
+  <a href="/products/oracle/syntax/queries#pagination"><DatabaseLogo id="oracle" :size="20" /><span>Oracle</span></a>
+  <a href="/products/clickhouse/syntax/queries#pagination"><DatabaseLogo id="clickhouse" :size="20" /><span>ClickHouse</span></a>
+  <a href="/products/timescaledb/syntax/queries#pagination"><DatabaseLogo id="timescaledb" :size="20" /><span>TimescaleDB</span></a>
+  <a href="/products/mongodb/syntax/queries#pagination"><DatabaseLogo id="mongodb" :size="20" /><span>MongoDB</span></a>
+  <a href="/products/elasticsearch/syntax/queries#pagination"><DatabaseLogo id="elasticsearch" :size="20" /><span>Elasticsearch</span></a>
+</div>

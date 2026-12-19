@@ -6,10 +6,10 @@
 
 在一趟扫描内同时统计多个维度的指标，避免多次扫表或自连接：
 
-- **SQL:2003 标准 `FILTER (WHERE ...)`**：[PostgreSQL](/products/postgresql/syntax/analytics#aggregation)（9.4+）、[TimescaleDB](/products/timescaledb/syntax/#aggregation)、[SQLite](/products/sqlite/syntax/#aggregation)（3.30+）、[DuckDB](/products/duckdb/syntax/#aggregation)、[ClickHouse](/products/clickhouse/syntax/#aggregation)、[Oracle](/products/oracle/syntax/#aggregation)（23.26.1+ 支持，但子句内不支持子查询）。
+- **SQL:2003 标准 `FILTER (WHERE ...)`**：[PostgreSQL](/products/postgresql/syntax/analytics#aggregation)（9.4+）、[TimescaleDB](/products/timescaledb/syntax/analytics#aggregation)、[SQLite](/products/sqlite/syntax/analytics#aggregation)（3.30+）、[DuckDB](/products/duckdb/syntax/analytics#aggregation)、[ClickHouse](/products/clickhouse/syntax/analytics#aggregation)、[Oracle](/products/oracle/syntax/analytics#aggregation)（23.26.1+ 支持，但子句内不支持子查询）。
 - **列式专用条件聚合函数**：ClickHouse 惯用 `countIf(cond)`、`sumIf(v, cond)`、`avgIf(v, cond)`。
-- **经典 `CASE WHEN` 兼容写法**：[MySQL 8.4 / MariaDB](/products/mysql/syntax/#aggregation) 与 [SQL Server](/products/mssqlserver/syntax/#aggregation) 均不支持 `FILTER`，统一写 `SUM(CASE WHEN cond THEN 1 ELSE 0 END)`。
-- **文档与搜索引擎**：[MongoDB](/products/mongodb/syntax/analytics#group) 在 `$group` 内写 `$sum: { $cond: [cond, 1, 0] }`；[Elasticsearch](/products/elasticsearch/syntax/#aggregation) 使用 `filter` / `filters` 桶聚合。
+- **经典 `CASE WHEN` 兼容写法**：[MySQL 8.4 / MariaDB](/products/mysql/syntax/analytics#aggregation) 与 [SQL Server](/products/mssqlserver/syntax/analytics#aggregation) 均不支持 `FILTER`，统一写 `SUM(CASE WHEN cond THEN 1 ELSE 0 END)`。
+- **文档与搜索引擎**：[MongoDB](/products/mongodb/syntax/analytics#group) 在 `$group` 内写 `$sum: { $cond: [cond, 1, 0] }`；[Elasticsearch](/products/elasticsearch/syntax/analytics#aggregation) 使用 `filter` / `filters` 桶聚合。
 
 ---
 
@@ -157,5 +157,18 @@ db.metrics.aggregate([
 - **Elasticsearch `extended_bounds`**：既不改变桶对齐原点（须用 `offset`），也不裁剪超界文档（须配合外层 `range` 或 `hard_bounds`）。
 :::
 
-## 延伸阅读
-- 各库专章：[PostgreSQL](/products/postgresql/syntax/analytics#aggregation) · [MySQL](/products/mysql/syntax/#aggregation) · [SQLite](/products/sqlite/syntax/#aggregation) · [DuckDB](/products/duckdb/syntax/#aggregation) · [SQL Server](/products/mssqlserver/syntax/#aggregation) · [Oracle](/products/oracle/syntax/#aggregation) · [ClickHouse](/products/clickhouse/syntax/#aggregation) · [TimescaleDB](/products/timescaledb/syntax/#aggregation) · [MongoDB 分桶专节](/products/mongodb/syntax/analytics#bucket) · [Elasticsearch](/products/elasticsearch/syntax/#aggregation)
+## 各库专章
+
+<div class="db-chapter-links">
+  <a href="/products/postgresql/syntax/analytics#aggregation"><DatabaseLogo id="postgresql" :size="20" /><span>PostgreSQL</span></a>
+  <a href="/products/mysql/syntax/analytics#aggregation"><DatabaseLogo id="mysql" :size="20" /><span>MySQL</span></a>
+  <a href="/products/mariadb/syntax/analytics#aggregation"><DatabaseLogo id="mariadb" :size="20" /><span>MariaDB</span></a>
+  <a href="/products/sqlite/syntax/analytics#aggregation"><DatabaseLogo id="sqlite" :size="20" /><span>SQLite</span></a>
+  <a href="/products/duckdb/syntax/analytics#aggregation"><DatabaseLogo id="duckdb" :size="20" /><span>DuckDB</span></a>
+  <a href="/products/mssqlserver/syntax/analytics#aggregation"><DatabaseLogo id="sql-server" :size="20" /><span>SQL Server</span></a>
+  <a href="/products/oracle/syntax/analytics#aggregation"><DatabaseLogo id="oracle" :size="20" /><span>Oracle</span></a>
+  <a href="/products/clickhouse/syntax/analytics#aggregation"><DatabaseLogo id="clickhouse" :size="20" /><span>ClickHouse</span></a>
+  <a href="/products/timescaledb/syntax/analytics#aggregation"><DatabaseLogo id="timescaledb" :size="20" /><span>TimescaleDB</span></a>
+  <a href="/products/mongodb/syntax/analytics#bucket"><DatabaseLogo id="mongodb" :size="20" /><span>MongoDB 分桶专节</span></a>
+  <a href="/products/elasticsearch/syntax/analytics#aggregation"><DatabaseLogo id="elasticsearch" :size="20" /><span>Elasticsearch</span></a>
+</div>

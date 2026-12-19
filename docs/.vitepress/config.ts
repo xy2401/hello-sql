@@ -172,42 +172,19 @@ const databaseVersionItems = {
 };
 
 const moreDatabases = allDatabases.filter(database => !featuredDatabaseIds.has(database.id));
-const multiPageSyntaxItems: Partial<Record<string, Array<{ text: string; link: string }>>> = {
-  postgresql: [
-    { text: '常用查询（R）', link: '/products/postgresql/syntax/queries' },
-    { text: '新增、更新与删除（CUD）', link: '/products/postgresql/syntax/writes' },
-    { text: '聚合、分桶与窗口', link: '/products/postgresql/syntax/analytics' },
-    { text: '执行计划与调优', link: '/products/postgresql/syntax/explain' },
-  ],
-  mongodb: [
-    { text: '常用查询（MQL · R）', link: '/products/mongodb/syntax/queries' },
-    { text: '新增、更新与删除（CUD）', link: '/products/mongodb/syntax/writes' },
-    { text: '聚合管道、分桶与窗口', link: '/products/mongodb/syntax/analytics' },
-    { text: '执行计划与索引核验', link: '/products/mongodb/syntax/explain' },
-  ],
-};
-const singlePageSyntaxDatabaseIds = new Set([
-  'browser',
-  'mysql',
-  'mariadb',
-  'sqlite',
-  'sql-server',
-  'oracle',
-  'duckdb',
-  'clickhouse',
-  'timescaledb',
-  'elasticsearch',
-  'tidb',
-  'cockroachdb',
-  'opensearch',
-  'couchdb',
-  'neo4j',
-  'influxdb',
-  'redis',
-  'valkey',
-  'cassandra',
-  'scylladb',
-]);
+function syntaxSidebarGroup(link: string) {
+  return {
+    text: '常用查询语法',
+    link: `${link}/syntax/`,
+    collapsed: false,
+    items: [
+      { text: '常用查询（R）', link: `${link}/syntax/queries` },
+      { text: '新增、更新与删除（CUD）', link: `${link}/syntax/writes` },
+      { text: '聚合、分桶与窗口', link: `${link}/syntax/analytics` },
+      { text: '执行计划与调优', link: `${link}/syntax/explain` },
+    ],
+  };
+}
 const sqlSampleOpsDatabaseIds = new Set([
   'browser',
   'postgresql',
@@ -242,16 +219,7 @@ function databaseProductSidebar(id: string, name: string, link: string) {
         { text: '安装与切换', link: `${link}/install` },
         { text: '连接与执行', link: `${link}/cli` },
         { text: '核心知识', link: `${link}/core-concepts` },
-        ...(multiPageSyntaxItems[id] ? [
-          {
-            text: '常用查询语法',
-            link: `${link}/syntax/`,
-            collapsed: false,
-            items: multiPageSyntaxItems[id],
-          },
-        ] : singlePageSyntaxDatabaseIds.has(id) ? [
-          { text: '常用查询语法', link: `${link}/syntax/` },
-        ] : []),
+        syntaxSidebarGroup(link),
         ...(sqlSampleOpsDatabaseIds.has(id) ? [
           { text: '示例数据操作', link: `${link}/sample-data-ops` },
         ] : []),
@@ -334,6 +302,8 @@ export default defineConfig({
           { text: '安装与切换', link: '/products/browser/install' },
           { text: '调用与调试', link: '/products/browser/cli' },
           { text: '核心知识', link: '/products/browser/core-concepts' },
+          syntaxSidebarGroup('/products/browser'),
+          { text: '示例数据操作', link: '/products/browser/sample-data-ops' },
           { text: '版本演进', link: '/products/browser/version/', collapsed: false, items: databaseVersionItems.browser },
           { text: 'IndexedDB 原理与实践', link: '/products/browser/indexeddb' },
           { text: 'OPFS 与存储配额', link: '/products/browser/opfs' },

@@ -5,21 +5,21 @@
 ## 1. UPSERT 五大流派与并发防线
 
 ### 流派一：`INSERT ... ON CONFLICT DO UPDATE`
-- **适用引擎**：[PostgreSQL / TimescaleDB](/products/postgresql/syntax/writes#upsert)、[SQLite](/products/sqlite/syntax/#json-upsert-fts)、[DuckDB](/products/duckdb/syntax/#json-upsert-fts)。
+- **适用引擎**：[PostgreSQL / TimescaleDB](/products/postgresql/syntax/writes#upsert)、[SQLite](/products/sqlite/syntax/writes#upsert)、[DuckDB](/products/duckdb/syntax/writes#upsert)。
 - **并发与边界要点**：PostgreSQL 推测插入失败不产生死元组，但**批量 Upsert 前务必先按冲突键排序**，避免多事务交叉锁行引发死锁；SQLite **严禁把 `INSERT OR REPLACE` 当作 Upsert 使用**——它会先 `DELETE` 旧行再重插，不仅改变隐式 `rowid`，还会误触发 `ON DELETE CASCADE` 外键级联删除。
 
 ### 流派二：`INSERT ... ON DUPLICATE KEY UPDATE`
-- **适用引擎**：[MySQL 8.4 / MariaDB](/products/mysql/syntax/#json-upsert-fts)。
+- **适用引擎**：[MySQL 8.4 / MariaDB](/products/mysql/syntax/writes#upsert)。
 - **边界要点**：MySQL 8.4 推荐使用行别名 `INSERT INTO t VALUES (...) AS new ON DUPLICATE KEY UPDATE c = new.c`（旧 `VALUES(c)` 已弃用）；**冲突触发更新时受影响行数返回 `2`，且仍会消耗并跳过自增 ID**，导致自增主键出现空洞。
 
 ### 流派三：标准 `MERGE INTO`
-- **适用引擎**：[SQL Server](/products/mssqlserver/syntax/#json-upsert-fts)、[Oracle](/products/oracle/syntax/#json-upsert-fts)、[DuckDB](/products/duckdb/syntax/#json-upsert-fts)、PostgreSQL（15+）。
+- **适用引擎**：[SQL Server](/products/mssqlserver/syntax/writes#upsert)、[Oracle](/products/oracle/syntax/writes#upsert)、[DuckDB](/products/duckdb/syntax/writes#upsert)、PostgreSQL（15+）。
 - **并发与边界要点**：
   - **SQL Server 高并发红线**：单键或批量 `MERGE` 必须加 **`WITH (HOLDLOCK)`**（或 `SERIALIZABLE`），否则 `WHEN NOT MATCHED` 在并发竞态下仍会双插报主键冲突。
   - **Oracle 限制**：禁止在 `UPDATE` 子句中修改 `ON` 连接列；源表 `src` 若出现重复关联键直接报 `ORA-30926`。
 
 ### 流派四：异步合并去重（OLAP）
-- **适用引擎**：[ClickHouse](/products/clickhouse/syntax/#json-upsert-fts)。
+- **适用引擎**：[ClickHouse](/products/clickhouse/syntax/writes#upsert)。
 - **实现方式**：非事务型行级 Upsert，采用 `ReplacingMergeTree(ver, is_deleted)` 按 `ORDER BY` 排序键在后台异步合并去重；强一致去重读加 `SELECT ... FROM t FINAL` 或用 `argMax(col, ver)` 聚合。**`ORDER BY` 主键列绝对不可变**，若业务属性变更写了新排序键，旧行将永远不会被去重合并。
 
 ### 流派五：文档与搜索 Upsert
@@ -85,5 +85,17 @@ db.userQuotas.findOneAndUpdate(
 ```
 :::
 
-## 延伸阅读
-- 各库专章：[PostgreSQL](/products/postgresql/syntax/writes#upsert) · [MySQL](/products/mysql/syntax/#json-upsert-fts) · [MariaDB](/products/mariadb/syntax/#json-upsert-fts) · [SQLite](/products/sqlite/syntax/#json-upsert-fts) · [DuckDB](/products/duckdb/syntax/#json-upsert-fts) · [SQL Server](/products/mssqlserver/syntax/#json-upsert-fts) · [Oracle](/products/oracle/syntax/#json-upsert-fts) · [ClickHouse](/products/clickhouse/syntax/#json-upsert-fts) · [MongoDB 写入与 Upsert](/products/mongodb/syntax/writes#upsert) · [Elasticsearch](/products/elasticsearch/syntax/#json-upsert-fts)
+## 各库专章
+
+<div class="db-chapter-links">
+  <a href="/products/postgresql/syntax/writes#upsert"><DatabaseLogo id="postgresql" :size="20" /><span>PostgreSQL</span></a>
+  <a href="/products/mysql/syntax/writes#upsert"><DatabaseLogo id="mysql" :size="20" /><span>MySQL</span></a>
+  <a href="/products/mariadb/syntax/writes#upsert"><DatabaseLogo id="mariadb" :size="20" /><span>MariaDB</span></a>
+  <a href="/products/sqlite/syntax/writes#upsert"><DatabaseLogo id="sqlite" :size="20" /><span>SQLite</span></a>
+  <a href="/products/duckdb/syntax/writes#upsert"><DatabaseLogo id="duckdb" :size="20" /><span>DuckDB</span></a>
+  <a href="/products/mssqlserver/syntax/writes#upsert"><DatabaseLogo id="sql-server" :size="20" /><span>SQL Server</span></a>
+  <a href="/products/oracle/syntax/writes#upsert"><DatabaseLogo id="oracle" :size="20" /><span>Oracle</span></a>
+  <a href="/products/clickhouse/syntax/writes#upsert"><DatabaseLogo id="clickhouse" :size="20" /><span>ClickHouse</span></a>
+  <a href="/products/mongodb/syntax/writes#upsert"><DatabaseLogo id="mongodb" :size="20" /><span>MongoDB 写入与 Upsert</span></a>
+  <a href="/products/elasticsearch/syntax/writes#upsert"><DatabaseLogo id="elasticsearch" :size="20" /><span>Elasticsearch</span></a>
+</div>
