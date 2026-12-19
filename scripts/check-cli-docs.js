@@ -1,7 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { products, manuals, reviewDate } from './product-docs.js'
+import { products, manuals } from './product-docs.js'
+import { reviewDate } from './review-date.mjs'
 const officialHosts = {
   indexeddb: 'developer.mozilla.org', cassandra: 'cassandra.apache.org', clickhouse: 'clickhouse.com',
   cockroachdb: 'docs.cockroachlabs.com', couchdb: 'docs.couchdb.org', duckdb: 'duckdb.org',
@@ -45,7 +46,7 @@ for (const product of products) {
   requireMatch(title.test(text), `${relative}: 标题与产品类型不符`)
   requireMatch(text.includes(`https://${manuals[product]?.host ?? officialHosts[product]}`), `${relative}: 缺少对应上游官方来源`)
   requireMatch(/```(?:bash|sql|text|javascript|cypher|java|cpp|python|http)\n/.test(text), `${relative}: 缺少可复制命令代码块`)
-  requireMatch(reviewDate(text, product, '2026-08-28。'), `${relative}: 核对日期不正确`)
+  requireMatch(reviewDate(text), `${relative}: 资料核对日期缺失、无效或晚于今天`)
   requireMatch(!/(TODO|TBD|待补充|下一步|实验台)/i.test(text), `${relative}: 存在占位或无关引导`)
   requireMatch(!/^<script\b|^<[A-Z][A-Za-z]+\b/m.test(text), `${relative}: 不应嵌入动态组件`)
 

@@ -26,9 +26,3 @@ export const manuals = {
   leveldb: { host: 'github.com/google/leveldb', commands: ['leveldbutil', 'DB::Open'] },
   surrealdb: { host: 'surrealdb.com', commands: ['surreal sql', 'SELECT'] },
 }
-
-export function reviewDate(text, product, original) {
-  if (!Object.hasOwn(manuals, product)) return text.includes('资料核对日期：' + original)
-  const date = text.match(/资料核对日期：([0-9]{4}-[0-9]{2}-[0-9]{2})。/)?.[1]
-  return !!date && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date
-}

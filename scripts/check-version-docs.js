@@ -1,4 +1,4 @@
-import { reviewDate } from './product-docs.js';
+import { reviewDate } from './review-date.mjs';
 import { loadConfigFromFile } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,7 +36,7 @@ for (const entry of fs.readdirSync(productsRoot, { withFileTypes: true }).filter
     if (!/https:\/\//.test(content)) failures.push(`${product}/${name}: 缺少官方来源链接`);
     if (!/发布时间|发布日期|标准时间|标准状态|覆盖时期|发布信息/.test(content)) failures.push(`${product}/${name}: 缺少版本或发布时间信息`);
     if (!/迁移/.test(content)) failures.push(`${product}/${name}: 缺少迁移影响`);
-    if (!reviewDate(content, product, '2026-08-27')) failures.push(`${product}/${name}: 缺少统一核对日期`);
+    if (!reviewDate(content)) failures.push(`${product}/${name}: 资料核对日期缺失、无效或晚于今天`);
   }
 }
 
