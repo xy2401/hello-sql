@@ -19,6 +19,10 @@ from(bucket: "telemetry_lab")
   |> fill(usePrevious: true)
 ```
 
+### 时间窗口与滑动均值 {#moving-average}
+
+[滑动均值案例](../sample-data-ops?example=06-moving-average-and-spread) 先按 15 分钟窗口求均值，再调用 `timedMovingAverage(every: 15m, period: 30m)`。读取结果时区分两个时间长度，输出步长为 15 分钟，每次计算回看 30 分钟。
+
 ---
 
 ## 2. `pivot` 行列对齐（优过双流 `join`） {#joins}

@@ -1,0 +1,236 @@
+{
+  "browser-samples": {
+    "01-composite-keyrange-cursor": { "href": "/products/indexeddb/syntax/queries#pagination", "label": "复合键游标分页" },
+    "02-valid-keys-and-sparse-index": { "href": "/products/indexeddb/syntax/queries#pagination", "label": "合法键与空值" },
+    "03-key-cursor-15m-gapfill": { "href": "/products/indexeddb/syntax/analytics#aggregation", "label": "键游标分桶" },
+    "04-multi-store-lateral-topn": { "href": "/products/indexeddb/syntax/analytics#window", "label": "跨仓库 Top-N" },
+    "05-multientry-tags-and-elemmatch": { "href": "/products/indexeddb/syntax/queries#json", "label": "数组索引与过滤" },
+    "06-prefix-bound-search": { "href": "/products/indexeddb/syntax/queries#text", "label": "前缀检索" },
+    "07-idempotent-add-prevent-abort": { "href": "/products/indexeddb/syntax/writes#upsert", "label": "重复键与幂等写入" },
+    "08-opfs-worker-sync-access-handle": { "href": "/products/wasm/opfs#OPFS-文件检查", "label": "OPFS 同步读写" }
+  },
+  "cassandra-samples": {
+    "01-partition-clustering-cursor": { "href": "/products/cassandra/syntax/queries#pagination", "label": "分区内游标分页" },
+    "02-time-bucketed-partition": { "href": "/products/cassandra/syntax/analytics#aggregation", "label": "时间桶分区" },
+    "03-single-partition-group-by": { "href": "/products/cassandra/syntax/analytics#aggregation", "label": "单分区分组" },
+    "04-static-column-parent-child": { "href": "/products/cassandra/syntax/analytics#joins", "label": "静态列与关联" },
+    "05-per-partition-limit-topn": { "href": "/products/cassandra/syntax/analytics#window", "label": "分区 Top-N" },
+    "06-sai-index-and-collection": { "href": "/products/cassandra/syntax/queries#text", "label": "SAI 索引检索" },
+    "07-counter-table-quota-stats": { "href": "/products/cassandra/syntax/analytics#aggregation", "label": "计数表聚合" },
+    "08-lwt-if-not-exists-idempotent": { "href": "/products/cassandra/syntax/writes#upsert", "label": "LWT 幂等写入" }
+  },
+  "clickhouse-samples": {
+    "01-sparse-pk-keyset-pagination": { "href": "/products/clickhouse/syntax/queries#pagination", "label": "稀疏主键与游标分页" },
+    "02-combinators-hll-with-fill": { "href": "/products/clickhouse/syntax/analytics#aggregation", "label": "条件聚合与补零" },
+    "03-numeric-bucket-histogram": { "href": "/products/clickhouse/syntax/analytics#aggregation", "label": "直方图与分桶" },
+    "04-asof-join-fx-rates": { "href": "/products/clickhouse/syntax/analytics#joins", "label": "ASOF 时序关联" },
+    "05-limit-by-topn": { "href": "/products/clickhouse/syntax/analytics#window", "label": "LIMIT BY 分组取值" },
+    "06-qualify-window-share": { "href": "/products/clickhouse/syntax/analytics#window", "label": "窗口排名与占比" },
+    "07-array-exists-same-element": { "href": "/products/clickhouse/syntax/queries#json", "label": "数组元素匹配" },
+    "08-replacing-mergetree-argmax": { "href": "/products/clickhouse/syntax/writes#upsert", "label": "ReplacingMergeTree 去重读取" }
+  },
+  "cockroachdb-samples": {
+    "01-covering-storing-keyset": { "href": "/products/cockroachdb/syntax/queries#pagination", "label": "覆盖索引与游标分页" },
+    "02-null-order-divergence": { "href": "/products/cockroachdb/syntax/queries#pagination", "label": "空值排序" },
+    "03-filter-gapfill-series": { "href": "/products/cockroachdb/syntax/analytics#aggregation", "label": "时间轴补零" },
+    "04-lateral-top-orders": { "href": "/products/cockroachdb/syntax/analytics#joins", "label": "LATERAL 关联" },
+    "05-recursive-cte-hierarchy": { "href": "/products/cockroachdb/syntax/analytics#joins", "label": "递归层级查询" },
+    "06-as-of-system-time-topn": { "href": "/products/cockroachdb/syntax/queries#pagination", "label": "历史快照查询" },
+    "07-jsonb-inverted-index": { "href": "/products/cockroachdb/syntax/queries#json", "label": "JSONB 倒排索引" },
+    "08-native-upsert-returning": { "href": "/products/cockroachdb/syntax/writes#upsert", "label": "原生 UPSERT" }
+  },
+  "couchdb-samples": {
+    "01-mango-composite-range": { "href": "/products/couchdb/syntax/queries#pagination", "label": "Mango 范围筛选" },
+    "02-mango-keyset-cursor": { "href": "/products/couchdb/syntax/queries#pagination", "label": "复合键游标分页" },
+    "03-null-vs-missing-exists": { "href": "/products/couchdb/syntax/queries#pagination", "label": "空值与缺失字段" },
+    "04-array-all-and-in": { "href": "/products/couchdb/syntax/queries#json", "label": "数组包含查询" },
+    "05-elem-match-object-array": { "href": "/products/couchdb/syntax/queries#json", "label": "单元素条件匹配" },
+    "06-partial-filter-index": { "href": "/products/couchdb/syntax/explain#explain", "label": "局部索引核验" },
+    "07-mapreduce-grouped-stats": { "href": "/products/couchdb/syntax/analytics#aggregation", "label": "分组视图聚合" },
+    "08-mvcc-bulk-docs-upsert": { "href": "/products/couchdb/syntax/writes#upsert", "label": "版本冲突与幂等写入" }
+  },
+  "duckdb-samples": {
+    "01-nulls-last-in-list": { "href": "/products/duckdb/syntax/queries#pagination", "label": "空值与列表筛选" },
+    "02-group-by-all-hll-gapfill": { "href": "/products/duckdb/syntax/analytics#aggregation", "label": "聚合与分桶" },
+    "03-asof-join-quotes": { "href": "/products/duckdb/syntax/analytics#joins", "label": "ASOF 时序关联" },
+    "04-qualify-topn": { "href": "/products/duckdb/syntax/analytics#window", "label": "窗口排名与筛选" },
+    "05-window-ignore-nulls-locf": { "href": "/products/duckdb/syntax/analytics#window", "label": "窗口空值填充" },
+    "06-list-lambda-same-element": { "href": "/products/duckdb/syntax/queries#json", "label": "嵌套列表检索" },
+    "07-unnest-preserve-empty": { "href": "/products/duckdb/syntax/queries#json", "label": "保留空数组的展开" },
+    "08-merge-returning-action": { "href": "/products/duckdb/syntax/writes#upsert", "label": "MERGE 与返回操作" }
+  },
+  "elasticsearch-samples": {
+    "01-bool-filter-search-after": { "href": "/products/elasticsearch/syntax/queries#pagination", "label": "search_after 分页" },
+    "02-date-histogram-hll": { "href": "/products/elasticsearch/syntax/analytics#aggregation", "label": "时间直方图" },
+    "03-numeric-range-histogram": { "href": "/products/elasticsearch/syntax/analytics#aggregation", "label": "区间分桶聚合" },
+    "04-terms-top-hits": { "href": "/products/elasticsearch/syntax/analytics#window", "label": "分桶 Top-N" },
+    "05-field-collapse-top1": { "href": "/products/elasticsearch/syntax/analytics#window", "label": "组内首条记录" },
+    "06-nested-same-element": { "href": "/products/elasticsearch/syntax/queries#json", "label": "nested 对象匹配" },
+    "07-flattened-dynamic-labels": { "href": "/products/elasticsearch/syntax/queries#json", "label": "动态字段检索" },
+    "08-wildcard-and-bm25": { "href": "/products/elasticsearch/syntax/queries#text", "label": "通配符与全文检索" }
+  },
+  "influxdb-samples": {
+    "01-tag-prune-sort-limit": { "href": "/products/influxdb/syntax/queries#pagination", "label": "时间范围与标签筛选" },
+    "02-aggregate-window-gapfill-zero": { "href": "/products/influxdb/syntax/analytics#aggregation", "label": "窗口聚合与补零" },
+    "03-aggregate-window-locf": { "href": "/products/influxdb/syntax/analytics#aggregation", "label": "窗口前向填充" },
+    "04-fields-as-cols-error-rate": { "href": "/products/influxdb/syntax/analytics#joins", "label": "字段行列对齐" },
+    "05-group-by-region-topn": { "href": "/products/influxdb/syntax/analytics#window", "label": "分组 Top-N" },
+    "06-moving-average-and-spread": { "href": "/products/influxdb/syntax/analytics#moving-average", "label": "滑动均值" },
+    "07-prefix-regex-tag-filter": { "href": "/products/influxdb/syntax/queries#text", "label": "标签正则过滤" },
+    "08-idempotent-point-to-bucket": { "href": "/products/influxdb/syntax/writes#upsert", "label": "时间点幂等覆盖" }
+  },
+  "mariadb-samples": {
+    "01-null-safe-keyset": { "href": "/products/mariadb/syntax/queries#pagination", "label": "复合索引游标分页" },
+    "02-fetch-with-ties": { "href": "/products/mariadb/syntax/queries#pagination", "label": "分页与并列行" },
+    "03-seq-engine-gapfill": { "href": "/products/mariadb/syntax/analytics#aggregation", "label": "序列引擎补零" },
+    "04-window-topn": { "href": "/products/mariadb/syntax/analytics#window", "label": "分组 Top-N" },
+    "05-recursive-cte-cast": { "href": "/products/mariadb/syntax/analytics#joins", "label": "递归 CTE 类型边界" },
+    "06-json-virtual-col-index": { "href": "/products/mariadb/syntax/queries#json", "label": "JSON 虚拟列索引" },
+    "07-json-table-unnest": { "href": "/products/mariadb/syntax/queries#json", "label": "JSON_TABLE 展开" },
+    "08-upsert-returning": { "href": "/products/mariadb/syntax/writes#upsert", "label": "幂等写入与返回值" }
+  },
+  "mongo-samples": {
+    "00-movie-count": { "href": "/products/mongodb/syntax/queries#counts", "label": "集合数量估算" },
+    "01-list-movies": { "href": "/products/mongodb/syntax/queries#pagination", "label": "排序与游标分页" },
+    "02-distinct-genres": { "href": "/products/mongodb/syntax/queries#counts", "label": "类别去重" },
+    "03-find-movie": { "href": "/products/mongodb/syntax/queries#filter", "label": "按 ID 筛选" },
+    "04-insert-one": { "href": "/products/mongodb/syntax/writes#insert", "label": "新增文档" },
+    "05-insert-many": { "href": "/products/mongodb/syntax/writes#insert", "label": "批量新增" },
+    "06-update-one": { "href": "/products/mongodb/syntax/writes#update", "label": "局部更新" },
+    "07-update-many": { "href": "/products/mongodb/syntax/writes#update", "label": "批量更新" },
+    "08-delete-one": { "href": "/products/mongodb/syntax/writes#delete", "label": "删除文档" },
+    "09-delete-many": { "href": "/products/mongodb/syntax/writes#delete", "label": "批量删除" },
+    "10-find-one-and-delete": { "href": "/products/mongodb/syntax/writes#delete", "label": "返回被删文档" },
+    "11-text-search": { "href": "/products/mongodb/syntax/queries#text", "label": "普通文本查询" },
+    "12-comments-report": { "href": "/products/mongodb/syntax/analytics#lookup", "label": "跨集合关联" },
+    "13-year-report": { "href": "/products/mongodb/syntax/analytics#group", "label": "分组统计" },
+    "14-director-report": { "href": "/products/mongodb/syntax/analytics#unwind", "label": "数组展开与统计" },
+    "15-search-movies": { "href": "/products/mongodb/syntax/queries#text", "label": "MongoDB Search" },
+    "16-vector-search": { "href": "/products/mongodb/syntax/queries#vector", "label": "向量检索条件" },
+    "17-vector-hydration": { "href": "/products/mongodb/syntax/queries#vector", "label": "按 ID 补全结果" },
+    "18-list-indexes": { "href": "/products/mongodb/syntax/explain#indexes", "label": "查看索引定义" },
+    "19-text-index": { "href": "/products/mongodb/syntax/queries#text", "label": "创建文本索引" },
+    "20-find-created-movie": { "href": "/products/mongodb/syntax/queries#filter", "label": "按 ID 读取" },
+    "21-find-updated-movie": { "href": "/products/mongodb/syntax/queries#filter", "label": "按 ID 读取" }
+  },
+  "mssqlserver-samples": {
+    "01-or-keyset-pagination": { "href": "/products/mssqlserver/syntax/queries#pagination", "label": "复合游标分页" },
+    "02-date-bucket-hll-gapfill": { "href": "/products/mssqlserver/syntax/analytics#aggregation", "label": "时间分桶与补零" },
+    "03-outer-apply-top-orders": { "href": "/products/mssqlserver/syntax/analytics#joins", "label": "APPLY 横向关联" },
+    "04-recursive-cte-maxrecursion": { "href": "/products/mssqlserver/syntax/analytics#joins", "label": "递归 CTE 限深" },
+    "05-window-ignore-nulls": { "href": "/products/mssqlserver/syntax/analytics#window", "label": "窗口空值填充" },
+    "06-openjson-same-element": { "href": "/products/mssqlserver/syntax/queries#json", "label": "OPENJSON 数组匹配" },
+    "07-window-group-topn": { "href": "/products/mssqlserver/syntax/analytics#window", "label": "分组 Top-N" },
+    "08-merge-holdlock-output": { "href": "/products/mssqlserver/syntax/writes#upsert", "label": "MERGE 并发写入" }
+  },
+  "mysql-samples": {
+    "01-null-safe-keyset-pagination": { "href": "/products/mysql/syntax/queries#pagination", "label": "空值安全游标分页" },
+    "02-nulls-last-ordering": { "href": "/products/mysql/syntax/queries#pagination", "label": "模拟空值置底" },
+    "03-conditional-agg-gapfill": { "href": "/products/mysql/syntax/analytics#aggregation", "label": "条件聚合与补零" },
+    "04-lateral-recent-orders": { "href": "/products/mysql/syntax/analytics#joins", "label": "LATERAL 关联" },
+    "05-recursive-cte-hierarchy": { "href": "/products/mysql/syntax/analytics#joins", "label": "递归 CTE 防环" },
+    "06-window-topn-ranking": { "href": "/products/mysql/syntax/analytics#window", "label": "分组排名" },
+    "07-json-multivalued-index": { "href": "/products/mysql/syntax/queries#json", "label": "多值索引检索" },
+    "08-ngram-fulltext-search": { "href": "/products/mysql/syntax/queries#text", "label": "ngram 全文检索" }
+  },
+  "neo4j-samples": {
+    "01-range-index-keyset-cursor": { "href": "/products/neo4j/syntax/queries#pagination", "label": "范围索引游标分页" },
+    "02-unwind-time-bucket-gapfill": { "href": "/products/neo4j/syntax/analytics#aggregation", "label": "时间轴分桶补零" },
+    "03-scoped-call-lateral-topn": { "href": "/products/neo4j/syntax/analytics#window", "label": "分组子查询" },
+    "04-bounded-varlen-dependency": { "href": "/products/neo4j/syntax/analytics#joins", "label": "有界多跳遍历" },
+    "05-shortest-path-routing": { "href": "/products/neo4j/syntax/analytics#joins", "label": "最短路径" },
+    "06-category-collect-topn": { "href": "/products/neo4j/syntax/analytics#window", "label": "分组 Top-N" },
+    "07-text-index-contains-search": { "href": "/products/neo4j/syntax/queries#text", "label": "文本索引检索" },
+    "08-two-step-merge-idempotent": { "href": "/products/neo4j/syntax/writes#upsert", "label": "MERGE 图写入" }
+  },
+  "opensearch-samples": {
+    "01-bool-filter-search-after": { "href": "/products/opensearch/syntax/queries#pagination", "label": "search_after 分页" },
+    "02-date-histogram-hll": { "href": "/products/opensearch/syntax/analytics#aggregation", "label": "时间直方图" },
+    "03-numeric-range-histogram": { "href": "/products/opensearch/syntax/analytics#aggregation", "label": "区间分桶聚合" },
+    "04-terms-top-hits": { "href": "/products/opensearch/syntax/analytics#window", "label": "分桶 Top-N" },
+    "05-field-collapse-top1": { "href": "/products/opensearch/syntax/analytics#window", "label": "组内首条记录" },
+    "06-nested-same-element": { "href": "/products/opensearch/syntax/queries#json", "label": "nested 对象匹配" },
+    "07-flat-object-dynamic-labels": { "href": "/products/opensearch/syntax/queries#json", "label": "动态字段检索" },
+    "08-wildcard-and-bm25": { "href": "/products/opensearch/syntax/queries#text", "label": "通配符与全文检索" }
+  },
+  "oracle-samples": {
+    "01-empty-string-decode-keyset": { "href": "/products/oracle/syntax/queries#pagination", "label": "空串与游标分页" },
+    "02-filter-hll-connect-by-gapfill": { "href": "/products/oracle/syntax/analytics#aggregation", "label": "条件聚合与补零" },
+    "03-width-bucket-keep-dense-rank": { "href": "/products/oracle/syntax/analytics#aggregation", "label": "等宽分桶" },
+    "04-qualify-group-topn": { "href": "/products/oracle/syntax/analytics#window", "label": "分组 Top-N" },
+    "05-connect-by-nocycle-hierarchy": { "href": "/products/oracle/syntax/analytics#joins", "label": "层级查询防环" },
+    "06-window-ignore-nulls-locf": { "href": "/products/oracle/syntax/analytics#window", "label": "窗口空值填充" },
+    "07-oson-json-table-exists": { "href": "/products/oracle/syntax/queries#json", "label": "原生 JSON 检索" },
+    "08-merge-upsert-json-transform": { "href": "/products/oracle/syntax/writes#upsert", "label": "MERGE 幂等写入" }
+  },
+  "postgres-samples": {
+    "01-keyset-pagination": { "href": "/products/postgresql/syntax/queries#pagination", "label": "行值游标分页" },
+    "02-filter-date-bin-gapfill": { "href": "/products/postgresql/syntax/analytics#aggregation", "label": "条件聚合与补零" },
+    "03-width-bucket-distribution": { "href": "/products/postgresql/syntax/analytics#aggregation", "label": "自定义区间分桶" },
+    "04-lateral-top-orders": { "href": "/products/postgresql/syntax/analytics#joins", "label": "LATERAL 关联" },
+    "05-recursive-cte-cycle": { "href": "/products/postgresql/syntax/analytics#joins", "label": "递归 CTE 防环" },
+    "06-distinct-on-latest": { "href": "/products/postgresql/syntax/analytics#joins", "label": "分组最新记录" },
+    "07-jsonb-path-gin": { "href": "/products/postgresql/syntax/queries#json", "label": "JSONB 路径查询" },
+    "08-upsert-returning-old-new": { "href": "/products/postgresql/syntax/writes#upsert", "label": "幂等写入与返回值" }
+  },
+  "redis-samples": {
+    "01-scan-prefix-type-cursor": { "href": "/products/redis/syntax/queries#pagination", "label": "SCAN 游标遍历" },
+    "02-zrange-byscore-cursor": { "href": "/products/redis/syntax/queries#pagination", "label": "ZRANGE 翻页" },
+    "03-hash-15m-bucket-gapfill": { "href": "/products/redis/syntax/analytics#aggregation", "label": "Hash 时间桶" },
+    "04-hyperloglog-uv-merge": { "href": "/products/redis/syntax/analytics#aggregation", "label": "基数去重统计" },
+    "05-zinter-weighted-topn": { "href": "/products/redis/syntax/analytics#window", "label": "加权榜单" },
+    "06-json-path-array-filter": { "href": "/products/redis/syntax/queries#json", "label": "JSON 路径匹配" },
+    "07-set-nx-ex-idempotent": { "href": "/products/redis/syntax/writes#upsert", "label": "SET 幂等占位" },
+    "08-eval-lua-quota-stream": { "href": "/products/redis/syntax/writes#update", "label": "Lua 原子更新" }
+  },
+  "scylladb-samples": {
+    "01-shard-aware-clustering-cursor": { "href": "/products/scylladb/syntax/queries#pagination", "label": "分区内游标分页" },
+    "02-time-bucketed-bypass-cache": { "href": "/products/scylladb/syntax/analytics#aggregation", "label": "分桶与跳过缓存" },
+    "03-single-partition-group-by": { "href": "/products/scylladb/syntax/analytics#aggregation", "label": "单分区分组" },
+    "04-static-column-parent-child": { "href": "/products/scylladb/syntax/analytics#joins", "label": "静态列与关联" },
+    "05-per-partition-limit-topn": { "href": "/products/scylladb/syntax/analytics#window", "label": "分区 Top-N" },
+    "06-local-secondary-index-lookup": { "href": "/products/scylladb/syntax/queries#text", "label": "局部二级索引" },
+    "07-writetime-and-collection-meta": { "href": "/products/scylladb/syntax/queries#json", "label": "集合字段读取" },
+    "08-lwt-if-not-exists-idempotent": { "href": "/products/scylladb/syntax/writes#upsert", "label": "LWT 幂等写入" }
+  },
+  "sqlite-samples": {
+    "01-keyset-nulls-last": { "href": "/products/sqlite/syntax/queries#pagination", "label": "行值游标分页" },
+    "02-filter-recursive-gapfill": { "href": "/products/sqlite/syntax/analytics#aggregation", "label": "条件聚合与补零" },
+    "03-full-outer-join": { "href": "/products/sqlite/syntax/analytics#joins", "label": "全外连接" },
+    "04-recursive-cycle-path": { "href": "/products/sqlite/syntax/analytics#joins", "label": "递归查询防环" },
+    "05-window-frames-topn": { "href": "/products/sqlite/syntax/analytics#window", "label": "窗口帧与排名" },
+    "06-json-each-same-element": { "href": "/products/sqlite/syntax/queries#json", "label": "JSON 数组匹配" },
+    "07-upsert-returning": { "href": "/products/sqlite/syntax/writes#upsert", "label": "UPSERT 处理重复请求" },
+    "08-fts5-trigram-chinese": { "href": "/products/sqlite/syntax/queries#text", "label": "FTS5 中文检索" }
+  },
+  "tidb-samples": {
+    "01-null-safe-keyset": { "href": "/products/tidb/syntax/queries#pagination", "label": "复合索引游标分页" },
+    "02-nulls-last-ordering": { "href": "/products/tidb/syntax/queries#pagination", "label": "空值排序" },
+    "03-conditional-agg-gapfill": { "href": "/products/tidb/syntax/analytics#aggregation", "label": "递归时间轴补零" },
+    "04-window-topn-orders": { "href": "/products/tidb/syntax/analytics#window", "label": "窗口分组查询" },
+    "05-recursive-cte-hierarchy": { "href": "/products/tidb/syntax/analytics#joins", "label": "递归 CTE 防环" },
+    "06-window-moving-frame": { "href": "/products/tidb/syntax/analytics#window", "label": "窗口排名与占比" },
+    "07-json-multivalued-index": { "href": "/products/tidb/syntax/queries#json", "label": "JSON 多值索引" },
+    "08-upsert-pessimistic-txn": { "href": "/products/tidb/syntax/writes#upsert", "label": "幂等冲突更新" }
+  },
+  "timescaledb-samples": {
+    "01-hypertable-chunk-pruning": { "href": "/products/timescaledb/syntax/queries#pagination", "label": "时间范围裁剪" },
+    "02-time-bucket-filter": { "href": "/products/timescaledb/syntax/analytics#aggregation", "label": "时间分桶" },
+    "03-time-bucket-gapfill-locf": { "href": "/products/timescaledb/syntax/analytics#aggregation", "label": "补桶与前向填充" },
+    "04-skipscan-distinct-on": { "href": "/products/timescaledb/syntax/analytics#joins", "label": "SkipScan 最新状态" },
+    "05-window-moving-average": { "href": "/products/timescaledb/syntax/analytics#window", "label": "时序窗口计算" },
+    "06-lateral-device-alerts": { "href": "/products/timescaledb/syntax/analytics#joins", "label": "设备与告警关联" },
+    "07-jsonb-tag-filtering": { "href": "/products/timescaledb/syntax/queries#json", "label": "JSONB 标签过滤" },
+    "08-hypertable-upsert-returning": { "href": "/products/timescaledb/syntax/writes#upsert", "label": "超表补采与去重" }
+  },
+  "valkey-samples": {
+    "01-scan-prefix-type-cursor": { "href": "/products/valkey/syntax/queries#pagination", "label": "SCAN 游标遍历" },
+    "02-zrange-byscore-cursor": { "href": "/products/valkey/syntax/queries#pagination", "label": "ZRANGE 倒序分页" },
+    "03-hexpire-field-level-ttl": { "href": "/products/valkey/syntax/writes#update", "label": "Hash 字段过期" },
+    "04-hmget-15m-bucket-gapfill": { "href": "/products/valkey/syntax/analytics#aggregation", "label": "Hash 时间桶" },
+    "05-hyperloglog-uv-estimate": { "href": "/products/valkey/syntax/analytics#aggregation", "label": "基数去重统计" },
+    "06-zinter-leaderboard-topn": { "href": "/products/valkey/syntax/analytics#window", "label": "加权榜单" },
+    "07-set-nx-ex-get-idempotent": { "href": "/products/valkey/syntax/writes#upsert", "label": "SET 幂等写入" },
+    "08-xadd-xreadgroup-stream": { "href": "/products/valkey/syntax/writes#insert", "label": "消息追加与消费组" }
+  }
+}

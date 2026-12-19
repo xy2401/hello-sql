@@ -63,6 +63,8 @@ npm run check         # 内容检查 + typecheck + vitest + docs:build
 - 练习由 `docs/.vitepress/theme/data/exercise*.ts` 定义，样例与扩展数据来自 [ecommerce.ts](docs/.vitepress/theme/data/ecommerce.ts)。题号仅用于展示。更换题目 ID 会影响进度和 `/reference/exercises/?id=<id>` 链接。查询题按列名、顺序要求和结果值核对，写入题仅开放指定表，按写入后整表判定。
 - 新增数据集时用实际数据检查预期值，尤其是边界、并列、空值及重复行。演示脚本和练习不共用持久数据库。练习进度、查询历史与收藏保存在当前浏览器的站点存储中。
 - `docs/reference/examples/catalog.data.ts` 在开发和构建时从现有 JSON 提取搜索信息。结果和计划仍从原产品页读取。保留未采集项及状态。
+- 在 [sampleSyntax.json](docs/.vitepress/theme/data/sampleSyntax.json) 按数据集 ID、案例 ID 维护每个案例的语法链接和显示名称。目标使用站内路径和章节锚点。新增、删除或调整案例时，一起核对相应章节，运行 `npm run check:content`。
+- 案例页用 `?example=<id>` 分享表格，追加 `&view=json` 分享 JSON，有执行计划的案例还可用 `&view=plan`。切换案例或结果视图后可直接复制地址栏链接。
 
 在模块根目录运行针对教学内容的验证：
 

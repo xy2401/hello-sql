@@ -29,6 +29,10 @@ db.movies.find(
 - **排序与大小写语义**：MongoDB 按固定 BSON 类型优先级排序（`null` 与缺失字段同序且排在数值、字符串、对象之前）；默认字符串比较区分大小写，若需不区分大小写索引，建索引与发查询时必须指定相同的 `collation: { locale: 'en', strength: 2 }`。
 - **聚合表达式内的缺失判定**：`$exists` 属于查询操作符，**不能写在 `$expr`、`$cond` 或 `$project` 聚合表达式内部**；在聚合表达式中判断字段缺失必须写 `{ $eq: [{ $type: '$rated' }, 'missing'] }`。
 
+### 估算集合大小与字段去重 {#counts}
+
+导入 MFlix 后，先用 `db.movies.estimatedDocumentCount()` 查看[集合规模估算](../sample-data-ops?example=00-movie-count)。再用 `db.movies.distinct('genres')` 查看[去重后的电影类别](../sample-data-ops?example=02-distinct-genres)。前者返回一个数量，后者返回一个数组。电影可以有多个类别，两项结果的计数口径不同。
+
 ---
 
 ## 2. 比较、逻辑与表达式操作符 {#operators}
@@ -138,6 +142,12 @@ db.movies.find(
   { title: 1, year: 1, score: { $meta: 'textScore' } }
 ).sort({ score: { $meta: 'textScore' } }).limit(10);
 ```
+
+### 向量检索与按 ID 补全 {#vector}
+
+先看[向量检索的输入](../sample-data-ops?example=16-vector-search)。`$vectorSearch` 需要向量索引和实际查询向量，本批采集跳过了这一步。
+
+[按 ID 补全电影](../sample-data-ops?example=17-vector-hydration) 使用预先选定的三个 ID。管道先用 `$match` 和 `$in` 找出文档，再用 `$project` 提取片名等字段。这里采集到的是补全结果，不能用它判断向量检索的召回率或排名。
 
 ---
 

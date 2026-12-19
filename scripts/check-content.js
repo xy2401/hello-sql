@@ -52,6 +52,32 @@ for (const [prefix, items] of Object.entries(config.themeConfig.sidebar)) {
   collectMenuLinks(items, `${prefix} 侧栏`);
 }
 
+// The workbench links are loaded on demand and do not appear in rendered Markdown.
+const sampleSyntax = JSON.parse(fs.readFileSync(path.join(docs, '.vitepress/theme/data/sampleSyntax.json'), 'utf8'));
+const datasetIds = new Set();
+for (const file of walk(path.join(docs, 'public/sample-data'), name => name.endsWith('.json'))) {
+  const { id, examples } = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (datasetIds.has(id)) errors.push(`重复的数据集 ID：${id}`);
+  datasetIds.add(id);
+  const entries = sampleSyntax[id];
+  if (!entries) {
+    errors.push(`缺少案例章节目录：${id}`);
+    continue;
+  }
+  const ids = new Set(examples.map(item => item.id));
+  for (const key of Object.keys(entries)) if (!ids.has(key)) errors.push(`多余的案例章节：${id}/${key}`);
+  for (const key of ids) {
+    const from = `${id}/${key}`;
+    const entry = entries[key];
+    if (!entry?.label?.trim() || !/^\/products\/[^?#]+#[^#]+$/.test(entry.href)) {
+      errors.push(`案例缺少章节名称、路径或锚点：${from}`);
+      continue;
+    }
+    links.push({ route: '/', href: entry.href, from });
+  }
+}
+for (const id of Object.keys(sampleSyntax)) if (!datasetIds.has(id)) errors.push(`多余的案例章节目录：${id}`);
+
 let internalLinks = 0;
 for (const { route, href, from } of links) {
   if (/^(?:[a-z][\w+.-]*:|\/\/)/i.test(href)) continue;

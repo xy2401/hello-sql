@@ -30,6 +30,10 @@ db.movies.explain('executionStats').aggregate([
 ]);
 ```
 
+### 核对集合索引定义 {#indexes}
+
+用 `db.movies.getIndexes()` [列出集合索引](../sample-data-ops?example=18-list-indexes)，对照每项的 `name` 和 `key`。再看[创建文本索引的案例](../sample-data-ops?example=19-text-index)，比较 `createIndex()` 返回的名称和索引列表。确认索引存在后，仍要用查询的执行计划检查它是否被采用。
+
 ---
 
 ## 2. 核心诊断指标与 Docker 实测对照

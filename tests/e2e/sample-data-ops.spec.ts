@@ -69,3 +69,26 @@ test('all 7 multi-model query languages render table, JSON, and execution plan v
 
   expect(pageErrors).toEqual([]);
 });
+
+test('syntax destinations and share URLs follow the selected operation and view', async ({ page }) => {
+  await page.goto('products/postgresql/sample-data-ops?example=01-keyset-pagination');
+  await expect(page.getByRole('link', { name: '行值游标分页 →' })).toHaveAttribute('href', /\/products\/postgresql\/syntax\/queries#pagination$/);
+
+  await page.goto('products/mongodb/sample-data-ops?example=01-list-movies&view=plan');
+  const views = page.getByRole('group', { name: '结果视图' });
+  await expect(views.getByRole('button', { name: '执行计划' })).toHaveAttribute('aria-pressed', 'true');
+  const example = page.getByRole('combobox', { name: '操作示例' });
+  await example.selectOption('04-insert-one');
+  await expect(page).toHaveURL(/\?example=04-insert-one$/);
+  await expect(views.getByRole('button', { name: '表格' })).toHaveAttribute('aria-pressed', 'true');
+  await views.getByRole('button', { name: 'JSON' }).click();
+  await expect(page).toHaveURL(/\?example=04-insert-one&view=json$/);
+  await page.reload();
+  await expect(views.getByRole('button', { name: 'JSON' })).toHaveAttribute('aria-pressed', 'true');
+  await example.selectOption('21-find-updated-movie');
+  await expect(page.getByRole('link', { name: '按 ID 读取 →' })).toHaveAttribute('href', /\/products\/mongodb\/syntax\/queries#filter$/);
+  await views.getByRole('button', { name: '执行计划' }).click();
+  await expect(page).toHaveURL(/\?example=21-find-updated-movie&view=plan$/);
+  await views.getByRole('button', { name: '表格' }).click();
+  await expect(page).toHaveURL(/\?example=21-find-updated-movie$/);
+});

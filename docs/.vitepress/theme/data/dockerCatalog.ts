@@ -28,7 +28,7 @@ export interface DockerCatalogEntry {
 type DockerProductSpec = Omit<DockerCatalogEntry, 'id' | 'name'>
 
 const server = (digestKey: string, source: DockerImageRef['source'] = 'vendor'): DockerImageRef => ({
-  role: 'server', tag: `由 ${digestKey} 锁定`, digestKey, source,
+  role: 'server', tag: digestKey, digestKey, source,
 })
 
 const local = (
