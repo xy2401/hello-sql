@@ -19,7 +19,8 @@ def sql(statement):
 
 rows = movies()
 sql("DEFINE TABLE movies SCHEMALESS;")
-for batch in batches(rows, 32):
+# Stay below the SQL endpoint's request size limit for 2,048 coordinates per row.
+for batch in batches(rows, 8):
     docs = [dict(film=r.film, year=r.year, embedding=r.vector) for r in batch]
     sql("INSERT INTO movies " + json.dumps(docs) + " RETURN NONE;")
 
