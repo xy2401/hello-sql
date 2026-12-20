@@ -3,7 +3,7 @@
   "version": "9.0.4",
   "captureId": "capture-20261018163805008-3e713660",
   "manifestFile": "runs/capture-20261018163805008-3e713660/manifest.json",
-  "manifestSha256": "75a414fa357a93858856a5fd410c0e7ae3a66e5fa15f05723d476158eac69933",
+  "manifestSha256": "d8b0b30dd0a86622660cdfacd301d2da32cbab7ab9d089ef5fb1c249cad3e4e4",
   "product": "mongodb",
   "status": "passed",
   "sourceRepository": "https://github.com/xy2401/hello-sql",
