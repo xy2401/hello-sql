@@ -35,7 +35,7 @@ const durations = computed(() => products.flatMap(product =>
   }))
 ));
 const modeName: Record<string, string> = {
-  exact: '精确扫描', ann: 'ANN', hnsw: 'HNSW 请求', cosine: '余弦扫描', flat: 'FLAT',
+  exact: '精确扫描', ann: 'ANN', hnsw: 'HNSW 请求', cosine: '余弦扫描', flat: 'FLAT', sai: 'SAI 近似检索',
 };
 async function choose(slug: string, exact: boolean) {
   selection.value = slug;

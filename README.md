@@ -53,7 +53,7 @@ npm run check         # 内容检查 + typecheck + vitest + docs:build
 
 - [分析与分布式 SQL](docs/matrix/architecture.md) 包含 Apache Doris、StarRocks、OceanBase、YugabyteDB。
 - [向量检索与过滤](docs/matrix/vector.md) 对照 Milvus、Qdrant 的示例。同一组输入由本地 TypeScript 计算余弦分数，不启动服务。
-- [向量能力与版本](docs/matrix/vector-support.md) 横向覆盖 26 款产品，保留各产品原有分类。[电影检索实测](docs/matrix/vector-benchmark.md)读取 11 款数据库独立保存的检索记录，4 款另有逐次耗时。实测数据与上述 190 个常规案例分开统计。
+- [向量能力与版本](docs/matrix/vector-support.md) 横向覆盖 26 款产品，保留各产品原有分类。[电影检索实测](docs/matrix/vector-benchmark.md)读取 19 款数据库独立保存的检索记录，7 款另有逐次耗时。实测数据与上述 190 个常规案例分开统计。
 - Java 与嵌入式产品包括 H2、HSQLDB、Firebird、RocksDB、LevelDB。其他手册包括 Apache HBase、Apache IoTDB 与 SurrealDB。
 
 手册示例的结构化资料在 [产品数据目录](docs/.vitepress/theme/data/additions/)，供产品导航、版本时间线、选型助手、案例搜索和连接串矩阵使用。未采集的示例只提供输入与可推导的预期结果。图标均为本地资源，来源见[数据库图标说明](docs/public/logos/databases/README.md)。

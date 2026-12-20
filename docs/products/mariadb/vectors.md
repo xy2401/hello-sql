@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import VectorEvidence from '../../.vitepress/theme/components/VectorEvidence.vue'
+</script>
+
 # MariaDB 向量存储与检索
 
 ## 类型与版本 {#storage}
@@ -31,8 +35,12 @@ FROM clips ORDER BY d LIMIT 2;
 
 ## 电影检索与验证 {#movies}
 
-先验证二维示例，再用固定 2,048 维列导入电影。对同一查询分别保存无向量索引和已建索引的结果，检查电影级 Recall@5。
+使用 `VEC_FromText` 将 3,403 行写入 `VECTOR(2048)`，以 `VEC_DISTANCE_COSINE` 计算全表距离。先排除查询电影，再取每部电影的最高分。这个表只有主键，结果用于检查精确排名，不代表向量索引的召回率。
 
-本产品尚无这批电影的实测记录。上面的语句用于说明接口与执行条件，不能据此推断检索耗时或召回率。
+<VectorEvidence product="mariadb" />
+
+### 采集源码
+
+<<< ../../../demos/mariadb/vectors/search.sql
 
 [向量能力与版本](/matrix/vector-support) · [比较查询与混合检索](/matrix/vector-queries) · [电影检索实测](/matrix/vector-benchmark)

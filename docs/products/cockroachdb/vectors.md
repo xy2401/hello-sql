@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import VectorEvidence from '../../.vitepress/theme/components/VectorEvidence.vue'
+</script>
+
 # CockroachDB 向量存储与检索
 
 ## 类型与版本 {#storage}
@@ -30,8 +34,12 @@ FROM clips WHERE tenant = 7 ORDER BY d LIMIT 2;
 
 ## 电影检索与验证 {#movies}
 
-在有两个租户的电影表中放入相似向量，检查结果是否越过租户边界。分别保存计划与全量基准，记录同一过滤条件下的 Recall@5。
+在单节点上用 `COPY` 导入 `VECTOR(2048)`，用 `<=>` 计算余弦距离。四个查询分别保留全库与 2000 年起的电影级前五名。这里验证精确运算，不涉及多节点执行计划或 C-SPANN 召回率。
 
-本产品尚无这批电影的实测记录。上面的语句用于说明接口与执行条件，不能据此推断检索耗时或召回率。
+<VectorEvidence product="cockroachdb" />
+
+### 采集源码
+
+<<< ../../../demos/cockroachdb/vectors/search.sql
 
 [向量能力与版本](/matrix/vector-support) · [比较查询与混合检索](/matrix/vector-queries) · [电影检索实测](/matrix/vector-benchmark)

@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import VectorEvidence from '../../.vitepress/theme/components/VectorEvidence.vue'
+</script>
+
 # ClickHouse 向量存储与检索
 
 ## 类型与版本 {#storage}
@@ -30,8 +34,12 @@ FROM clips WHERE released >= 2000 ORDER BY d LIMIT 5;
 
 ## 电影检索与验证 {#movies}
 
-把列上长度约束改成 2,048，先对四个查询计算全量排名，再比较建索引后的召回与过滤前后数量。注意不同数据分片和参数会影响近似结果。
+在 MergeTree 中用 `Array(Float32)` 存储向量，写入约束要求恰好 2,048 维。`cosineDistance` 计算四条查询向量与候选的距离，再按电影聚合并对两个年份范围分别排序。本次仅核对全量扫描结果。
 
-本产品尚无这批电影的实测记录。上面的语句用于说明接口与执行条件，不能据此推断检索耗时或召回率。
+<VectorEvidence product="clickhouse" />
+
+### 采集源码
+
+<<< ../../../demos/clickhouse/vectors/search.sql
 
 [向量能力与版本](/matrix/vector-support) · [比较查询与混合检索](/matrix/vector-queries) · [电影检索实测](/matrix/vector-benchmark)

@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import VectorEvidence from '../../.vitepress/theme/components/VectorEvidence.vue'
+</script>
+
 # Valkey 向量存储与检索
 
 ## 类型与版本 {#storage}
@@ -33,8 +37,18 @@ hits = client.execute_command(
 
 ## 电影检索与验证 {#movies}
 
-先用单条向量回读，再将 2,048 维样本按文档 ID 写入。避免直接用电影键当作 Redis 风格的唯一键，否则会覆盖同片的多份向量。
+本次使用带 Search 模块的 Valkey Bundle。先逐条目写入 Hash，再依次建立 FLAT 与 HNSW 索引，等待两个索引都覆盖 3,403 条文档后才发起查询。年份和排除同片的条件都在 `FT.SEARCH` 中执行。HNSW 请求指定 `EF_RUNTIME 64`，实际召回率见下表。
 
-本产品尚无这批电影的实测记录。上面的语句用于说明接口与执行条件，不能据此推断检索耗时或召回率。
+<VectorEvidence product="valkey" />
+
+### 采集源码
+
+<<< ../../../demos/valkey/vectors/search.py
+
+两个搜索服务共用的 RESP 客户端负责写入、等待索引就绪、发送查询和转换分数。
+
+<<< ../../../demos/vectors/resp_search.py
+
+计时与电影去重使用 [Hello Docker 公共采集器](https://github.com/xy2401/hello-docker/blob/main/scripts/vectors/movie_probe.py)。
 
 [向量能力与版本](/matrix/vector-support) · [比较查询与混合检索](/matrix/vector-queries) · [电影检索实测](/matrix/vector-benchmark)

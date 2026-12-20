@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import VectorEvidence from '../../.vitepress/theme/components/VectorEvidence.vue'
+</script>
+
 # TiDB 向量存储与检索
 
 ## 类型与版本 {#storage}
@@ -27,8 +31,12 @@ FROM clips ORDER BY d LIMIT 2;
 
 ## 电影检索与验证 {#movies}
 
-使用同一个有 TiFlash 的集群分别记录索引前后结果，先核对维度、返回数量和电影去重，再比较 Recall@5。仅完成普通 SQL 查询的记录不能证明向量索引可用。
+单节点 TiDB 使用 UniStore 导入完整的 `VECTOR(2048)` 列。通过 `VEC_COSINE_DISTANCE` 逐行计算并归并同一部电影，可在没有 TiFlash 副本的环境下核对结果。这里没有建立或测试 TiFlash 向量索引。
 
-本产品尚无这批电影的实测记录。上面的语句用于说明接口与执行条件，不能据此推断检索耗时或召回率。
+<VectorEvidence product="tidb" />
+
+### 采集源码
+
+<<< ../../../demos/tidb/vectors/search.sql
 
 [向量能力与版本](/matrix/vector-support) · [比较查询与混合检索](/matrix/vector-queries) · [电影检索实测](/matrix/vector-benchmark)

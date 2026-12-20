@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import VectorEvidence from '../../.vitepress/theme/components/VectorEvidence.vue'
+</script>
+
 # TimescaleDB 向量存储与检索
 
 ## 类型与版本 {#storage}
@@ -29,8 +33,12 @@ ORDER BY d LIMIT 5;
 
 ## 电影检索与验证 {#movies}
 
-样本只有上映年份。可以做“2000 年起”过滤，不能凭空构造精确的上映时间或将结果解读为真实时间序列性能。
+使用整数上映年份创建 hypertable，分区跨度为十年。先确认存在多个分区，再由同一实例中的 pgvector 计算 2,048 维余弦距离。年份过滤作用于候选电影。样本只包含上映年份，结果不能代表实时写入或连续时间序列的性能。
 
-本产品尚无这批电影的实测记录。上面的语句用于说明接口与执行条件，不能据此推断检索耗时或召回率。
+<VectorEvidence product="timescaledb" />
+
+### 采集源码
+
+<<< ../../../demos/timescaledb/vectors/search.sql
 
 [向量能力与版本](/matrix/vector-support) · [比较查询与混合检索](/matrix/vector-queries) · [电影检索实测](/matrix/vector-benchmark)

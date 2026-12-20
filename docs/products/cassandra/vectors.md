@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import VectorEvidence from '../../.vitepress/theme/components/VectorEvidence.vue'
+</script>
+
 # Apache Cassandra 向量存储与检索
 
 ## 类型与版本 {#storage}
@@ -30,8 +34,14 @@ FROM clips ORDER BY embedding ANN OF [1.0, 0.0] LIMIT 2;
 
 ## 电影检索与验证 {#movies}
 
-每个文档使用独立主键。重复写同一主键只会保留该键的当前数据，会改变参与检索的电影版本数。验证时分别统计文档数量和电影数量。
+文档行号是主键，同一部电影的不同向量会各自参与计算。先确认年份和向量两个 SAI 索引均可查询，再分别用 `similarity_cosine` 全量评分与 `ANN OF` 取候选。两路都在 CQL 中限制年份。客户端排除查询电影并合并同片结果。全量路径要传回全部合格行，近似路径最多传回 24 条，计时包含这部分差异。
 
-本产品尚无这批电影的实测记录。上面的语句用于说明接口与执行条件，不能据此推断检索耗时或召回率。
+<VectorEvidence product="cassandra" />
+
+### 采集源码
+
+<<< ../../../demos/cassandra/vectors/search.py
+
+计时与电影去重使用 [Hello Docker 公共采集器](https://github.com/xy2401/hello-docker/blob/main/scripts/vectors/movie_probe.py)。
 
 [向量能力与版本](/matrix/vector-support) · [比较查询与混合检索](/matrix/vector-queries) · [电影检索实测](/matrix/vector-benchmark)

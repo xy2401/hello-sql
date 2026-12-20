@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import VectorEvidence from '../../.vitepress/theme/components/VectorEvidence.vue'
+</script>
+
 # Redis 向量存储与检索
 
 ## 类型与版本 {#storage}
@@ -33,8 +37,18 @@ result = r.execute_command(
 
 ## 电影检索与验证 {#movies}
 
-2,048 维 FLOAT32 的单条向量值是 8,192 字节，写入前要去掉统一文件的 8 字节行头。将电影键和年份另存为可过滤字段。
+Redis Search 为每条文档建立一个 Hash。`v` 是去掉行头后的 8,192 字节小端 FLOAT32，`film` 和 `year` 是过滤字段。FLAT 与 HNSW 使用同一批数据、相同的过滤条件和 24 个候选。将返回的余弦距离 `d` 换算成 `1 - d / 2`，再按电影保留最高分。这里测的是 `FT.SEARCH`，没有使用 Vector Set。
 
-本产品尚无这批电影的实测记录。上面的语句用于说明接口与执行条件，不能据此推断检索耗时或召回率。
+<VectorEvidence product="redis" />
+
+### 采集源码
+
+<<< ../../../demos/redis/vectors/search.py
+
+两个搜索服务共用的 RESP 客户端负责写入、等待索引就绪、发送查询和转换分数。
+
+<<< ../../../demos/vectors/resp_search.py
+
+计时与电影去重使用 [Hello Docker 公共采集器](https://github.com/xy2401/hello-docker/blob/main/scripts/vectors/movie_probe.py)。
 
 [向量能力与版本](/matrix/vector-support) · [比较查询与混合检索](/matrix/vector-queries) · [电影检索实测](/matrix/vector-benchmark)

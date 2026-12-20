@@ -8,6 +8,7 @@ type Evidence = {
   queries: Query[];
   dataset: { sha256: string; bytes: number };
   records: Partial<Record<string, VectorResult>>;
+  totals: { products: number; modes: number; rankings: number; timed: number; samples: number };
 };
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -21,10 +22,24 @@ export default {
   load(): Evidence {
     const { queries, dataset } = JSON.parse(fs.readFileSync(root + 'demos/vectors/movie-reference.json', 'utf8'));
     const records: Evidence['records'] = {};
+    const totals = { products: 0, modes: 0, rankings: 0, timed: 0, samples: 0 };
     for (const id of Object.keys(engines)) {
       const result = vectorResult(root, id);
-      if (result) records[id] = result;
+      if (!result) continue;
+      records[id] = result;
+      totals.products++;
+      if (result.reports) {
+        totals.timed++;
+        totals.modes += new Set(result.reports.map(item => item.mode)).size;
+        for (const report of result.reports) {
+          totals.rankings += report.queries.length;
+          totals.samples += report.count;
+        }
+      } else if (result.ranking) {
+        totals.modes++;
+        totals.rankings += result.ranking.length;
+      }
     }
-    return { queries, dataset, records };
+    return { queries, dataset, records, totals };
   },
 };
