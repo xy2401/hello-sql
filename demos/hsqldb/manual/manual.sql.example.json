@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/hsqldb/manual/manual.sql",
+    "language": "hsqldb",
+    "version": "2.7.0",
+    "versionArgv": [
+      "java",
+      "-cp",
+      "/opt/hsqldb/*",
+      "org.hsqldb.cmdline.SqlTool",
+      "--inlineRc=url=jdbc:hsqldb:mem:parcel,user=SA,password=",
+      "--sql=CALL DATABASE_VERSION();"
+    ],
+    "argv": [
+      "java",
+      "-cp",
+      "/opt/hsqldb/*",
+      "org.hsqldb.cmdline.SqlTool",
+      "--inlineRc=url=jdbc:hsqldb:mem:parcel,user=SA,password=",
+      "/src/manual.sql"
+    ],
+    "files": [
+      {
+        "file": "demos/hsqldb/manual/manual.sql",
+        "mount": "src/manual.sql",
+        "sha256": "115d7a554aaa0f773278855685282d8752d684a019d3698b6d7d04e3fcccea92"
+      },
+      {
+        "file": "demos/hsqldb/manual/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "441191d6066769dd278399b21261f908bf74a169ba04a25593f83706cc10bd79"
+      }
+    ],
+    "sourceSha256": "115d7a554aaa0f773278855685282d8752d684a019d3698b6d7d04e3fcccea92"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "752110da8248c07a0140cf7637f73472e996295f",
+    "sourceDirty": false,
+    "toolSha": "9ddf41300b29842a0a94bbb33f6f39c5befeb963",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/infotechsoft/hsqldb@sha256:e9ef9a2f2fac25e54da67a70823f6702105927f2f3d2a59f13eb2b0203319b5b",
+  "imageId": "sha256:707e6c961f701d70fdb90f20e427c7fd6180955ec472ce4a9df4c137d1c2702b",
+  "capturedAt": "2026-12-20T06:32:41.350Z",
+  "versionResult": {
+    "stdout": "2.7.0\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1421
+  },
+  "programResult": {
+    "stdout": "ROUTE_CODE  PENDING  MANIFEST\n----------  -------  --------\nE                 2  P11,P13\nW                 1  P14\nPARCEL_ID  STOP_NO\n---------  -------\nP11              1\nisDistinctSelect=[false]\nisGrouped=[false]\nisAggregated=[false]\ncolumns=[  COLUMN: PUBLIC.PARCEL.PARCEL_ID not nullable\n  COLUMN: PUBLIC.PARCEL.STOP_NO not nullable\n\n]\n[range variable 1\n  join type=INNER\n  table=PARCEL\n  cardinality=4\n  access=INDEX PRED\n  join condition = [index=PARCEL_DISPATCH\n    start conditions=[\n    EQUAL arg_left=[     COLUMN: PUBLIC.PARCEL.ROUTE_CODE\n] arg_right=[\n     VALUE = 'E', TYPE = CHARACTER]\n    EQUAL arg_left=[     COLUMN: PUBLIC.PARCEL.DELIVERED\n] arg_right=[\n     VALUE = FALSE, TYPE = BOOLEAN]]\n  ]\n  ]]\norder by=[\nCOLUMN: PUBLIC.PARCEL.STOP_NO\nCOLUMN: PUBLIC.PARCEL.PARCEL_ID\n]\nPARAMETERS=[]\nSUBQUERIES[]\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1320
+  },
+  "assertions": [
+    "runtime-version",
+    "expected-hsqldb-result"
+  ],
+  "outputSha256": "ede95ddc789915139a61347cd6743673b1ed250a335c8ef6d1b8ebd1bc38419e",
+  "recordSha256": "414f03c45b8969a6e60399b74fb0af238661ccbfcb0f86400a243fe24b4f956c"
+}

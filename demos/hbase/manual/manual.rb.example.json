@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/hbase/manual/manual.rb",
+    "language": "hbase",
+    "version": "2.6.5",
+    "versionArgv": [
+      "hbase",
+      "version"
+    ],
+    "argv": [
+      "hbase",
+      "shell",
+      "-n",
+      "/src/manual.rb"
+    ],
+    "files": [
+      {
+        "file": "demos/hbase/manual/manual.rb",
+        "mount": "src/manual.rb",
+        "sha256": "c798201750c7dc1398c1fa5bdbf208a71bc6b4788867e25339f80389b4c4930f"
+      },
+      {
+        "file": "demos/hbase/manual/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "2a7bf40f65db69768bac4641073dea0b1426f19d5ee6733f1f62fb7a07a58c15"
+      }
+    ],
+    "sourceSha256": "c798201750c7dc1398c1fa5bdbf208a71bc6b4788867e25339f80389b4c4930f"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "752110da8248c07a0140cf7637f73472e996295f",
+    "sourceDirty": false,
+    "toolSha": "9ddf41300b29842a0a94bbb33f6f39c5befeb963",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/openeuler/hbase@sha256:9451eaec6ba241106d32421a6ab00e3b728a43689249b57f1f16b653b639f73f",
+  "imageId": "sha256:4bb61efe9742c3647314670d54db2b60ec5e9d9e9be6c6da50f7ac33c3017db3",
+  "capturedAt": "2026-12-20T06:33:10.894Z",
+  "versionResult": {
+    "stdout": "HBase 2.6.5\nSource code repository git://buildbox.localdomain/home/apurtell/tmp/RM-2.6/hbase revision=0255064e5ed1b34c55a5392cd65829fac7a7ab1f\nCompiled by apurtell on Sun Mar 15 15:40:55 PDT 2026\nFrom source with checksum 79c9634ded1352f58105709f1a03dec5a42e8f0eb2e518721ea29c1a201af481f134ca06a0eb37d86b1f20e6534fce3c3a7768a3eb3535f0fc0a532a7ce63680\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 2335
+  },
+  "programResult": {
+    "stdout": "hbase:001:0> exists 'course_meter'\nTable course_meter does not exist\nTook 0.2240 seconds\n=> false\nhbase:002:0> \nhbase:003:0> create 'course_meter', {NAME => 'm', VERSIONS => 3}\nCreated table course_meter\nTook 0.6530 seconds\n=> Hbase::Table - course_meter\nhbase:004:0> put 'course_meter', 's01#202603010800', 'm:temp', '20', 1772352000000\nTook 0.0434 seconds\nhbase:005:0> put 'course_meter', 's01#202603010830', 'm:temp', '24', 1772353800000\nTook 0.0028 seconds\nhbase:006:0> put 'course_meter', 's01#202603010900', 'm:temp', '27', 1772355600000\nTook 0.0027 seconds\nhbase:007:0> put 'course_meter', 's02#202603010800', 'm:temp', '26', 1772352000000\nTook 0.0024 seconds\nhbase:008:0> scan 'course_meter', {STARTROW => 's01#202603010800', STOPROW => 's01#202603010900', COLUMNS => ['m:temp']}\nROW  COLUMN+CELL\n s01#202603010800 column=m:temp, timestamp=2026-03-01T08:00, value=20\n s01#202603010830 column=m:temp, timestamp=2026-03-01T08:30, value=24\n2 row(s)\nTook 0.0125 seconds\nhbase:009:0> \nhbase:010:0> put 'course_meter', 's01#202603010830', 'm:temp', '22', 1772353860000\nTook 0.0030 seconds\nhbase:011:0> get 'course_meter', 's01#202603010830', {COLUMN => 'm:temp', VERSIONS => 2}\nCOLUMN  CELL\n m:temp timestamp=2026-03-01T08:31, value=22\n m:temp timestamp=2026-03-01T08:30, value=24\n1 row(s)\nTook 0.0047 seconds\nhbase:012:0> \nhbase:013:0> scan 'course_meter', {STARTROW => 's01#202603010800', STOPROW => 's01#202603010900', COLUMNS => ['m:temp']}\nROW  COLUMN+CELL\n s01#202603010800 column=m:temp, timestamp=2026-03-01T08:00, value=20\n s01#202603010830 column=m:temp, timestamp=2026-03-01T08:31, value=22\n2 row(s)\nTook 0.0042 seconds\nhbase:014:0> \nhbase:001:0> \n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 4723
+  },
+  "assertions": [
+    "runtime-version",
+    "expected-hbase-result"
+  ],
+  "outputSha256": "59d29464dfb79b57a3478e589860c58b54039f5e5226b947eaa6b9d8933bd3e5",
+  "recordSha256": "886229a4a9ec98af2d832db92f13e29b5b3559b4901a1efc4713e5ba7c6c5079"
+}

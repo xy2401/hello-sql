@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/rocksdb/manual/manual.cc",
+    "language": "rocksdb",
+    "version": "10.10.1",
+    "versionArgv": [
+      "sh",
+      "-ec",
+      "g++ -O2 -DNDEBUG -std=c++20 -I/opt/local/include /src/manual.cc -L/opt/local/lib -Wl,--no-as-needed -lrocksdb -lgflags -ljemalloc -lzstd -lpthread -o /tmp/events && exec /tmp/events --version"
+    ],
+    "argv": [
+      "/tmp/events"
+    ],
+    "files": [
+      {
+        "file": "demos/rocksdb/manual/manual.cc",
+        "mount": "src/manual.cc",
+        "sha256": "7531f0855aa2ec692a9582e8a44ae362e994766b226df575232fa0ea9b764f72"
+      },
+      {
+        "file": "demos/rocksdb/manual/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "42f0337ddd84de33096ad3ea2c8e4ba6dd101a59d7f83bf27175f69a060beb31"
+      }
+    ],
+    "sourceSha256": "7531f0855aa2ec692a9582e8a44ae362e994766b226df575232fa0ea9b764f72"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "752110da8248c07a0140cf7637f73472e996295f",
+    "sourceDirty": false,
+    "toolSha": "9ddf41300b29842a0a94bbb33f6f39c5befeb963",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/sptrakesh/rocksdb@sha256:8437b5a91d0e6ff671eac270651882d29d1aee1d3e26a6c98d74b7661f2f1792",
+  "imageId": "sha256:6569f31e5b58a45122d1a21912c344a37dd98899f6633b4fa16040df5fd9b5d4",
+  "capturedAt": "2026-12-20T06:32:54.634Z",
+  "versionResult": {
+    "stdout": "RocksDB 10.10.1\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 2926
+  },
+  "programResult": {
+    "stdout": "snapshot evt:07:002\ncurrent evt:07:003 delivered\nevt:07:001 paid\nevt:07:002 shipped\nevt:07:003 delivered\nevents 3 keys 4\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1345
+  },
+  "assertions": [
+    "runtime-version",
+    "expected-rocksdb-result"
+  ],
+  "outputSha256": "c47f906464206eb35c310da9f2e1f66c4ca3e13dc159e62a36bf59b7b73e846e",
+  "recordSha256": "5383f8de5ad8fbb6e3107464422d37020b5d83ee1e5d00972cbbf17a6ff77be8"
+}
