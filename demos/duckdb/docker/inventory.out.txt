@@ -1,7 +1,16 @@
 ---
-status: documented
-capturedAt: 2026-08-23T15:15:53.547Z
-dockerImage: "not-applicable"
-exitCode: -1
+status: verified
+capturedAt: 2026-12-20T06:25:41.508Z
+dockerImage: docker.io/duckdb/duckdb@sha256:6f42e04517e2445b525d105dcfd12ef774c30d29f7e124c72daaf655fcffc0bb
+imageId: sha256:88fcf43f346ff7452e46619fd3096ff967d2eff9d8acf1a66c023ddb27db749c
+origin: {"engine":{"name":"podman","version":"5.7.0","rootless":true},"execution":"local-wsl","sourceRepository":"https://github.com/xy2401/hello-sql","sourceSha":"e5250d6010c97cc4cbd44924e229a963aa7087de","sourceDirty":false,"toolSha":"9ddf41300b29842a0a94bbb33f6f39c5befeb963","toolDirty":false,"workflowUrl":null}
+exitCode: 0
 ---
-DOCUMENTED: 嵌入式 CLI 自建镜像需要同时锁定 DuckDB 发布包校验和，未完成前保持 documented。
+## docker.io/duckdb/duckdb@sha256:6f42e04517e2445b525d105dcfd12ef774c30d29f7e124c72daaf655fcffc0bb
+{"ref":"docker.io/duckdb/duckdb@sha256:6f42e04517e2445b525d105dcfd12ef774c30d29f7e124c72daaf655fcffc0bb","id":"sha256:88fcf43f346ff7452e46619fd3096ff967d2eff9d8acf1a66c023ddb27db749c","os":"linux","arch":"amd64","repoDigests":["docker.io/duckdb/duckdb@sha256:59664e8bf728485a1eb9283cd4b8c8a759111c33a045f6aee6ab29d274ec6dfe","docker.io/duckdb/duckdb@sha256:6f42e04517e2445b525d105dcfd12ef774c30d29f7e124c72daaf655fcffc0bb"]}
+v1.5.6,069cc9f9b5,Variegata
+count
+duckdb_tables
+read_csv
+read_parquet
+sum

@@ -1,7 +1,14 @@
 ---
-status: documented
-capturedAt: 2026-08-23T15:15:53.547Z
-dockerImage: "not-applicable"
-exitCode: -1
+status: verified
+capturedAt: 2026-12-20T06:25:38.107Z
+dockerImage: docker.io/alpine/sqlite@sha256:45f075642d636d81f92d03068b4ca74d1b64e912f95189043f1d94e22c46bfd8
+imageId: sha256:fbcbf6c8af1d5bec38e8e75f2abedc67d7a2fa53a88f5cce98f02cf27a26c2ec
+origin: {"engine":{"name":"podman","version":"5.7.0","rootless":true},"execution":"local-wsl","sourceRepository":"https://github.com/xy2401/hello-sql","sourceSha":"e5250d6010c97cc4cbd44924e229a963aa7087de","sourceDirty":false,"toolSha":"9ddf41300b29842a0a94bbb33f6f39c5befeb963","toolDirty":false,"workflowUrl":null}
+exitCode: 0
 ---
-DOCUMENTED: 嵌入式 CLI 自建镜像需要同时锁定 SQLite 源码校验和，未完成前不以 apt 浮动包冒充固定版本。
+argv ["sqlite3","-batch","-noheader",":memory:","SELECT sqlite_version(), sqlite_source_id(); CREATE TABLE orders (id INTEGER PRIMARY KEY, amount INTEGER); INSERT INTO orders VALUES (1, 1200), (2, 2600), (3, 800); SELECT count(*) AS paid, sum(amount) AS total FROM orders WHERE amount >= 1000; SELECT name FROM sqlite_schema WHERE type = 'table'; EXPLAIN QUERY PLAN SELECT amount FROM orders WHERE id = 2;"]
+3.53.4|2026-07-24 19:02:57 bf7c7f30031888f4e796e429ab3978879485813aaca6f641c7b33e4e09459bcc
+2|3800
+orders
+QUERY PLAN
+`--SEARCH orders USING INTEGER PRIMARY KEY (rowid=?)

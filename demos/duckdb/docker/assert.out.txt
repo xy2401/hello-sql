@@ -1,7 +1,11 @@
 ---
-status: documented
-capturedAt: 2026-08-23T15:15:53.547Z
-dockerImage: "not-applicable"
-exitCode: -1
+status: verified
+capturedAt: 2026-12-20T06:25:41.508Z
+dockerImage: docker.io/duckdb/duckdb@sha256:6f42e04517e2445b525d105dcfd12ef774c30d29f7e124c72daaf655fcffc0bb
+imageId: sha256:88fcf43f346ff7452e46619fd3096ff967d2eff9d8acf1a66c023ddb27db749c
+origin: {"engine":{"name":"podman","version":"5.7.0","rootless":true},"execution":"local-wsl","sourceRepository":"https://github.com/xy2401/hello-sql","sourceSha":"e5250d6010c97cc4cbd44924e229a963aa7087de","sourceDirty":false,"toolSha":"9ddf41300b29842a0a94bbb33f6f39c5befeb963","toolDirty":false,"workflowUrl":null}
+exitCode: 0
 ---
-RESULT: not executed — 嵌入式 CLI 自建镜像需要同时锁定 DuckDB 发布包校验和，未完成前保持 documented。
+PASS inventoryImages: 1
+PASS checkedSessions: 1
+RESULT: all assertions passed
