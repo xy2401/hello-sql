@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/mariadb/vectors/search.sql",
+    "language": "mariadb",
+    "version": "11.8.8",
+    "versionArgv": [
+      "mariadb",
+      "--protocol=tcp",
+      "-h127.0.0.1",
+      "-uroot",
+      "--batch",
+      "--skip-column-names",
+      "-e",
+      "SELECT VERSION()"
+    ],
+    "argv": [
+      "mariadb",
+      "--protocol=tcp",
+      "-h127.0.0.1",
+      "-uroot",
+      "--batch",
+      "--skip-column-names",
+      "--local-infile=1"
+    ],
+    "files": [
+      {
+        "file": "demos/mariadb/vectors/search.sql",
+        "mount": "src/search.sql",
+        "sha256": "fc8e85ace5dbabc6fcb8003dfa9ff76f4c9ea9d633f00021df4e2b7a15ac90d0"
+      },
+      {
+        "file": "demos/mariadb/vectors/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "a8c351c6261ffc2ed2de61b86e4337aa8ecd626e321d040aa7ceecad4641ca7f"
+      },
+      {
+        "file": "demos/vectors/movie-reference.json",
+        "mount": "fixtures/movie-reference.json",
+        "sha256": "d1851bc84196047131ddba279ff821d0bbe3539a71ce46eb7594c7246a99e9af"
+      }
+    ],
+    "sourceSha256": "fc8e85ace5dbabc6fcb8003dfa9ff76f4c9ea9d633f00021df4e2b7a15ac90d0"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "3483811fd437dcee676d721dfc2c7363327584ac",
+    "sourceDirty": false,
+    "toolSha": "4bc2edffa5d325929d88ee6df3fd4a7c0396c41f",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/library/mariadb@sha256:24e76fcec8c003a0362d0dd53f4806e7e79458d7fdeaf47437760e19496f5a9c",
+  "imageId": "sha256:0cd4671ad69dae8962a8ea3ea0a47a7748482a72c1a871f1fe14634702a9189e",
+  "capturedAt": "2026-12-20T11:49:25.927Z",
+  "versionResult": {
+    "stdout": "11.8.8-MariaDB-ubu2404\n",
+    "stderr": "WARNING: option --ssl-verify-server-cert is disabled, because of an insecure passwordless login.\n",
+    "exitCode": 0,
+    "timeMs": 1031
+  },
+  "programResult": {
+    "stdout": "3403\t3278\n0\t0\t492\t0.9516463920702245\n0\t0\t2437\t0.9256498330910066\n0\t0\t3130\t0.9199926785997992\n0\t0\t2735\t0.917618405857018\n0\t0\t1102\t0.9141566829438623\n0\t2000\t2437\t0.9256498330910066\n0\t2000\t3130\t0.9199926785997992\n0\t2000\t2735\t0.917618405857018\n0\t2000\t2613\t0.9103476721682656\n0\t2000\t1893\t0.9064893806396259\n1\t0\t344\t0.9290926841400255\n1\t0\t285\t0.919556341257825\n1\t0\t130\t0.9174212431460038\n1\t0\t502\t0.916774837909214\n1\t0\t220\t0.9160670867675447\n1\t2000\t2452\t0.9157442127917236\n1\t2000\t1528\t0.906545650101593\n1\t2000\t2705\t0.901057984544859\n1\t2000\t1712\t0.8934675348756362\n1\t2000\t1505\t0.8927567950225569\n2190\t0\t1506\t0.9580001160387572\n2190\t0\t748\t0.9449747661715543\n2190\t0\t2603\t0.9433389267726522\n2190\t0\t3072\t0.9355123179629268\n2190\t0\t1850\t0.9310918858744051\n2190\t2000\t1506\t0.9580001160387572\n2190\t2000\t2603\t0.9433389267726522\n2190\t2000\t3072\t0.9355123179629268\n2190\t2000\t1850\t0.9310918858744051\n2190\t2000\t3020\t0.9251033882105415\n2711\t0\t1043\t0.9142913178515157\n2711\t0\t603\t0.913534015251006\n2711\t0\t1\t0.9103476721682656\n2711\t0\t2620\t0.9082112498381218\n2711\t0\t87\t0.8995962974067873\n2711\t2000\t2620\t0.9082112498381218\n2711\t2000\t1529\t0.8942717538559963\n2711\t2000\t2945\t0.8918435171400951\n2711\t2000\t2410\t0.8880785565056023\n2711\t2000\t1525\t0.8876936591798383\n",
+    "stderr": "WARNING: option --ssl-verify-server-cert is disabled, because of an insecure passwordless login.\n",
+    "exitCode": 0,
+    "timeMs": 2264
+  },
+  "assertions": [
+    "runtime-version",
+    "movie-ranking-with-year-filter"
+  ],
+  "outputSha256": "a114116b0afefbee43276678dddb5b109c74dc36c3742fc99860d005eb9ab8ce",
+  "recordSha256": "d5e5a02cd31e65513f9b11222c51e2e69c608ee5c5a4b7bd16befc9d3feb61ea"
+}

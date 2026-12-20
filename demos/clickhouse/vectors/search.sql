@@ -7,7 +7,7 @@ INSERT INTO movies FROM INFILE '/dataset/movies.psv' FORMAT CSV;
 SELECT COUNT(*), COUNT(DISTINCT film) FROM movies;
 
 WITH scores AS (
-  SELECT q.doc_id AS seed, m.film, m.released, MAX(1 - cosineDistance(m.embedding, q.embedding) / 2) AS score
+  SELECT q.doc_id AS seed, m.film AS film, m.released AS released, MAX(1 - cosineDistance(m.embedding, q.embedding) / 2) AS score
   FROM movies q CROSS JOIN movies m
   WHERE q.doc_id IN (0, 1, 2190, 2711) AND m.film <> q.film
   GROUP BY q.doc_id, m.film, m.released

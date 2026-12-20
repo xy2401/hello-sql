@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/tidb/vectors/search.sql",
+    "language": "tidb",
+    "version": "8.5.0",
+    "versionArgv": [
+      "/tidb-server",
+      "-V"
+    ],
+    "argv": [
+      "mysql",
+      "--protocol=tcp",
+      "-hdb",
+      "-P4000",
+      "-uroot",
+      "--batch",
+      "--skip-column-names",
+      "--ssl-mode=DISABLED",
+      "--connect-timeout=5",
+      "--local-infile=1"
+    ],
+    "files": [
+      {
+        "file": "demos/tidb/vectors/search.sql",
+        "mount": "src/search.sql",
+        "sha256": "6cfdb878848af471bd586068348433ff7f6809863cbae4182fd54d722668b282"
+      },
+      {
+        "file": "demos/tidb/vectors/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "d0519fbe93f51e976f9f1fc2daf07ccbeb6d011fcc51a78bb688ae705ff02f4a"
+      },
+      {
+        "file": "demos/vectors/movie-reference.json",
+        "mount": "fixtures/movie-reference.json",
+        "sha256": "d1851bc84196047131ddba279ff821d0bbe3539a71ce46eb7594c7246a99e9af"
+      }
+    ],
+    "sourceSha256": "6cfdb878848af471bd586068348433ff7f6809863cbae4182fd54d722668b282"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "3483811fd437dcee676d721dfc2c7363327584ac",
+    "sourceDirty": false,
+    "toolSha": "4bc2edffa5d325929d88ee6df3fd4a7c0396c41f",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/pingcap/tidb@sha256:490861bd4a2fa643dbe76b77ffecafcad66e6a42774e580b82f4ec2429a80e57",
+  "imageId": "sha256:83bc3cd16137dd3e14d080e88a0d64686bb9c33c88e1e44f1050acefbfc7bc89",
+  "capturedAt": "2026-12-20T11:51:31.688Z",
+  "versionResult": {
+    "stdout": "Release Version: v8.5.0\nEdition: Community\nGit Commit Hash: d13e52ed6e22cc5789bed7c64c861578cd2ed55b\nGit Branch: HEAD\nUTC Build Time: 2024-12-18 02:26:06\nGoVersion: go1.23.3\nRace Enabled: false\nCheck Table Before Drop: false\nStore: unistore\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1259
+  },
+  "programResult": {
+    "stdout": "3403\t3278\n0\t0\t492\t0.9516465000407696\n0\t0\t2437\t0.925649879369252\n0\t0\t3130\t0.919992608427835\n0\t0\t2735\t0.9176190249977845\n0\t0\t1102\t0.9141571151474028\n0\t2000\t2437\t0.925649879369252\n0\t2000\t3130\t0.919992608427835\n0\t2000\t2735\t0.9176190249977845\n0\t2000\t2613\t0.9103483824883818\n0\t2000\t1893\t0.9064898973191902\n1\t0\t344\t0.9290934208322273\n1\t0\t285\t0.9195570533016277\n1\t0\t130\t0.9174213137361543\n1\t0\t502\t0.9167752638557649\n1\t0\t220\t0.9160670414032234\n1\t2000\t2452\t0.9157447292577834\n1\t2000\t1528\t0.9065457517018718\n1\t2000\t2705\t0.9010580301601605\n1\t2000\t1712\t0.893467831806475\n1\t2000\t1505\t0.8927572167018503\n2190\t0\t1506\t0.9580005680323189\n2190\t0\t748\t0.9449747136342076\n2190\t0\t2603\t0.9433389604091929\n2190\t0\t3072\t0.9355120024390415\n2190\t0\t1850\t0.9310915470123566\n2190\t2000\t1506\t0.9580005680323189\n2190\t2000\t2603\t0.9433389604091929\n2190\t2000\t3072\t0.9355120024390415\n2190\t2000\t1850\t0.9310915470123566\n2190\t2000\t3020\t0.925103840194868\n2711\t0\t1043\t0.9142914899786208\n2711\t0\t603\t0.9135339970426838\n2711\t0\t1\t0.9103483824883818\n2711\t0\t2620\t0.9082114319297266\n2711\t0\t87\t0.8995967449921297\n2711\t2000\t2620\t0.9082114319297266\n2711\t2000\t1529\t0.8942716814883027\n2711\t2000\t2945\t0.891843559788603\n2711\t2000\t2410\t0.8880788821657439\n2711\t2000\t1525\t0.8876933686550541\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 2272
+  },
+  "assertions": [
+    "runtime-version",
+    "movie-ranking-with-year-filter"
+  ],
+  "outputSha256": "5930b2e29a163fa848f692e90edcbbdb3c2ae2861c01e2e9e98f58794255d3d4",
+  "recordSha256": "341c1efdd6096baa4147faf13ddba2f6441a5466289db5a38576e3c7a559d13f"
+}

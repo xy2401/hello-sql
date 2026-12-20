@@ -27,7 +27,7 @@ try:
         WITH OPTIONS = {'similarity_function':'COSINE'}""")
     deadline = time.monotonic() + 65
     while True:
-        indexes = session.execute("SELECT index_name, is_queryable FROM system_views.indexes "
+        indexes = session.execute("SELECT index_name, is_queryable FROM system_views.sai_column_indexes "
                                   "WHERE keyspace_name = 'cinema'")
         if {row.index_name for row in indexes if row.is_queryable} == {"by_year", "by_vector"}:
             break
