@@ -22,6 +22,7 @@ export interface VectorResult {
   imageRef: string;
   capturedAt: string;
   imageId: string;
+  method?: 'ordinary-sql';
   reports?: MovieReport[];
   ranking?: (MovieRanking & { minYear: number })[];
   details?: { indexed?: number };
@@ -30,7 +31,7 @@ export interface VectorResult {
 export const engines: Record<string, { modes?: Record<string, boolean> }>;
 export function vectorTask(root: string, id: string): {
   sourceFile: string;
-  parse(output: string): Pick<VectorResult, 'reports' | 'ranking'>;
+  parse(output: string): Pick<VectorResult, 'reports' | 'ranking' | 'method'>;
   assertOutput(stdout: string, stderr: string): void;
   assertVersion(value: string): void;
 };

@@ -11,14 +11,14 @@ export const vectorWatch = ['demos/*/vectors/*', ...inputs];
 
 // The data loader declares dependencies outside VitePress's docs/ root.
 // Register those inputs with the dev watcher, including new capture files.
-export function watchVectorEvidence(slugs: string[]): Plugin {
+export function watchVectorEvidence(ids: string[]): Plugin {
   return {
     name: 'hello-sql:watch-vector-evidence',
     apply: 'serve',
     configureServer(server) {
       const root = resolve(server.config.root, '..');
       const loader = normalizePath(resolve(root, 'docs/.vitepress/theme/data/vectorEvidence.data.ts'));
-      const dirs = slugs.map(slug => resolve(root, 'demos', slug, 'vectors'));
+      const dirs = ids.map(id => resolve(root, 'demos', id, 'vectors'));
       server.watcher.add([
         ...dirs,
         ...inputs.map(path => resolve(root, path.endsWith('/*') ? dirname(path) : path)),

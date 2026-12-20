@@ -1,0 +1,67 @@
+{
+  "refs": {
+    "server": "docker.io/library/mysql@sha256:b3b90af2a6552ae30c266fdb7d5dd55f3afb72404bb78d37fe8a23eb857fd3fb"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "environment": {
+        "MYSQL_ALLOW_EMPTY_PASSWORD": "yes"
+      },
+      "command": [
+        "mysqld",
+        "--bind-address=127.0.0.1",
+        "--mysqlx=0",
+        "--local-infile=1"
+      ],
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ]
+    }
+  },
+  "probe": [
+    "mysql",
+    "--protocol=tcp",
+    "-h127.0.0.1",
+    "-uroot",
+    "--batch",
+    "--skip-column-names",
+    "--ssl-mode=DISABLED",
+    "-e",
+    "SELECT 1"
+  ],
+  "versionArgv": [
+    "mysql",
+    "--protocol=tcp",
+    "-h127.0.0.1",
+    "-uroot",
+    "--batch",
+    "--skip-column-names",
+    "--ssl-mode=DISABLED",
+    "-e",
+    "SELECT VERSION()"
+  ],
+  "argv": [
+    "mysql",
+    "--protocol=tcp",
+    "-h127.0.0.1",
+    "-uroot",
+    "--batch",
+    "--skip-column-names",
+    "--ssl-mode=DISABLED",
+    "--local-infile=1"
+  ],
+  "stdin": true,
+  "datasetFormat": "movie-psv",
+  "method": "ordinary-sql"
+}

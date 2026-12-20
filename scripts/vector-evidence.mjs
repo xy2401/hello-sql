@@ -20,6 +20,8 @@ export const engines = {
   oceanbase: {},
   redis: { modes: { flat: true, hnsw: false }, runtime: ['8.2.9', /Redis server v=8\.2\.9\b[\s\S]*\bsearch\b/i] },
   valkey: { modes: { flat: true, hnsw: false }, runtime: ['9.0.5 Bundle', /Valkey server v=9\.0\.5\b[\s\S]*\bsearch\b/i] },
+  mysql: { runtime: ['8.4.11 Community', /^8\.4\.11$/] },
+  mssqlserver: { directory: 'sql-server', runtime: ['2022 CU14 (16.0.4135.4)', /^16\.0\.4135\.4$/] },
   mariadb: { runtime: ['11.8.8', /^11\.8\.8-MariaDB\b/] },
   cassandra: { modes: { cosine: true, sai: false }, runtime: ['5.0.9', /\b5\.0\.9\b/] },
   cockroachdb: { runtime: ['25.2.0', /CockroachDB CCL v25\.2\.0\b/] },
@@ -57,9 +59,11 @@ export function vectorTask(root, id) {
   assert(Object.hasOwn(engines, id), 'Unknown vector example ' + id)
   const { modes, file = modes ? 'search.py' : 'search.sql', runtime = manuals[id] } = engines[id]
   const [version, pattern] = runtime
-  const dir = 'demos/' + id + '/vectors/'
+  const dir = 'demos/' + (engines[id].directory ?? id) + '/vectors/'
   const read = name => JSON.parse(fs.readFileSync(path.join(root, name), 'utf8'))
   const spec = read(dir + 'instance.json')
+  const ordinary = spec.method === 'ordinary-sql'
+  if (spec.method !== undefined) assert(ordinary && !modes, 'Invalid movie ranking method')
   const ref = read(datasetFile)
   const extraFiles = [
     { file: dir + 'instance.json', mount: 'src/instance.json' },
@@ -72,7 +76,7 @@ export function vectorTask(root, id) {
   if (['doris', 'starrocks'].includes(id)) extraFiles.push({ file: 'demos/vectors/import_olap.py', mount: 'src/load.py' })
   const imageRef = spec.services ? spec.refs[spec.services[spec.runtime].image] : spec.image
   function parse(stdout) {
-    if (!modes) return { ranking: checkSql(stdout, ref) }
+    if (!modes) return { ranking: checkSql(stdout, ref), ...(ordinary ? { method: spec.method } : {}) }
     const result = JSON.parse(stdout)
     if (id === 'qdrant') assert(result.details.indexed > 0, 'No indexed vectors')
     return { reports: checkMeasurements(result, ref, modes), details: result.details }
@@ -80,7 +84,8 @@ export function vectorTask(root, id) {
   return {
     repository: 'hello-sql', language: id, sourceFile: dir + file, version, imageRef,
     versionArgv: spec.versionArgv, argv: spec.argv, service: Boolean(spec.services),
-    dataset: { name: ref.dataset.name, mount: datasetMount }, extraFiles, parse, assertion: 'movie-ranking-with-year-filter',
+    dataset: { name: ref.dataset.name, mount: datasetMount }, extraFiles, parse,
+    assertion: ordinary ? 'ordinary-sql-movie-ranking-with-year-filter' : 'movie-ranking-with-year-filter',
     assertVersion(value) { assert.match(value, pattern, id + ': unexpected engine version') },
     assertOutput(stdout, stderr) {
       assert.doesNotMatch(stderr, /^(?:ERROR[: ]|Error:|Traceback \(|Parser Error:|Runtime error)/mi)

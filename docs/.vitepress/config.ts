@@ -297,7 +297,7 @@ export default defineConfig({
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}favicon.svg` }],
   ],
   vite: {
-    plugins: [splitDuckDbWasm(), watchVectorEvidence(vectorProducts.map(item => item.slug))],
+    plugins: [splitDuckDbWasm(), watchVectorEvidence(vectorProducts.map(item => item.id))],
     optimizeDeps: {
       exclude: ['@surrealdb/wasm', '@sqlite.org/sqlite-wasm', '@duckdb/duckdb-wasm', '@electric-sql/pglite'],
     },

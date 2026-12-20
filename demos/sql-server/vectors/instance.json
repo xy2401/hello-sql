@@ -1,0 +1,59 @@
+{
+  "refs": {
+    "server": "mcr.microsoft.com/mssql/server@sha256:c1aa8afe9b06eab64c9774a4802dcd032205d1be785b1fd51e1c0151e7586b74"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "environment": {
+        "ACCEPT_EULA": "Y",
+        "MSSQL_PID": "Developer",
+        "MSSQL_SA_PASSWORD": "Hello_sql_2026!",
+        "MSSQL_MEMORY_LIMIT_MB": "3072"
+      },
+      "limits": {
+        "cpus": 4,
+        "memoryMiB": 4608
+      },
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ]
+    }
+  },
+  "probe": [
+    "sh",
+    "-ec",
+    "export SQLCMDPASSWORD=\"$MSSQL_SA_PASSWORD\"; exec /opt/mssql-tools18/bin/sqlcmd -S localhost -d tempdb -C -U sa -b -r 1 -W -s \"|\" -h -1 \"$@\"",
+    "sqlcmd",
+    "-Q",
+    "SET NOCOUNT ON; SELECT 1"
+  ],
+  "versionArgv": [
+    "sh",
+    "-ec",
+    "export SQLCMDPASSWORD=\"$MSSQL_SA_PASSWORD\"; exec /opt/mssql-tools18/bin/sqlcmd -S localhost -d tempdb -C -U sa -b -r 1 -W -s \"|\" -h -1 \"$@\"",
+    "sqlcmd",
+    "-Q",
+    "SET NOCOUNT ON; SELECT CONVERT(varchar(60), SERVERPROPERTY('ProductVersion'))"
+  ],
+  "argv": [
+    "sh",
+    "-ec",
+    "export SQLCMDPASSWORD=\"$MSSQL_SA_PASSWORD\"; exec /opt/mssql-tools18/bin/sqlcmd -S localhost -d tempdb -C -U sa -b -r 1 -W -s \"|\" -h -1 \"$@\"",
+    "sqlcmd",
+    "-i",
+    "/src/search.sql"
+  ],
+  "datasetFormat": "movie-psv",
+  "method": "ordinary-sql"
+}
