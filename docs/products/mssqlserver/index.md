@@ -2,6 +2,8 @@
 
 Microsoft SQL Server 是企业级关键业务应用中广泛采用的成熟商业关系数据库管理系统，具备强大的 T-SQL 编程能力、Query Store 性能洞察与 Always On 高可用集群。
 
+[向量存储与检索](./vectors) · [电影检索与验证](./vectors#movies)
+
 ## 适用边界
 
 适合 SQL Server/T-SQL 业务与工具链学习；T-SQL、身份认证及部署要求不能直接套用其他关系库示例。

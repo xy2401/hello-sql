@@ -3,6 +3,7 @@ import { defineConfig } from 'vitepress';
 import { splitDuckDbWasm } from './plugins/splitDuckDbWasm';
 import { allDatabases, handbookEntries, productGroups } from './theme/data/databaseNavigation';
 import { findManual } from './theme/data/additions';
+import { vectorProducts } from './theme/data/vectorProducts';
 import { lessons } from './theme/data/lessonExamples';
 
 function databaseNavLink({ name, href }: typeof handbookEntries[number]) {
@@ -216,6 +217,22 @@ const sqlSampleOpsDatabaseIds = new Set([
   'scylladb',
 ]);
 
+function vectorLessons(id: string, productLink: string) {
+  if (!vectorProducts.some(product => product.id === id)) return [];
+  const link = productLink + '/vectors';
+  return [{
+    text: '向量存储与检索', link, collapsed: true,
+    items: [
+      { text: '类型与版本', link: link + '#storage' },
+      { text: '写入与查询', link: link + '#query' },
+      { text: '距离与排序', link: link + '#distance' },
+      { text: '索引与执行计划', link: link + '#index' },
+      { text: '过滤与混合检索', link: link + '#hybrid' },
+      { text: '电影检索与验证', link: link + '#movies' },
+    ],
+  }];
+}
+
 function databaseProductSidebar(id: string, name: string, link: string) {
   const manual = findManual(id);
   if (manual) return [{
@@ -226,6 +243,7 @@ function databaseProductSidebar(id: string, name: string, link: string) {
       { text: '连接与执行', link: `${link}/cli` },
       { text: '核心知识', link: `${link}/core-concepts` },
       { text: '语法与示例', link: `${link}/syntax/` },
+      ...vectorLessons(id, link),
       { text: '版本演进', link: `${link}/version/`, collapsed: false, items: [
         { text: manual.release.title, link: `${link}/version/${manual.release.slug}` },
       ] },
@@ -241,6 +259,7 @@ function databaseProductSidebar(id: string, name: string, link: string) {
         { text: '连接与执行', link: `${link}/cli` },
         { text: '核心知识', link: `${link}/core-concepts` },
         syntaxSidebarGroup(link),
+        ...vectorLessons(id, link),
         ...(sqlSampleOpsDatabaseIds.has(id) ? [
           { text: '示例数据操作', link: `${link}/sample-data-ops` },
         ] : []),
@@ -397,6 +416,9 @@ export default defineConfig({
         { text: '⚖️ 对比矩阵', link: '/matrix/' },
         { text: '三种引擎实测', link: '/matrix/compare' },
         { text: '向量检索与过滤', link: '/matrix/vector' },
+        { text: '向量能力与版本', link: '/matrix/vector-support' },
+        { text: '向量查询与混合检索', link: '/matrix/vector-queries' },
+        { text: '电影检索实测', link: '/matrix/vector-benchmark' },
         { text: '分析与分布式 SQL', link: '/matrix/architecture' },
         {
           text: 'SQL 方言与查询能力',

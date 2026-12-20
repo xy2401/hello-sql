@@ -6,7 +6,7 @@
 
 ## 学习路线与适用边界
 
-[安装与切换](./install) · [连接与执行](./cli) · [核心知识](./core-concepts) · [语法与示例](./syntax/) · [版本演进](./version/)
+[安装与切换](./install) · [连接与执行](./cli) · [核心知识](./core-concepts) · [语法与示例](./syntax/) · [向量存储与检索](./vectors) · [版本演进](./version/)
 
 本手册选取 [StarRocks 3.5](./version/starrocks-3.5) 作为版本案例。另见 [官方资料](https://docs.starrocks.io/docs/introduction/Architecture/) 和 [连接串与驱动对照](/matrix/connection-strings)。
 

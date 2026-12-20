@@ -8,6 +8,8 @@ import VectorDemo from './VectorDemo.vue'
 
 # 向量检索与过滤
 
+[向量能力与版本](./vector-support) · [向量查询与混合检索](./vector-queries) · [电影检索实测](./vector-benchmark)
+
 同一份资料库中有两本书和一个视频。用户只要两本书。先找全库最相似的两项，再扔掉视频，会漏掉哪一本？
 
 <VectorDemo />

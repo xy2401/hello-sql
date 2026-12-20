@@ -66,7 +66,7 @@ export function vectorTask(root, id) {
   return {
     repository: 'hello-sql', language: id, sourceFile: dir + file, version, imageRef,
     versionArgv: spec.versionArgv, argv: spec.argv, service: Boolean(spec.services),
-    dataset: datasetMount, extraFiles, parse, assertion: 'movie-ranking-with-year-filter',
+    dataset: { name: ref.dataset.name, mount: datasetMount }, extraFiles, parse, assertion: 'movie-ranking-with-year-filter',
     assertVersion(value) { assert.match(value, pattern, id + ': unexpected engine version') },
     assertOutput(stdout, stderr) {
       assert.doesNotMatch(stderr, /^(?:ERROR[: ]|Error:|Traceback \(|Parser Error:|Runtime error)/mi)

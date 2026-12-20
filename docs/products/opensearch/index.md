@@ -2,6 +2,8 @@
 
 OpenSearch 是由 AWS 等联合发起的 Apache 2.0 纯开源搜索与分析套件，源自 Elasticsearch 7.10 与 Kibana 分支，提供企业级安全、告警与向量检索插件。
 
+[向量存储与检索](./vectors) · [电影检索与验证](./vectors#movies)
+
 ## 适用边界
 
 适合检索和日志分析；与 Elasticsearch 的接口、插件及版本已独立演进，不能假定跨版本互换。

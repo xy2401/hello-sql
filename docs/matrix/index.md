@@ -2,6 +2,8 @@
 
 从业务问题出发，用 [数据库选型助手](/reference/selection/) 确定候选产品，再用 [三种引擎实测](./compare) 比较同一查询在本地的结果。也可以在 [查询案例库](/reference/examples/) 查看手册示例、采集结果和执行计划。
 
+要对比向量检索，可以先[按版本和接口筛选数据库](./vector-support)，再看[距离、索引与混合检索](./vector-queries)，最后用[四部电影的实测排名](./vector-benchmark)核对过滤和召回率。
+
 <div class="path-grid">
   <article class="path-card"><a href="./architecture"><h3>分析与分布式 SQL</h3><p>比较 Doris、StarRocks 的明细与更新模型，以及 OceanBase、YugabyteDB 的事务边界。</p></a></article>
   <article class="path-card"><a href="./vector"><h3>向量检索与过滤</h3><p>调整查询方向和类别限制，核对 Milvus 与 Qdrant 示例中的余弦分数。</p></a></article>

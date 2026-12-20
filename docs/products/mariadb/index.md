@@ -2,6 +2,8 @@
 
 MariaDB 是由 MySQL 创始人主导的开源关系型数据库分支，在存储引擎丰富度（Aria, ColumnStore）、Galera 同步多主集群与社区治理上与 MySQL 形成差异化竞争。
 
+[向量存储与检索](./vectors) · [电影检索与验证](./vectors#movies)
+
 ## 适用边界
 
 适合关系型业务与 MySQL 生态迁移学习；MariaDB 与 MySQL 已独立演进，复制、特性及 SQL 行为需逐项核对。

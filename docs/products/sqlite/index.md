@@ -6,6 +6,8 @@ SQLite 是一款极轻量、自包含、无独立服务器进程、零配置的�
 在 [SQLite WASM 工作台](/playground/sqlite) 中编写并执行 SQL。
 :::
 
+[向量存储与检索](./vectors) · [电影检索与验证](./vectors#movies)
+
 ## 适用边界
 
 适合嵌入式、本地单机数据；浏览器实验使用 SQLite-WASM，文件持久化依赖 OPFS，不能代表多节点服务。

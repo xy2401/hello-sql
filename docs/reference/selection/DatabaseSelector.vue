@@ -5,6 +5,7 @@ import DatabaseLogo from '../../.vitepress/theme/components/DatabaseLogo.vue';
 import { findManual } from '../../.vitepress/theme/data/additions';
 import type { databaseProductBrandIds } from '../../.vitepress/theme/data/databaseBranding';
 import { allDatabases } from '../../.vitepress/theme/data/databaseNavigation';
+import { vectorProducts } from '../../.vitepress/theme/data/vectorProducts';
 import { databaseProfiles } from '../../.vitepress/theme/data/databaseProfiles';
 import { engineCatalog } from '../../.vitepress/theme/data/engineCatalog';
 
@@ -16,7 +17,7 @@ const uses = [
   { key: 'java', name: 'Java 嵌入式与集成测试', ids: ['h2', 'hsqldb'], check: '检查两个 JDBC 连接能否读到同一张表，关闭最后一条连接并重新打开，核对数据的生命周期。' },
   { key: 'desktop', name: '桌面应用与门店系统', ids: ['firebird', 'sqlite', 'h2', 'hsqldb'], check: '验证离线开单、重启恢复与备份还原。如果多台收银机要共享数据，再检查独立服务部署与并发写入。' },
   { key: 'enterprise', name: '企业应用与关系库迁移', ids: ['oracle', 'sql-server', 'mariadb', 'postgresql', 'mysql', 'oceanbase', 'yugabytedb'], check: '先确认应用依赖的驱动、方言和过程语言，再逐条回放关键 SQL，比较类型、排序、隔离级别与结果。' },
-  { key: 'vector', name: '向量检索与语义召回', ids: ['milvus', 'qdrant'], check: '用同一批向量先计算精确近邻，再加类别过滤并测召回率。分别记录检索延迟、索引内存和更新可见性。' },
+  { key: 'vector', name: '向量检索与语义召回', ids: vectorProducts.map(item => item.id), check: '区分数组精算、扩展模块与专用引擎。先核对目标部署能否使用相应接口，再对同一批向量测量过滤前后的召回率、耗时与更新可见性。' },
   { key: 'offline', name: '移动端与离线应用', ids: ['sqlite', 'indexeddb', 'surrealdb', 'couchdb'], check: '断网写入后重启应用，核对数据能否恢复。跨设备同步还要明确服务端与冲突合并策略。' },
   { key: 'documents', name: '商品目录与文档', ids: ['mongodb', 'postgresql', 'couchdb', 'sqlite', 'surrealdb'], check: '为两种结构不同的商品设计查询，验证字段缺失、嵌套数组和更新成本。' },
   { key: 'storage', name: '嵌入式键值与前缀扫描', ids: ['rocksdb', 'leveldb'], check: '把用户编号和时间编码为键，对照点查、前缀扫描和批量写入，测量后台整理期间的读延迟。' },
@@ -51,7 +52,10 @@ const candidates = computed(() => selected.value.ids
     if (mode.value === 'cluster') return distributed.has(id);
     return true;
   })
-  .map(id => ({ profile: databaseProfiles[id], db: allDatabases.find(db => db.id === id)!, manual: findManual(id) })));
+  .map(id => ({
+    profile: databaseProfiles[id], db: allDatabases.find(db => db.id === id)!, manual: findManual(id),
+    vector: use.value === 'vector' ? vectorProducts.find(item => item.id === id) : undefined,
+  })));
 
 onMounted(() => {
   const params = new URLSearchParams(location.search);
@@ -79,18 +83,24 @@ onMounted(() => {
     </label>
   </div>
   <p><strong>建议验证</strong>　{{ selected.check }}</p>
+  <p v-if="use === 'vector'">
+    <a :href="withBase('/matrix/vector-support')">对照接口和版本条件</a> ·
+    <a :href="withBase('/matrix/vector-benchmark')">核对电影检索实测</a>
+  </p>
   <p role="status" class="count">{{ selected.name }} · {{ candidates.length }} 个候选产品</p>
   <p v-if="!candidates.length">该用途的预选清单没有匹配项。<button type="button" @click="mode = 'any'">清除部署偏好</button> 或查看<a :href="withBase('/products/')">全部产品</a>。</p>
   <div class="results">
-    <section v-for="{ profile, db, manual } of candidates" :key="db.id">
+    <section v-for="{ profile, db, manual, vector } of candidates" :key="db.id">
       <div class="name"><DatabaseLogo :id="db.id" :size="34" />
         <a :href="withBase(db.link + '/')">{{ db.name }}</a>
         <small>{{ profile.family }}</small>
       </div>
-      <p>{{ profile.positioning }}</p>
+      <p v-if="vector"><strong>{{ vector.access }}</strong>　{{ vector.storage }} · {{ vector.requirement }}</p>
+      <p v-else>{{ profile.positioning }}</p>
       <p><strong>留意</strong>　{{ profile.limitations[0] }}。{{ profile.limitations[1] }}。</p>
       <p v-if="db.id === 'milvus' && mode === 'local'">此处指 Python 进程内的 Milvus Lite，需另行核对与服务版的差异。</p>
       <div class="links">
+        <a v-if="vector" :href="withBase(db.link + '/vectors')">向量存储与检索</a>
         <a v-if="manual" :href="withBase(db.link + '/syntax/#example')">查看手册示例</a>
         <a v-else :href="withBase('/reference/examples/?product=' + encodeURIComponent(db.name))">查看采集案例</a>
         <a v-if="profile.liveEngine" :href="withBase('/playground/' + profile.liveEngine)">打开浏览器实验 · {{ engineCatalog[profile.liveEngine].label }}</a>

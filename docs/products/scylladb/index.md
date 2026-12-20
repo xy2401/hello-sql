@@ -2,6 +2,8 @@
 
 ScyllaDB 是使用 C++ 重构的高性能 NoSQL 数据库，采用 Seastar 框架的 Thread-per-core 异步无锁单核架构，完全兼容 Apache Cassandra CQL 与 DynamoDB API，彻底消除了 JVM GC 停顿。
 
+[向量存储与检索](./vectors) · [电影检索与验证](./vectors#movies)
+
 ## 适用边界
 
 适合宽列数据与 CQL 工作负载；Cassandra 兼容性不能替代驱动、配置和负载下的实际验证。

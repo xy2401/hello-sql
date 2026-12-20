@@ -2,6 +2,8 @@
 
 TimescaleDB 是以 PostgreSQL 插件形式存在的时序与事件数据库，将全功能标准 SQL 与针对时序优化的自动分片（Hypertable）、列式压缩完美融合。
 
+[向量存储与检索](./vectors) · [电影检索与验证](./vectors#movies)
+
 ## 适用边界
 
 适合 PostgreSQL 上的时间序列建模与分析；扩展版本、数据库版本和功能许可需分别确认。

@@ -4,6 +4,7 @@ import { withBase } from 'vitepress';
 import { data as manualEvidence } from '../data/manualEvidence.data';
 import { databaseProfiles } from '../data/databaseProfiles';
 import { productGroups } from '../data/databaseNavigation';
+import { vectorProducts } from '../data/vectorProducts';
 import { findManual } from '../data/additions';
 import { connectionStringProfiles } from '../data/connectionStrings';
 import DatabaseLogo from './DatabaseLogo.vue';
@@ -25,6 +26,7 @@ function cardDetails(id: string, href: string) {
 
   const profile = databaseProfiles[id];
   const manual = findManual(id);
+  const vector = vectorProducts.find(item => item.id === id);
   const connection = connectionStringProfiles.find(item => item.id === id);
   const modes = [manual ? 'manual' : 'snapshot'];
   const links = [
@@ -32,13 +34,18 @@ function cardDetails(id: string, href: string) {
     manual ? { text: '手册示例', href: href + 'syntax/#example' } : { text: '采集案例', href: href + 'sample-data-ops' },
   ];
   if (manualEvidence[id]) links.push({ text: '手册实测', href: href + '#capture' });
+  if (vector) {
+    modes.push('vector');
+    links.push({ text: '向量检索', href: href + 'vectors' });
+  }
   if (profile.liveEngine) {
     modes.push('browser');
     links.push({ text: '浏览器实验', href: '/playground/' + profile.liveEngine });
   }
   return {
     family: profile.family, positioning: profile.positioning, modes, links,
-    keywords: [profile.query, ...profile.useCases, connection?.protocol, connection?.kind, ...(manual?.keywords ?? [])],
+    keywords: [profile.query, ...profile.useCases, connection?.protocol, connection?.kind, ...(manual?.keywords ?? []),
+      ...(vector ? ['向量检索', 'vector', vector.storage, vector.order, vector.requirement] : [])],
   };
 }
 
@@ -62,7 +69,7 @@ onMounted(() => {
   const selected = params.get('group');
   group.value = productGroups.find(entry => entry.title === selected)?.title ?? '';
   const requested = params.get('mode') ?? '';
-  if (['browser', 'manual', 'snapshot'].includes(requested)) mode.value = requested;
+  if (['browser', 'manual', 'snapshot', 'vector'].includes(requested)) mode.value = requested;
   watch([query, group, mode], () => {
     const url = new URL(location.href);
     for (const [key, value] of Object.entries({ q: query.value, group: group.value, mode: mode.value })) {
@@ -85,6 +92,7 @@ onMounted(() => {
       <select v-model="mode" aria-label="示例类型">
         <option value="">全部示例</option><option value="browser">浏览器实验</option>
         <option value="manual">手册示例</option><option value="snapshot">采集案例</option>
+        <option value="vector">向量检索</option>
       </select>
       <button type="button" @click="reset">重置</button>
     </div>
