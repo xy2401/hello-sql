@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/surrealdb/manual/manual.sql",
+    "language": "surrealdb",
+    "version": "3.0.0",
+    "versionArgv": [
+      "/surreal",
+      "version"
+    ],
+    "argv": [
+      "/surreal",
+      "sql",
+      "--endpoint",
+      "memory",
+      "--namespace",
+      "demo",
+      "--database",
+      "course",
+      "--pretty"
+    ],
+    "files": [
+      {
+        "file": "demos/surrealdb/manual/manual.sql",
+        "mount": "src/manual.sql",
+        "sha256": "07e554a8f4b551fbd18f711a462d8b2c81a371ce7c261cff3b7639f17208078e"
+      },
+      {
+        "file": "demos/surrealdb/manual/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "d2f237a74c6c31279a3117272ed5b8e56cd6566b05150c5d3600c99262667e2e"
+      }
+    ],
+    "sourceSha256": "07e554a8f4b551fbd18f711a462d8b2c81a371ce7c261cff3b7639f17208078e"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "e260b3ecdcc2c650dcd684e8968eea2d2b0c778d",
+    "sourceDirty": false,
+    "toolSha": "846f8bfb6b427941847c520d91b03b5ecedb745d",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/surrealdb/surrealdb@sha256:9014ce4750d4ad88744e1106b7c80a7c23092b8ab274fc99381a6c968dc9a248",
+  "imageId": "sha256:1fa7306cc0310b4df0ba2ba51695d00d21c16176c329f73ff8083f63f9b7c19b",
+  "capturedAt": "2026-12-20T06:01:05.861Z",
+  "versionResult": {
+    "stdout": "3.0.0 for linux on x86_64\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 2185
+  },
+  "programResult": {
+    "stdout": "\u001b[2m2026-12-20T06:01:13.528712Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2msurrealdb::core::kvs::ds\u001b[0m\u001b[2m:\u001b[0m Starting kvs store in memory\n\u001b[2m2026-12-20T06:01:13.532027Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2msurrealdb::core::kvs::ds\u001b[0m\u001b[2m:\u001b[0m Started kvs store in memory\n-- Query 1 (execution time: 316.109µs)\n[\n\t{\n\t\tid: student:chen,\n\t\tname: '小陈'\n\t}\n]\n\n-- Query 1 (execution time: 133.059µs)\n[\n\t{\n\t\tid: student:grace,\n\t\tname: 'Grace'\n\t}\n]\n\n-- Query 1 (execution time: 162.9µs)\n[\n\t{\n\t\tid: course:sql,\n\t\ttitle: 'SQL'\n\t}\n]\n\n-- Query 1 (execution time: 83.72µs)\n[\n\t{\n\t\tcourse: course:sql,\n\t\tid: enrollment:first,\n\t\tstatus: 'active',\n\t\tstudent: student:chen\n\t}\n]\n\n-- Query 1 (execution time: 60.39µs)\n[\n\t{\n\t\tcourse: course:sql,\n\t\tid: enrollment:second,\n\t\tstatus: 'completed',\n\t\tstudent: student:grace\n\t}\n]\n\n-- Query 1 (execution time: 1.181698ms)\n[\n\t{\n\t\tlearner: '小陈',\n\t\tstatus: 'active',\n\t\ttitle: 'SQL'\n\t},\n\t{\n\t\tlearner: 'Grace',\n\t\tstatus: 'completed',\n\t\ttitle: 'SQL'\n\t}\n]\n\n-- Query 1 (execution time: 75.49µs)\n[\n\t{\n\t\tid: demo_course:one,\n\t\ttitle: '入门'\n\t}\n]\n\n-- Query 1 (execution time: 68.55µs)\n[\n\t{\n\t\tcourse: demo_course:one,\n\t\tid: demo_signup:one,\n\t\toriginal_title: '入门'\n\t}\n]\n\n-- Query 1 (execution time: 81.34µs)\n[\n\t{\n\t\tid: demo_course:one,\n\t\ttitle: '基础入门'\n\t}\n]\n\n-- Query 1 (execution time: 68.22µs)\n[\n\t{\n\t\tcurrent_title: '基础入门',\n\t\toriginal_title: '入门'\n\t}\n]\n\n",
+    "stderr": "\n#\n#  Welcome to the SurrealDB SQL shell\n#\n#  How to use this shell:\n#    - Different statements within a query should be separated by a (;) semicolon.\n#    - To create a multi-line query, end your lines with a (\\) backslash, and press enter.\n#    - To exit, send a SIGTERM or press CTRL+C\n#\n#  Consult https://surrealdb.com/docs/cli/sql for further instructions\n#\n#  SurrealDB version: 3.0.0\n#\n\t\t\n",
+    "exitCode": 0,
+    "timeMs": 1297
+  },
+  "assertions": [
+    "runtime-version",
+    "expected-surrealdb-result"
+  ],
+  "outputSha256": "6f9e8aa46408b5a53cb4f8f6d779d0d7c1e7aeddf9bbc7dfe9aa58ce159b8fee",
+  "recordSha256": "b7c45ef7818832e8bd6146f5dfa6712bb0c92868b2af757a00723a847eca06b3"
+}

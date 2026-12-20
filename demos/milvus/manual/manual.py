@@ -37,7 +37,7 @@ for name, condition in [("all", ""), ("books", 'kind == "book"')]:
     params = dict(collection, annsField="embedding", data=[[1.0, 0.0]], filter=condition,
                   limit=2, outputFields=["kind"], consistencyLevel="Strong")
     hits = request("POST", "entities/search", params)
-    print(name, [(int(h["id"]), round(h["distance"], 3), h["kind"]) for h in hits])
+    print(name, [(int(h["id"]), round(float(h["distance"]), 3), h["kind"]) for h in hits])
 request("POST", "entities/upsert", dict(collection, data=[dict(rows[1], kind="book")]))
 result = request("POST", "entities/get", dict(collection, id=[2], outputFields=["kind"], consistencyLevel="Strong"))
 print("updated", int(result[0]["id"]), result[0]["kind"])

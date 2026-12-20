@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/firebird/manual/manual.sql",
+    "language": "firebird",
+    "version": "5.0",
+    "versionArgv": [
+      "sh",
+      "-ec",
+      "echo 'QUIT;' | isql -z -q"
+    ],
+    "argv": [
+      "isql",
+      "-q",
+      "-bail",
+      "-user",
+      "SYSDBA"
+    ],
+    "files": [
+      {
+        "file": "demos/firebird/manual/manual.sql",
+        "mount": "src/manual.sql",
+        "sha256": "52055b9d5aa5316836ad43eded3d105927ac683a5abec9335d3b4139cc3a8bfe"
+      },
+      {
+        "file": "demos/firebird/manual/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "8b09841d211979436e3266f3ae587554748aacf3946f5e977f0c22422dbafadf"
+      }
+    ],
+    "sourceSha256": "52055b9d5aa5316836ad43eded3d105927ac683a5abec9335d3b4139cc3a8bfe"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "e260b3ecdcc2c650dcd684e8968eea2d2b0c778d",
+    "sourceDirty": false,
+    "toolSha": "846f8bfb6b427941847c520d91b03b5ecedb745d",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/firebirdsql/firebird@sha256:743f0dc778986b8750f8f9482c57e41f75368752f3cdca16e98228a6613b03e2",
+  "imageId": "sha256:daf66054b8e115b18d363703ad84676f0da1334f4e6070ece62d8b29b42c5e0b",
+  "capturedAt": "2026-12-20T06:00:53.413Z",
+  "versionResult": {
+    "stdout": "ISQL Version: LI-V5.0.4.1812 Firebird 5.0\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1177
+  },
+  "programResult": {
+    "stdout": "\nWAREHOUSE_ID               TICKETS             REMAINING \n============ ===================== ===================== \n           1                     1                     3 \n           2                     1                     4 \n\n\nPLAN (DISPATCH_TICKET ORDER IX_DISPATCH_OPEN)\n\n   TICKET_ID        UNITS \n============ ============ \n         101            3 \n\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1440
+  },
+  "assertions": [
+    "runtime-version",
+    "expected-firebird-result"
+  ],
+  "outputSha256": "637096c41762172be916d906a1a652f2fa5ae5742a9bd04da952f0cc90ead82f",
+  "recordSha256": "ae1bb51d977dcbe44826a2cf83fd9bc692419d66b7357568c4ac4050f06535f0"
+}

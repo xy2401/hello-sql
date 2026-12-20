@@ -15,7 +15,7 @@
   "probe": [
     "sh",
     "-ec",
-    "mysql -h127.0.0.1 -P9030 -uroot -N -B -e \"SHOW BACKENDS\" | grep -iw true >/dev/null"
+    "mysql -h127.0.0.1 -P9030 -uroot -E -e \"SHOW BACKENDS\" | grep -Ei '^[[:space:]]*Alive:[[:space:]]*true$' >/dev/null"
   ],
   "versionArgv": [
     "mysql",

@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/h2/manual/manual.sql",
+    "language": "h2",
+    "version": "2.3.232",
+    "versionArgv": [
+      "java",
+      "-cp",
+      "/opt/h2/bin/h2-2.3.232.jar",
+      "org.h2.tools.Shell",
+      "-url",
+      "jdbc:h2:mem:version",
+      "-user",
+      "sa",
+      "-password",
+      "",
+      "-sql",
+      "SELECT H2VERSION();"
+    ],
+    "argv": [
+      "java",
+      "-cp",
+      "/opt/h2/bin/h2-2.3.232.jar",
+      "org.h2.tools.RunScript",
+      "-url",
+      "jdbc:h2:mem:receipt",
+      "-user",
+      "sa",
+      "-password",
+      "",
+      "-script",
+      "/src/manual.sql",
+      "-showResults"
+    ],
+    "files": [
+      {
+        "file": "demos/h2/manual/manual.sql",
+        "mount": "src/manual.sql",
+        "sha256": "94cc5ac3c66988338a790543453ff06bf7e4bebeab88841d418fbd395d9a2a57"
+      },
+      {
+        "file": "demos/h2/manual/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "6dac065022abe1ede6cb25972ce957e8a9533874063a40b8686b7646b0955cf5"
+      }
+    ],
+    "sourceSha256": "94cc5ac3c66988338a790543453ff06bf7e4bebeab88841d418fbd395d9a2a57"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "e260b3ecdcc2c650dcd684e8968eea2d2b0c778d",
+    "sourceDirty": false,
+    "toolSha": "846f8bfb6b427941847c520d91b03b5ecedb745d",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/oscarfonts/h2@sha256:1c90f88de4ab157f93079b8f8d41fa3201385d2326b6c2c594094ef9188c6ace",
+  "imageId": "sha256:34e3404d1d0f4da9f6b9513a827869ef73807e64cc442d132d8db2e3a734b71d",
+  "capturedAt": "2026-12-20T06:01:17.909Z",
+  "versionResult": {
+    "stdout": "H2VERSION()\n2.3.232\n(1 row, 30 ms)\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1294
+  },
+  "programResult": {
+    "stdout": "CREATE TABLE receipt (\n  receipt_id INTEGER PRIMARY KEY,\n  shop_id INTEGER NOT NULL,\n  amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0)\n);\nINSERT INTO receipt VALUES\n  (101, 1, 1200), (102, 1, 2400), (103, 2, 800);\nMERGE INTO receipt (receipt_id, shop_id, amount_cents)\nKEY (receipt_id) VALUES (102, 1, 2600);\nMERGE INTO receipt (receipt_id, shop_id, amount_cents)\nKEY (receipt_id) VALUES (102, 1, 2600);\nSELECT receipt_id, amount_cents\nFROM receipt WHERE shop_id = 1\nORDER BY amount_cents DESC, receipt_id;\n--> 102 2600\n--> 101 1200\n;\n\nSELECT shop_id, COUNT(*) AS receipts,\n       SUM(amount_cents) AS total_cents\nFROM receipt\nGROUP BY shop_id\nORDER BY shop_id;\n--> 1 2 3800\n--> 2 1 800\n;\n\nCREATE INDEX receipt_by_shop ON receipt(shop_id, amount_cents DESC, receipt_id);\nEXPLAIN ANALYZE\nSELECT receipt_id, amount_cents\nFROM receipt\nWHERE shop_id = 1\nORDER BY amount_cents DESC, receipt_id;\n--> SELECT\n-->        \"RECEIPT_ID\",\n-->        \"AMOUNT_CENTS\"\n-->    FROM \"PUBLIC\".\"RECEIPT\"\n-->        /* PUBLIC.RECEIPT_BY_SHOP: SHOP_ID = 1 */\n-->        /* scanCount: 3 */\n-->    WHERE \"SHOP_ID\" = 1\n-->    ORDER BY 2 DESC, 1\n;",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1267
+  },
+  "assertions": [
+    "runtime-version",
+    "expected-h2-result"
+  ],
+  "outputSha256": "5847bb4772b396b3b25a6cf6a9243f2e8425977a848706a56809dab1d75f19c2",
+  "recordSha256": "975dd9b8e0b7b96242f805adca58c1783ddc9970e85639bfbf81db0dc4983eab"
+}
