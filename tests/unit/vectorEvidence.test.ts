@@ -40,11 +40,14 @@ describe('向量产品入口', () => {
 
 describe('电影向量实测', () => {
   it('核对每一份原始记录、来源、查询与过滤范围', () => {
-    expect(Object.keys(engines)).toHaveLength(23);
+    expect(Object.keys(engines)).toHaveLength(25);
     let combos = 0, timings = 0;
     for (const id in engines) {
       const record = vectorResult(root, id);
       if (!record) throw new Error('Missing vector result: ' + id);
+      const product = vectorProducts.find(entry => entry.slug === id);
+      expect(product).toBeDefined();
+      expect(record.sourceFile.split('/').slice(0, 3)).toEqual(['demos', product?.id, 'vectors']);
       expect(record.execution).toMatch(/^(local-wsl|github-actions)$/);
       expect(record.imageRef).toMatch(/@sha256:[a-f0-9]{64}$/);
       if (record.reports) {
@@ -62,8 +65,23 @@ describe('电影向量实测', () => {
         combos++;
       }
     }
-    expect(combos).toBe(31);
+    expect(combos).toBe(33);
     expect(timings).toBe(720);
+  });
+
+  it('普通 SQL 精算只标记 MySQL 与 SQL Server，保留全部坐标且不声称向量索引实测', () => {
+    const ordinary = Object.keys(engines).filter(id => vectorResult(root, id)?.method === 'ordinary-sql');
+    expect(ordinary.sort()).toEqual(['mssqlserver', 'mysql']);
+    expect(engines).not.toHaveProperty('scylladb');
+    for (const id of ordinary) {
+      const record = vectorResult(root, id)!;
+      expect(record.ranking).toHaveLength(8);
+      expect(record.reports).toBeUndefined();
+      const sql = readFileSync(record.sourceFile, 'utf8');
+      expect(sql).toContain(id === 'mysql' ? 'JSON_TABLE(' : 'OPENJSON(');
+      expect(sql).toMatch(/CHECK \(dimensions = 2048\)/);
+      expect(readFileSync('docs/products/' + id + '/vectors.md', 'utf8')).toContain('普通 SQL 精算');
+    }
   });
 
   it('拒绝伪造表规模、改动名次和遗漏过滤结果', () => {

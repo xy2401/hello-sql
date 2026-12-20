@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/mysql/vectors/search.sql",
+    "language": "mysql",
+    "version": "8.4.11 Community",
+    "versionArgv": [
+      "mysql",
+      "--protocol=tcp",
+      "-h127.0.0.1",
+      "-uroot",
+      "--batch",
+      "--skip-column-names",
+      "--ssl-mode=DISABLED",
+      "-e",
+      "SELECT VERSION()"
+    ],
+    "argv": [
+      "mysql",
+      "--protocol=tcp",
+      "-h127.0.0.1",
+      "-uroot",
+      "--batch",
+      "--skip-column-names",
+      "--ssl-mode=DISABLED",
+      "--local-infile=1"
+    ],
+    "files": [
+      {
+        "file": "demos/mysql/vectors/search.sql",
+        "mount": "src/search.sql",
+        "sha256": "2e22be72bbe8c4f3e5a36d9f34a2e696da711a0d4265318f5dc647178fdb283f"
+      },
+      {
+        "file": "demos/mysql/vectors/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "2e0b6759b25e8dd014e0af6cd47ad0a8c958190cc3e602c4d4a70807aff1fb1a"
+      },
+      {
+        "file": "demos/vectors/movie-reference.json",
+        "mount": "fixtures/movie-reference.json",
+        "sha256": "d1851bc84196047131ddba279ff821d0bbe3539a71ce46eb7594c7246a99e9af"
+      }
+    ],
+    "sourceSha256": "2e22be72bbe8c4f3e5a36d9f34a2e696da711a0d4265318f5dc647178fdb283f"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "016b7591ccec8750a94b7a10fb94c5fdd2310231",
+    "sourceDirty": false,
+    "toolSha": "4bc2edffa5d325929d88ee6df3fd4a7c0396c41f",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/library/mysql@sha256:b3b90af2a6552ae30c266fdb7d5dd55f3afb72404bb78d37fe8a23eb857fd3fb",
+  "imageId": "sha256:bced325a4ab7aec848f4688371c7433351dcb5dba26fbcc29c67727d898ae5cb",
+  "capturedAt": "2026-12-20T12:10:14.907Z",
+  "versionResult": {
+    "stdout": "8.4.11\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1106
+  },
+  "programResult": {
+    "stdout": "3403\t3278\n0\t0\t492\t0.9516463924898078\n0\t0\t2437\t0.9256498319448772\n0\t0\t3130\t0.9199926780272866\n0\t0\t2735\t0.917618405353399\n0\t0\t1102\t0.9141566828904473\n0\t2000\t2437\t0.9256498319448772\n0\t2000\t3130\t0.9199926780272866\n0\t2000\t2735\t0.917618405353399\n0\t2000\t2613\t0.910347671852618\n0\t2000\t1893\t0.9064893792274634\n1\t0\t344\t0.9290926833930298\n1\t0\t285\t0.919556341937293\n1\t0\t130\t0.9174212431896513\n1\t0\t502\t0.9167748388877579\n1\t0\t220\t0.9160670874015671\n1\t2000\t2452\t0.9157442131103026\n1\t2000\t1528\t0.9065456500128444\n1\t2000\t2705\t0.9010579836823629\n1\t2000\t1712\t0.8934675345610493\n1\t2000\t1505\t0.892756795511881\n2190\t0\t1506\t0.9580001173248519\n2190\t0\t748\t0.9449747670793869\n2190\t0\t2603\t0.9433389281069072\n2190\t0\t3072\t0.935512319464795\n2190\t0\t1850\t0.9310918870302244\n2190\t2000\t1506\t0.9580001173248519\n2190\t2000\t2603\t0.9433389281069072\n2190\t2000\t3072\t0.935512319464795\n2190\t2000\t1850\t0.9310918870302244\n2190\t2000\t3020\t0.9251033886938194\n2711\t0\t1043\t0.9142913187133113\n2711\t0\t603\t0.9135340152735296\n2711\t0\t1\t0.910347671852618\n2711\t0\t2620\t0.9082112489863761\n2711\t0\t87\t0.8995962985811643\n2711\t2000\t2620\t0.9082112489863761\n2711\t2000\t1529\t0.894271753904196\n2711\t2000\t2945\t0.8918435167224104\n2711\t2000\t2410\t0.8880785564044591\n2711\t2000\t1525\t0.8876936593650833\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 6849
+  },
+  "assertions": [
+    "runtime-version",
+    "ordinary-sql-movie-ranking-with-year-filter"
+  ],
+  "outputSha256": "6bb3e7fb6fc56c0c03b9abf6379b7896025e99da7800d65a2fd2797e6b4f2894",
+  "recordSha256": "3f2411855aee383aca0f366a38e07668f884a2107a64818261a79b847185ee76"
+}

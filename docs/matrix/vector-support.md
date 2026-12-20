@@ -10,9 +10,11 @@ import VectorCapabilities from './VectorCapabilities.vue'
 
 能保存浮点数组、能精确计算距离、能建立近似索引是三项独立能力。先核对当前版本和部署方式，再选择查询接口。
 
-输入产品名、函数或索引名筛选。箭头 ↑ 表示距离升序，↓ 表示相似度或得分降序。点击数据库名查看类型、写入和查询。电影实测一栏只标记有本批次原始记录的产品。
+输入产品名、函数、索引名或“普通 SQL 精算”筛选。箭头 ↑ 表示距离升序，↓ 表示相似度或得分降序。点击数据库名查看类型、写入和查询。电影实测一栏只标记有本批次原始记录的产品。
 
 <VectorCapabilities />
+
+[MySQL 8.4](../products/mysql/vectors#movies) 和 [SQL Server 2022](../products/mssqlserver/vectors#movies) 单列为**普通 SQL 精算**。两者展开 JSON 数组后在数据库内计算完整余弦排名。表中的原生类型、距离函数与索引条件适用于各自注明的版本和部署。
 
 ## 选对比较范围
 

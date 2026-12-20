@@ -12,9 +12,16 @@ const types = [...new Set(vectorProducts.map(product => product.access))];
 const matches = computed(() => vectorProducts.filter(item =>
   (!source.value || item.access === source.value) &&
   (!measured.value || data.records[item.slug]) &&
-  [item.name, item.slug, item.storage, item.order, item.requirement].join(' ')
+  [item.name, item.slug, item.storage, item.order, item.requirement, evidenceLabel(item.slug)].join(' ')
     .toLowerCase().includes(filter.value.trim().toLowerCase())
 ));
+
+function evidenceLabel(slug: string) {
+  const record = data.records[slug];
+  if (!record) return '未实测';
+  if (record.method === 'ordinary-sql') return '普通 SQL 精算';
+  return record.reports ? '排名与耗时' : '排名';
+}
 
 function reset() {
   filter.value = '';
@@ -26,7 +33,7 @@ function reset() {
 <template>
   <section class="vector-capabilities" aria-label="数据库向量能力筛选">
     <div class="vector-filters">
-      <input v-model="filter" type="search" aria-label="筛选数据库或接口" placeholder="数据库名、函数或索引">
+      <input v-model="filter" type="search" aria-label="筛选数据库或接口" placeholder="数据库名、接口或实测方式">
       <select v-model="source" aria-label="向量接入方式">
         <option value="">全部接入方式</option>
         <option v-for="type in types" :key="type">{{ type }}</option>
@@ -45,8 +52,8 @@ function reset() {
           <td data-label="表示与接口">{{ item.storage }}<span>{{ item.order }}</span></td>
           <td data-label="版本与索引">{{ item.requirement }}</td>
           <td data-label="电影验证"><a v-if="data.records[item.slug]" :href="withBase('/products/' + item.slug + '/vectors#movies')">
-            {{ data.records[item.slug]?.reports ? '排名与耗时' : '排名' }}
-          </a><span v-else>未实测</span></td>
+            {{ evidenceLabel(item.slug) }}
+          </a><span v-else>{{ evidenceLabel(item.slug) }}</span></td>
         </tr>
       </tbody>
     </table>

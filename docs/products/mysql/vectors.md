@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import VectorEvidence from '../../.vitepress/theme/components/VectorEvidence.vue'
+</script>
+
 # MySQL 向量存储与检索
 
 ## 类型与版本 {#storage}
@@ -30,8 +34,12 @@ FROM clips ORDER BY d LIMIT 5;
 
 ## 电影检索与验证 {#movies}
 
-先检查 `SELECT VERSION()`，再测试维数、回读与距离函数。只验证了回读的环境无法给出数据库内的 2,048 维排名。
+**普通 SQL 精算**。本次运行的是 MySQL 8.4 Community。输入存入 JSON 列，[JSON_TABLE](https://dev.mysql.com/doc/refman/8.4/en/json-table-functions.html) 用 `FOR ORDINALITY` 对齐坐标，按行汇总平方和及四个点积，再计算余弦分数。每行必须有 2,048 个有效坐标且模长大于零。上面的 MySQL 9.x `VECTOR` 和特定部署的 `DISTANCE()` 均未参与本次检索，结果不代表原生向量或 ANN 索引性能。
 
-本产品尚无这批电影的实测记录。上面的语句用于说明接口与执行条件，不能据此推断检索耗时或召回率。
+<VectorEvidence product="mysql" />
+
+### 采集源码
+
+<<< ../../../demos/mysql/vectors/search.sql
 
 [向量能力与版本](/matrix/vector-support) · [比较查询与混合检索](/matrix/vector-queries) · [电影检索实测](/matrix/vector-benchmark)

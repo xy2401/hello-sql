@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/sql-server/vectors/search.sql",
+    "language": "mssqlserver",
+    "version": "2022 CU14 (16.0.4135.4)",
+    "versionArgv": [
+      "sh",
+      "-ec",
+      "export SQLCMDPASSWORD=\"$MSSQL_SA_PASSWORD\"; exec /opt/mssql-tools18/bin/sqlcmd -S localhost -d tempdb -C -U sa -b -r 1 -W -s \"|\" -h -1 \"$@\"",
+      "sqlcmd",
+      "-Q",
+      "SET NOCOUNT ON; SELECT CONVERT(varchar(60), SERVERPROPERTY('ProductVersion'))"
+    ],
+    "argv": [
+      "sh",
+      "-ec",
+      "export SQLCMDPASSWORD=\"$MSSQL_SA_PASSWORD\"; exec /opt/mssql-tools18/bin/sqlcmd -S localhost -d tempdb -C -U sa -b -r 1 -W -s \"|\" -h -1 \"$@\"",
+      "sqlcmd",
+      "-i",
+      "/src/search.sql"
+    ],
+    "files": [
+      {
+        "file": "demos/sql-server/vectors/search.sql",
+        "mount": "src/search.sql",
+        "sha256": "e7f4d0accd3d7045537da4066e80857f2c5f634228bea7607ec4be6d8040a94c"
+      },
+      {
+        "file": "demos/sql-server/vectors/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "ea28fe15d11cd2be8ff1d914741a5d7542f122c71cf5267399fd86d788014ace"
+      },
+      {
+        "file": "demos/vectors/movie-reference.json",
+        "mount": "fixtures/movie-reference.json",
+        "sha256": "d1851bc84196047131ddba279ff821d0bbe3539a71ce46eb7594c7246a99e9af"
+      }
+    ],
+    "sourceSha256": "e7f4d0accd3d7045537da4066e80857f2c5f634228bea7607ec4be6d8040a94c"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "016b7591ccec8750a94b7a10fb94c5fdd2310231",
+    "sourceDirty": false,
+    "toolSha": "4bc2edffa5d325929d88ee6df3fd4a7c0396c41f",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "mcr.microsoft.com/mssql/server@sha256:c1aa8afe9b06eab64c9774a4802dcd032205d1be785b1fd51e1c0151e7586b74",
+  "imageId": "sha256:004f8fbb046cd906f39ce3042e0ade32760907acc60a5acc8bfe2c3623c72937",
+  "capturedAt": "2026-12-20T12:10:43.867Z",
+  "versionResult": {
+    "stdout": "16.0.4135.4\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1125
+  },
+  "programResult": {
+    "stdout": "3403|3278\n0|0|492|9.5164639248980776e-001\n0|0|2437|9.2564983194487716e-001\n0|0|3130|9.1999267802728657e-001\n0|0|2735|9.1761840535339900e-001\n0|0|1102|9.1415668289044727e-001\n0|2000|2437|9.2564983194487716e-001\n0|2000|3130|9.1999267802728657e-001\n0|2000|2735|9.1761840535339900e-001\n0|2000|2613|9.1034767185261800e-001\n0|2000|1893|9.0648937922746342e-001\n1|0|344|9.2909268339302975e-001\n1|0|285|9.1955634193729296e-001\n1|0|130|9.1742124318965135e-001\n1|0|502|9.1677483888775790e-001\n1|0|220|9.1606708740156706e-001\n1|2000|2452|9.1574421311030263e-001\n1|2000|1528|9.0654565001284437e-001\n1|2000|2705|9.0105798368236290e-001\n1|2000|1712|8.9346753456104933e-001\n1|2000|1505|8.9275679551188103e-001\n2190|0|1506|9.5800011732485191e-001\n2190|0|748|9.4497476707938688e-001\n2190|0|2603|9.4333892810690723e-001\n2190|0|3072|9.3551231946479496e-001\n2190|0|1850|9.3109188703022439e-001\n2190|2000|1506|9.5800011732485191e-001\n2190|2000|2603|9.4333892810690723e-001\n2190|2000|3072|9.3551231946479496e-001\n2190|2000|1850|9.3109188703022439e-001\n2190|2000|3020|9.2510338869381936e-001\n2711|0|1043|9.1429131871331126e-001\n2711|0|603|9.1353401527352962e-001\n2711|0|1|9.1034767185261800e-001\n2711|0|2620|9.0821124898637606e-001\n2711|0|87|8.9959629858116430e-001\n2711|2000|2620|9.0821124898637606e-001\n2711|2000|1529|8.9427175390419600e-001\n2711|2000|2945|8.9184351672241036e-001\n2711|2000|2410|8.8807855640445910e-001\n2711|2000|1525|8.8769365936508327e-001\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 11256
+  },
+  "assertions": [
+    "runtime-version",
+    "ordinary-sql-movie-ranking-with-year-filter"
+  ],
+  "outputSha256": "d03deb6a0bcc460c992673d8dc348621dbb455ae746cc03a429386058d2723b9",
+  "recordSha256": "b723cfac192b5c62af0f3e48e8022d261174f8a244c499dc548a2bb6b6b877d3"
+}

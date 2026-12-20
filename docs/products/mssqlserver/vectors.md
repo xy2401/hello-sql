@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import VectorEvidence from '../../.vitepress/theme/components/VectorEvidence.vue'
+</script>
+
 # SQL Server 向量存储与检索
 
 ## 类型与版本 {#storage}
@@ -29,8 +33,12 @@ ORDER BY distance, id;
 
 ## 电影检索与验证 {#movies}
 
-本样本是 2,048 维 float32，超过默认列的上限。不要直接截掉后 50 维。若明确选择 float16 转换或另一套低维模型，需要记录新输入摘要、量化误差和独立参考答案。
+**普通 SQL 精算**。本次使用 SQL Server 2022 CU14，将完整数组导入 `varchar(max)`，由 [OPENJSON](https://learn.microsoft.com/en-us/sql/t-sql/functions/openjson-transact-sql?view=sql-server-ver16) 展开并按从零开始的坐标键对齐，用 `float` 累加点积和平方和。每行核对 2,048 个有效坐标，未截断末尾 50 维或改用半精度。本次没有执行上面 SQL Server 2025 的 `VECTOR`、`VECTOR_DISTANCE` 或向量索引语法。
 
-本产品尚无这批电影的实测记录。上面的语句用于说明接口与执行条件，不能据此推断检索耗时或召回率。
+<VectorEvidence product="mssqlserver" />
+
+### 采集源码
+
+<<< ../../../demos/sql-server/vectors/search.sql
 
 [向量能力与版本](/matrix/vector-support) · [比较查询与混合检索](/matrix/vector-queries) · [电影检索实测](/matrix/vector-benchmark)

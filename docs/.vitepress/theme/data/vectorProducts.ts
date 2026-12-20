@@ -10,12 +10,12 @@ export type VectorEntry = {
 
 const entries: VectorEntry[] = [
   { id: 'postgresql', access: '扩展模块', storage: 'vector / halfvec', order: '<=> 距离 ↑', requirement: 'pgvector · HNSW 或 IVFFlat' },
-  { id: 'mysql', access: '部署受限', storage: 'VECTOR', order: 'DISTANCE 距离 ↑', requirement: '9.0 起有类型，距离函数核对 HeatWave' },
+  { id: 'mysql', access: '部署受限', storage: 'VECTOR', order: 'DISTANCE 距离 ↑', requirement: '9.0 起有类型，距离函数核对部署。实测用 8.4 JSON_TABLE' },
   { id: 'mariadb', access: '内置类型', storage: 'VECTOR', order: 'VEC_DISTANCE_COSINE ↑', requirement: '11.7 起 · VECTOR INDEX' },
   { id: 'sqlite', access: '数组与函数', storage: 'JSON / BLOB', order: 'json_each 展开计算', requirement: '样本用 SQL 扫描，可选 sqlite-vec' },
   { id: 'duckdb', access: '数组与函数', storage: 'FLOAT[n]', order: 'array_cosine_similarity ↓', requirement: '数组精确计算，可选 VSS 扩展' },
   { id: 'oracle', access: '内置类型', storage: 'VECTOR', order: 'VECTOR_DISTANCE ↑', requirement: 'AI Vector Search · HNSW 或 IVF' },
-  { id: 'sql-server', access: '内置类型', storage: 'VECTOR', order: 'VECTOR_DISTANCE ↑', requirement: 'SQL Server 2025 · 向量索引预览' },
+  { id: 'sql-server', access: '内置类型', storage: 'VECTOR', order: 'VECTOR_DISTANCE ↑', requirement: '2025 支持 VECTOR，实测用 2022 OPENJSON' },
   { id: 'clickhouse', access: '数组与函数', storage: 'Array(Float32)', order: 'cosineDistance ↑', requirement: 'MergeTree · vector_similarity' },
   { id: 'doris', access: '数组与函数', storage: 'ARRAY<FLOAT>', order: 'COSINE_DISTANCE ↑', requirement: '3.x 精确计算，4.x 提供 ANN' },
   { id: 'starrocks', access: '数组与函数', storage: 'ARRAY<FLOAT>', order: 'cosine_similarity ↓', requirement: '区分精确函数与近似向量索引' },

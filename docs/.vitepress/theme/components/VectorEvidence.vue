@@ -51,7 +51,9 @@ async function choose(slug: string, exact: boolean) {
     <div ref="controls" class="movie-controls">
       <label v-if="!product">数据库
         <select v-model="selection" @change="approximate = false">
-          <option v-for="item in products" :key="item.slug" :value="item.slug">{{ item.name }}</option>
+          <option v-for="item in products" :key="item.slug" :value="item.slug">
+            {{ item.name }}{{ data.records[item.slug]?.method === 'ordinary-sql' ? ' · 普通 SQL 精算' : '' }}
+          </option>
         </select>
       </label>
       <label>查询电影
@@ -79,7 +81,7 @@ async function choose(slug: string, exact: boolean) {
     </p>
     <p aria-live="polite" class="movie-result">
       {{ query.title }} · {{ since ? '2000 年起' : '全部年份' }} ·
-      {{ report ? modeName[report.mode] : '精确计算' }} ·
+      {{ report ? modeName[report.mode] : record.method === 'ordinary-sql' ? '普通 SQL 精算' : '精确计算' }} ·
       命中参考前五名 {{ hits.filter(hit => hit.film).length }} / {{ expect.length }}
     </p>
     <table>
@@ -95,7 +97,10 @@ async function choose(slug: string, exact: boolean) {
     </table>
     <p v-if="report">本模式在所选年份范围的 4 部查询电影上，平均 Recall@5 为 {{ percent(report.recall) }}。
       {{ report.count }} 次计时的 P50 为 {{ report.p50.toFixed(2) }} ms，P95 为 {{ report.p95.toFixed(2) }} ms。</p>
-    <p v-else>这份记录验证了 8 组排名与分数，未采集逐次查询耗时。</p>
+    <p v-else>
+      <template v-if="record.method === 'ordinary-sql'">在数据库中展开 JSON 坐标并计算余弦，未调用原生向量函数或向量索引。</template>
+      这份记录验证了 {{ record.ranking?.length }} 组排名与分数，未采集逐次查询耗时。
+    </p>
     <p v-if="record.details?.indexed">采集时服务报告 {{ record.details.indexed }} 条向量已建索引。单次请求的实际执行路径取决于查询规划器。</p>
     <a v-if="!product" :href="withBase('/products/' + current.slug + '/vectors#movies')">查看 {{ current.name }} 采集源码 →</a>
     <details>

@@ -11,6 +11,8 @@ import VectorEvidence from '../.vitepress/theme/components/VectorEvidence.vue'
 
 用同一份真实电影向量核对 {{ data.totals.products }} 款数据库的 {{ data.totals.rankings }} 组排名。切换数据库、查询电影和年份，比较每个位置的片名与分数。其中 {{ data.totals.approximate }} 款可以切换精确与近似结果。页面读取已验证的采集记录，选择选项不会连接外部数据库。
 
+本轮将 [MySQL 8.4](../products/mysql/vectors#movies) 和 [SQL Server 2022](../products/mssqlserver/vectors#movies) 单列为**普通 SQL 精算**。它们分别使用 `JSON_TABLE` 和 `OPENJSON` 展开坐标，直接计算点积和模长，未调用原生向量函数或 ANN 索引。SQLite 也使用 `json_each` 展开数组，详见[该产品的实测源码](../products/sqlite/vectors#movies)。
+
 <VectorEvidence />
 
 ## 样本与独立对照 {#dataset}
@@ -39,6 +41,7 @@ npm run collect:vectors -- doris starrocks oceanbase yugabytedb
 npm run collect:vectors -- redis valkey cassandra
 npm run collect:vectors -- mariadb cockroachdb tidb clickhouse timescaledb
 npm run collect:vectors -- neo4j elasticsearch opensearch oracle
+npm run collect:vectors -- mysql mssqlserver
 ```
 
 原始输出按产品保存在 `demos/<产品>/vectors/`。每次读取都验证源码、命令、输入文件与输出摘要。对照 [Hello Lang 的 19 份程序](https://github.com/xy2401/hello-lang/blob/main/docs/matrix/vector-movies.md)，可以复算 The Matrix 的全库前五名。
