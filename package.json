@@ -18,6 +18,7 @@
     "sync:sql-samples": "node scripts/sync-sql-samples.mjs",
     "sync:browser-samples": "node scripts/capture-browser-samples.mjs",
     "collect:manuals": "node scripts/collect-manuals.mjs",
+    "collect:vectors": "node scripts/collect-vectors.mjs",
     "collect:tooling": "node scripts/collect-tooling.js",
     "collect:docker": "node scripts/initialize-docker-evidence.js && node scripts/collect-docker-catalog.js",
     "check:docker-catalog": "node scripts/check-docker-catalog.js",

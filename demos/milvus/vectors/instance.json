@@ -1,0 +1,72 @@
+{
+  "refs": {
+    "server": "docker.io/milvusdb/milvus@sha256:bbfb5fbf0883e7479579af448328f1da3e5f5c61faf80e3387ce307fa86cee5c",
+    "python": "docker.io/library/python@sha256:2c941e860699f878900b0edc2403613c234d4b32eda3cc9fa7036991a2a63c4a"
+  },
+  "runtime": "db",
+  "client": "python",
+  "services": {
+    "db": {
+      "image": "server",
+      "command": [
+        "milvus",
+        "run",
+        "standalone"
+      ],
+      "environment": {
+        "ETCD_USE_EMBED": "true",
+        "ETCD_DATA_DIR": "/var/lib/milvus/etcd",
+        "ETCD_CONFIG_PATH": "/src/embedEtcd.yaml",
+        "COMMON_STORAGETYPE": "local",
+        "DEPLOY_MODE": "STANDALONE"
+      },
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ]
+      ]
+    },
+    "python": {
+      "image": "python",
+      "command": [
+        "sleep",
+        "infinity"
+      ],
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ]
+    }
+  },
+  "probe": [
+    "python",
+    "-c",
+    "import urllib.request; urllib.request.urlopen('http://db:9091/healthz', timeout=4)"
+  ],
+  "versionArgv": [
+    "bash",
+    "-ec",
+    "curl -fsS http://127.0.0.1:9091/metrics | grep -E '(^milvus_build_info|^milvus_.*version|3\\.0\\.7)' | head -8"
+  ],
+  "argv": [
+    "python",
+    "-B",
+    "/src/search.py"
+  ],
+  "queryRows": [
+    0,
+    1,
+    2190,
+    2711
+  ]
+}

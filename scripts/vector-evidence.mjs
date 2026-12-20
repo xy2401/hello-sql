@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { readExample } from './shared-capture/examples/record.mjs'
+import { checkMeasurements, checkTop, datasetFile, datasetMount } from './shared-capture/vectors/validation.mjs'
+import { manuals } from './manual-evidence.mjs'
+
+// Exactness is specified here, not inferred from a high measured recall.
+export const engines = {
+  qdrant: { modes: { exact: true, hnsw: false } },
+  milvus: { modes: { flat: true } },
+  mongodb: { modes: { exact: true, ann: false }, file: 'search.js', runtime: ['8.0.40', /^MongoDB 8\.0\.40\b/m] },
+  surrealdb: { modes: { cosine: true } },
+}
+
+// CLI results contain the actual database row counts and ordered scores. Run
+// time for a whole import process is not a per-query latency measurement.
+function checkSql(stdout, ref) {
+  const lines = stdout.trim().split(/\r?\n/).map(line => line.trim().split(/[,\s|]+/).map(Number))
+  assert.deepEqual(lines.shift(), [ref.documents, ref.films], 'Unexpected table size')
+  const queries = []
+  for (const query of ref.queries) {
+    for (const minYear of [0, 2000]) {
+      const top = lines.splice(0, 5).map(values => {
+        assert.equal(values.length, 4)
+        assert.deepEqual(values.slice(0, 2), [query.row, minYear])
+        return values.slice(2)
+      })
+      checkTop(top, minYear ? query.recent : query.top)
+      queries.push({ row: query.row, minYear, top })
+    }
+  }
+  assert.equal(lines.length, 0)
+  return queries
+}
+
+export function vectorTask(root, id) {
+  assert(Object.hasOwn(engines, id), 'Unknown vector example ' + id)
+  const { modes, file = modes ? 'search.py' : 'search.sql', runtime = manuals[id] } = engines[id]
+  const [version, pattern] = runtime
+  const dir = 'demos/' + id + '/vectors/'
+  const read = name => JSON.parse(fs.readFileSync(path.join(root, name), 'utf8'))
+  const spec = read(dir + 'instance.json')
+  const ref = read(datasetFile)
+  const extraFiles = [
+    { file: dir + 'instance.json', mount: 'src/instance.json' },
+    { file: datasetFile, mount: datasetMount },
+  ]
+  if (file === 'search.py') extraFiles.push({ file: 'scripts/shared-capture/vectors/movie_probe.py', mount: 'src/movie_probe.py' })
+  if (id === 'milvus') extraFiles.push({ file: 'demos/milvus/manual/embedEtcd.yaml', mount: 'src/embedEtcd.yaml' })
+  const imageRef = spec.services ? spec.refs[spec.services[spec.runtime].image] : spec.image
+  function parse(stdout) {
+    if (!modes) return { ranking: checkSql(stdout, ref) }
+    const result = JSON.parse(stdout)
+    if (id === 'qdrant') assert(result.details.indexed > 0, 'No indexed vectors')
+    return { reports: checkMeasurements(result, ref, modes), details: result.details }
+  }
+  return {
+    repository: 'hello-sql', language: id, sourceFile: dir + file, version, imageRef,
+    versionArgv: spec.versionArgv, argv: spec.argv, service: Boolean(spec.services),
+    dataset: datasetMount, extraFiles, parse, assertion: 'movie-ranking-with-year-filter',
+    assertVersion(value) { assert.match(value, pattern, id + ': unexpected engine version') },
+    assertOutput(stdout, stderr) {
+      assert.doesNotMatch(stderr, /^(?:ERROR[: ]|Error:|Traceback \(|Parser Error:|Runtime error)/mi)
+      parse(stdout)
+    },
+  }
+}
+
+export function vectorResult(root, id) {
+  const task = vectorTask(root, id)
+  const result = readExample(root, task)
+  if (!result) return null
+  assert.equal(result.imageRef, task.imageRef)
+  assert(!result.sourceDirty && !result.toolDirty, id + ': uncommitted source or collector')
+  const { runtime, execution, engine, sourceSha, toolSha, imageRef, capturedAt, imageId } = result
+  return { id, version: task.version, sourceFile: task.sourceFile, runtime, execution,
+    engine, sourceSha, toolSha, imageRef, capturedAt, imageId, ...task.parse(result.output) }
+}

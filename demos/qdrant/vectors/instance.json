@@ -1,0 +1,55 @@
+{
+  "refs": {
+    "server": "docker.io/qdrant/qdrant@sha256:709bd2656bb929b745a956260f61a6395d09f8eed72c5bf2131985ae70f95974",
+    "python": "docker.io/library/python@sha256:2c941e860699f878900b0edc2403613c234d4b32eda3cc9fa7036991a2a63c4a"
+  },
+  "runtime": "db",
+  "client": "python",
+  "services": {
+    "db": {
+      "image": "server",
+      "environment": {
+        "QDRANT__TELEMETRY_DISABLED": "true"
+      }
+    },
+    "python": {
+      "image": "python",
+      "command": [
+        "sleep",
+        "infinity"
+      ],
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ]
+    }
+  },
+  "probe": [
+    "python",
+    "-c",
+    "import urllib.request; urllib.request.urlopen('http://db:6333/readyz', timeout=4)"
+  ],
+  "versionArgv": [
+    "/qdrant/qdrant",
+    "--version"
+  ],
+  "argv": [
+    "python",
+    "-B",
+    "/src/search.py"
+  ],
+  "queryRows": [
+    0,
+    1,
+    2190,
+    2711
+  ]
+}
