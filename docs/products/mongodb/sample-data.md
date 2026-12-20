@@ -9,7 +9,7 @@ MongoDB 官方提供 **Atlas Sample Datasets**，包含电影、餐馆、房源�
 | 数据库 | 主要集合 | 内容与练习方向 |
 | --- | --- | --- |
 | `sample_restaurants` | `restaurants`、`neighborhoods` | 餐馆与社区；条件查询、地址子文档、评分数组、地理空间数据 |
-| `sample_mflix` | `movies`、`comments`、`theaters`、`users` | 电影、评论与影院；筛选、聚合、关联查询 |
+| `sample_mflix` | `movies`、`embedded_movies`、`comments`、`theaters`、`users` | 电影、评论与影院，支持筛选、聚合、关联和[基于现成向量的相似电影检索](./sample-data-ops#search-capture) |
 | `sample_airbnb` | `listingsAndReviews` | 房源与评价；嵌套文档、数组、地理位置 |
 | `sample_supplies` | `sales` | 办公用品销售；订单项数组、销售统计 |
 | `sample_analytics` | `accounts`、`customers`、`transactions` | 模拟金融业务；账户、客户与交易关系 |

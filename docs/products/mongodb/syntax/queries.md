@@ -145,7 +145,25 @@ db.movies.find(
 
 ### 向量检索与按 ID 补全 {#vector}
 
-先看[向量检索的输入](../sample-data-ops?example=16-vector-search)。`$vectorSearch` 需要向量索引和实际查询向量，本批采集跳过了这一步。
+[案例 16](../sample-data-ops?example=16-vector-search) 的 `queryVector` 可以直接取自电影样本。先在已支持 Vector Search 的部署上为 `sample_mflix.embedded_movies` 创建 `vector_index`，将 `plot_embedding_voyage_3_large` 设为 2048 维、相似度为 `cosine` 的向量字段。等待索引就绪后，在 mongosh 中执行下列查询。
+
+```javascript
+const movies = db.getSiblingDB('sample_mflix').embedded_movies;
+const seed = movies.findOne({ _id: ObjectId('573a139bf29313caabcf3d23') });
+const path = 'plot_embedding_voyage_3_large';
+const queryVector = Array.from(seed[path].toFloat32Array());
+if (queryVector.length !== 2048 || !queryVector.every(Number.isFinite)) {
+  throw new Error('向量不符合本次索引的要求');
+}
+movies.aggregate([
+  { $vectorSearch: { index: 'vector_index', path, queryVector, numCandidates: 100, limit: 5 } },
+  { $project: { title: 1, year: 1, score: { $meta: 'vectorSearchScore' } } }
+]).toArray();
+```
+
+这段代码在原管道的投影中增加了片名和年份。用电影本身做检索条件，通常能找到它自己。要推荐其他电影，可以多取候选，再用 `$match` 排除种子 ID，并处理重复记录。对照[精确检索与全量复算](../sample-data-ops#search-capture)。
+
+官方资料见 [MFlix 向量字段](https://www.mongodb.com/docs/manual/sample-data/sample-mflix/)、[向量索引与相似度](https://www.mongodb.com/docs/vector-search/indexes/vector-search-type/)和 [ANN、ENN 查询](https://www.mongodb.com/docs/vector-search/query/aggregation-stages/vector-search-stage/)。
 
 [按 ID 补全电影](../sample-data-ops?example=17-vector-hydration) 使用预先选定的三个 ID。管道先用 `$match` 和 `$in` 找出文档，再用 `$project` 提取片名等字段。这里采集到的是补全结果，不能用它判断向量检索的召回率或排名。
 

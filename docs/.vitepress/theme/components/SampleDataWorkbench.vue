@@ -8,6 +8,8 @@ import {
   parseSampleDataset,
   sampleResultTable,
   sampleStatusLabels,
+  withSupplement,
+  type SampleSupplement,
   type SampleDataset,
   type SampleLanguage,
 } from '../data/sampleData';
@@ -24,7 +26,7 @@ const LANGUAGE_LABELS: Record<SampleLanguage, string> = {
   redis: 'CLI 命令',
 };
 
-const props = defineProps<{ datasetUrl: string }>();
+const props = defineProps<{ datasetUrl: string; supplement?: SampleSupplement }>();
 const uid = useId();
 const dataset = shallowRef<SampleDataset>();
 const loading = ref(true);
@@ -48,6 +50,8 @@ const filtered = computed(() => {
     && (!keyword || [item.title, item.operation, item.query, ...item.notes].join(' ').toLowerCase().includes(keyword)));
 });
 const selected = computed(() => filtered.value.find(item => item.id === selectedId.value));
+const isSupplement = (id: string) => props.supplement?.examples.some(item => item.id === id);
+const supplementSource = computed(() => selected.value && isSupplement(selected.value.id) ? props.supplement : undefined);
 const recordedCount = computed(() => dataset.value?.examples.filter(item => item.status === 'passed').length ?? 0);
 const table = computed(() => selected.value?.status === 'passed' ? sampleResultTable(selected.value.result!) : { columns: [], rows: [] });
 const pageCount = computed(() => Math.max(1, Math.ceil(table.value.rows.length / pageSize)));
@@ -115,7 +119,7 @@ async function load() {
     ]);
     if (!response.ok) throw new Error(`示例数据请求失败（HTTP ${response.status}）。`);
     if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('示例数据响应不是 JSON。');
-    const value = parseSampleDataset(await response.json());
+    const value = withSupplement(parseSampleDataset(await response.json()), props.supplement);
     if (request !== current || current.signal.aborted) return;
     const chapters = (syntax as Record<string, SampleLinks>)[value.id];
     if (!chapters || value.examples.some(item => !Object.hasOwn(chapters, item.id))) {
@@ -179,13 +183,13 @@ onBeforeUnmount(() => {
       <template v-else-if="dataset">
         <header class="sample-header">
           <h2 :title="dataset.description">{{ dataset.title }}</h2>
-          <span class="sample-recording">已采集 {{ recordedCount }} / {{ dataset.examples.length }}</span>
+          <span class="sample-recording">已采集 {{ recordedCount }} / {{ dataset.examples.length }}<template v-if="supplement"> · 含 {{ supplement.examples.length }} 项补测</template></span>
         </header>
 
         <div class="sample-filters">
           <label :for="`${uid}-search`"><span class="sample-sr-only">查找操作</span><input :id="`${uid}-search`" v-model="search" type="search" placeholder="搜索标题、语句或备注" /></label>
           <label :for="`${uid}-category`"><span class="sample-sr-only">操作分类</span><select :id="`${uid}-category`" v-model="category"><option value="">全部分类</option><option v-for="item in categories" :key="item" :value="item">{{ item }}</option></select></label>
-          <label :for="`${uid}-example`" class="sample-example-select"><span class="sample-sr-only">操作示例</span><select :id="`${uid}-example`" v-model="selectedId" :disabled="!filtered.length"><option v-if="!filtered.length" value="">没有匹配的操作</option><option v-for="item in filtered" :key="item.id" :value="item.id">{{ item.title }}{{ item.status === 'passed' ? '' : ` · ${sampleStatusLabels[item.status]}` }}</option></select></label>
+          <label :for="`${uid}-example`" class="sample-example-select"><span class="sample-sr-only">操作示例</span><select :id="`${uid}-example`" v-model="selectedId" :disabled="!filtered.length"><option v-if="!filtered.length" value="">没有匹配的操作</option><option v-for="item in filtered" :key="item.id" :value="item.id">{{ item.title }}{{ isSupplement(item.id) ? ' · 补测' : item.status === 'passed' ? '' : ` · ${sampleStatusLabels[item.status]}` }}</option></select></label>
           <div class="sample-step"><button type="button" aria-label="上一个操作" :disabled="!selected || selected.id === filtered[0]?.id" @click="adjacent(-1)">←</button><button type="button" aria-label="下一个操作" :disabled="!selected || selected.id === filtered[filtered.length - 1]?.id" @click="adjacent(1)">→</button></div>
         </div>
 
@@ -197,7 +201,12 @@ onBeforeUnmount(() => {
           </section>
 
           <section class="sample-pane" aria-label="已采集的查询结果">
-            <div class="sample-pane-heading"><div class="sample-pane-label"><h3>查询结果</h3><span class="sample-status" :class="selected.status">{{ sampleStatusLabels[selected.status] }}</span><span v-if="selected.status === 'passed'">{{ table.rows.length }} 行 · {{ table.columns.length }} 列</span><span v-if="execution?.durationMs !== undefined" class="sample-duration" title="容器内实测执行耗时">{{ formatSampleDuration(execution.durationMs) }}</span></div><div class="sample-result-actions"><div class="sample-view-switch" role="group" aria-label="结果视图"><button type="button" :aria-pressed="view === 'table'" :disabled="selected.status !== 'passed'" @click="view = 'table'">表格</button><button type="button" :aria-pressed="view === 'json'" :disabled="selected.status !== 'passed'" @click="view = 'json'">JSON</button><button v-if="planDisplay" type="button" :aria-pressed="view === 'plan'" @click="view = 'plan'">执行计划</button></div><button v-if="selected.status === 'passed'" type="button" @click="copy(view === 'plan' && planDisplay ? 'plan' : 'result')">{{ view === 'plan' && planDisplay ? '复制计划' : '复制 JSON' }}</button></div></div>
+            <div class="sample-pane-heading"><div class="sample-pane-label"><h3>查询结果</h3><span class="sample-status" :class="selected.status">{{ supplementSource ? '补测通过' : sampleStatusLabels[selected.status] }}</span><span v-if="selected.status === 'passed'">{{ table.rows.length }} 行 · {{ table.columns.length }} 列</span><span v-if="execution?.durationMs !== undefined" class="sample-duration" title="容器内实测执行耗时">{{ formatSampleDuration(execution.durationMs) }}</span></div><div class="sample-result-actions"><div class="sample-view-switch" role="group" aria-label="结果视图"><button type="button" :aria-pressed="view === 'table'" :disabled="selected.status !== 'passed'" @click="view = 'table'">表格</button><button type="button" :aria-pressed="view === 'json'" :disabled="selected.status !== 'passed'" @click="view = 'json'">JSON</button><button v-if="planDisplay" type="button" :aria-pressed="view === 'plan'" @click="view = 'plan'">执行计划</button></div><button v-if="selected.status === 'passed'" type="button" @click="copy(view === 'plan' && planDisplay ? 'plan' : 'result')">{{ view === 'plan' && planDisplay ? '复制计划' : '复制 JSON' }}</button></div></div>
+            <div v-if="supplementSource" class="sample-execution-meta" aria-label="补测来源">
+              <strong>{{ supplementSource.engine }}</strong>
+              <span>{{ supplementSource.capturedAt.slice(0, 10) }} · 原批次已跳过</span>
+              <a href="#search-capture">核对实测范围</a>
+            </div>
             <div v-if="execution && (execution.summary || execution.metrics?.length)" class="sample-execution-meta" aria-label="执行计划摘要与指标">
               <span v-if="execution.summary" class="sample-exec-summary">{{ execution.summary }}</span>
               <span v-for="metric in execution.metrics" :key="metric.label" class="sample-exec-metric"><strong>{{ metric.label }}</strong> {{ formatSampleMetric(metric) }}</span>
@@ -219,7 +228,7 @@ onBeforeUnmount(() => {
         <p v-else class="sample-empty">没有匹配的操作，请调整搜索词或分类。</p>
 
         <div class="sample-footer"><span>已保存的采集结果 · 嵌套内容见 JSON · — 表示缺少字段</span><span role="status" aria-live="polite">{{ copyMessage }}</span></div>
-        <details class="sample-source"><summary>采集来源与许可<span>{{ dataset.source.engine }} · {{ dataset.source.recordedAt.slice(0, 10) }}</span></summary><p><a :href="dataset.source.url" target="_blank" rel="noopener noreferrer">{{ dataset.source.label }}</a></p><p v-if="dataset.source.repository">上游：<a :href="dataset.source.repository" target="_blank" rel="noopener noreferrer">{{ dataset.source.repository }}</a><br />提交：<code>{{ dataset.source.commit }}</code></p><p v-if="dataset.source.license">许可：<a v-if="dataset.source.licenseUrl" :href="withBase(dataset.source.licenseUrl)" target="_blank" rel="noopener noreferrer">{{ dataset.source.license }}</a><span v-else>{{ dataset.source.license }}</span></p><p v-if="dataset.source.note">{{ dataset.source.note }}</p><template v-if="queryDisplay.comments"><strong>当前语句注释（复制语句时一并保留）</strong><pre>{{ queryDisplay.comments }}</pre></template></details>
+        <details class="sample-source"><summary>采集来源与许可<span>{{ supplementSource?.engine ?? dataset.source.engine }} · {{ (supplementSource?.capturedAt ?? dataset.source.recordedAt).slice(0, 10) }}</span></summary><p v-if="supplementSource">本项使用独立采集的查询结果。原始语句与许可来自下列来源。</p><p><a :href="dataset.source.url" target="_blank" rel="noopener noreferrer">{{ dataset.source.label }}</a></p><p v-if="dataset.source.repository">上游：<a :href="dataset.source.repository" target="_blank" rel="noopener noreferrer">{{ dataset.source.repository }}</a><br />提交：<code>{{ dataset.source.commit }}</code></p><p v-if="dataset.source.license">许可：<a v-if="dataset.source.licenseUrl" :href="withBase(dataset.source.licenseUrl)" target="_blank" rel="noopener noreferrer">{{ dataset.source.license }}</a><span v-else>{{ dataset.source.license }}</span></p><p v-if="dataset.source.note">{{ dataset.source.note }}</p><template v-if="queryDisplay.comments"><strong>当前语句注释（复制语句时一并保留）</strong><pre>{{ queryDisplay.comments }}</pre></template></details>
       </template>
     </section>
   </ClientOnly>

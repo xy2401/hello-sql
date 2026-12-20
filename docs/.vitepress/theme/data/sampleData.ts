@@ -144,6 +144,34 @@ export function parseSampleDataset(value: unknown): SampleDataset {
   return value as unknown as SampleDataset;
 }
 
+export interface SampleSupplement {
+  datasetId: string;
+  sourceRunId: string;
+  engine: string;
+  capturedAt: string;
+  examples: Array<{ id: string; inputSha256: string; result: JsonValue; notes: string[] }>;
+}
+
+// Keep the archived batch intact. Only previously skipped expressions with the
+// same source run and input digest can receive a separately verified result.
+export function withSupplement(dataset: SampleDataset, supplement?: SampleSupplement): SampleDataset {
+  if (!supplement) return dataset;
+  const rows = new Map(supplement.examples.map(item => [item.id, item]));
+  if (dataset.id !== supplement.datasetId || dataset.source.runId !== supplement.sourceRunId ||
+      rows.size !== supplement.examples.length || !rows.size) throw new Error('补测与原始批次不一致。');
+  const examples = dataset.examples.map(item => {
+    const extra = rows.get(item.id);
+    if (!extra) return item;
+    if (item.status !== 'skipped' || !item.inputSha256 || item.inputSha256 !== extra.inputSha256 ||
+        !isJsonValue(extra.result)) throw new Error('补测与原始语句不一致。');
+    rows.delete(item.id);
+    const { reason: _reason, ...original } = item;
+    return { ...original, status: 'passed' as const, result: extra.result, notes: extra.notes };
+  });
+  if (rows.size) throw new Error('补测没有对应的原始语句。');
+  return { ...dataset, examples };
+}
+
 export interface SampleTable {
   columns: Array<{ id: string; label: string }>;
   rows: Array<Array<JsonValue | undefined>>;

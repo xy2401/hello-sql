@@ -9,7 +9,8 @@ import { sampleStatusLabels } from '../../.vitepress/theme/data/sampleData';
 const products = [...new Set(data.map(row => row.product))];
 const categories = [...new Set(data.map(row => row.category))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
 const languages = [...new Set(data.map(row => row.language))].sort();
-const captured = data.filter(row => row.status === 'passed').length;
+const captured = data.filter(row => row.status === 'passed' || row.supplemented).length;
+const supplemented = data.filter(row => row.supplemented).length;
 const query = ref('');
 const product = ref('');
 const category = ref('');
@@ -31,7 +32,8 @@ const matches = computed(() => {
     if (product.value && product.value !== item.product) return false;
     if (category.value && category.value !== item.category) return false;
     if (language.value && language.value !== item.language) return false;
-    if (evidence.value === 'plan' ? !item.hasPlan : evidence.value && evidence.value !== item.status) return false;
+    const status = item.supplemented ? 'passed' : item.status;
+    if (evidence.value === 'plan' ? !item.hasPlan : evidence.value && evidence.value !== status) return false;
     const haystack = [item.title, item.category, item.product, item.language, item.keywords].join(' ').toLowerCase().replace(/top[- ]n/g, 'topn');
     return words.every(word => haystack.includes(word));
   });
@@ -66,7 +68,7 @@ onMounted(() => {
 
 <template>
   <div class="catalog">
-    <div class="summary">历史记录 · {{ products.length }} 个产品 · {{ data.length }} 个案例 · {{ captured }} 个已采集 · {{ data.length - captured }} 个未采集</div>
+    <div class="summary">历史记录 · {{ products.length }} 个产品 · {{ data.length }} 个案例 · {{ captured }} 个已采集（含 {{ supplemented }} 项补测） · {{ data.length - captured }} 个未采集</div>
     <div class="filters">
       <input v-model="query" type="search" placeholder="搜索标题或关键字，如 Top-N、JOIN" aria-label="搜索案例">
       <select v-model="product" aria-label="数据库产品">
@@ -103,7 +105,7 @@ onMounted(() => {
       <span><DatabaseLogo :id="item.brand" :size="26" />{{ item.product }}</span>
       <div>
         <a :href="withBase(item.href)">{{ item.title }}</a>
-        <small>{{ item.category }} · {{ item.language.toUpperCase() }} · {{ sampleStatusLabels[item.status] }}</small>
+        <small>{{ item.category }} · {{ item.language.toUpperCase() }} · {{ item.supplemented ? '补测通过' : sampleStatusLabels[item.status] }}</small>
       </div>
       <a v-if="item.hasPlan" class="plan" :href="withBase(item.href + '&view=plan')">执行计划 ↗</a>
     </article>
