@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/sqlite/vectors/search.sql",
+    "language": "sqlite",
+    "version": "3.53.4",
+    "versionArgv": [
+      "sqlite3",
+      "--version"
+    ],
+    "argv": [
+      "sqlite3",
+      "-bail",
+      "-csv",
+      "-noheader",
+      ":memory:",
+      ".read /src/search.sql"
+    ],
+    "files": [
+      {
+        "file": "demos/sqlite/vectors/search.sql",
+        "mount": "src/search.sql",
+        "sha256": "2883c8132b19163a9ecb6a2c088b46609df0d76c516481329bf8024876c718da"
+      },
+      {
+        "file": "demos/sqlite/vectors/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "edc49c3d6e7ec5fd5ffcbf43792c5a67f85fd0844a10c2c8ec393a45d02e278e"
+      },
+      {
+        "file": "demos/vectors/movie-reference.json",
+        "mount": "fixtures/movie-reference.json",
+        "sha256": "d1851bc84196047131ddba279ff821d0bbe3539a71ce46eb7594c7246a99e9af"
+      }
+    ],
+    "sourceSha256": "2883c8132b19163a9ecb6a2c088b46609df0d76c516481329bf8024876c718da"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "1673bccb431c13d5b509ec062a3c66651a9d9942",
+    "sourceDirty": false,
+    "toolSha": "0cf821c2ab8985c9a322c95b1ee818ecf6f28787",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/alpine/sqlite@sha256:45f075642d636d81f92d03068b4ca74d1b64e912f95189043f1d94e22c46bfd8",
+  "imageId": "sha256:fbcbf6c8af1d5bec38e8e75f2abedc67d7a2fa53a88f5cce98f02cf27a26c2ec",
+  "capturedAt": "2026-12-20T08:52:42.457Z",
+  "versionResult": {
+    "stdout": "3.53.4 2026-07-24 19:02:57 bf7c7f30031888f4e796e429ab3978879485813aaca6f641c7b33e4e09459bcc (64-bit)\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1205
+  },
+  "programResult": {
+    "stdout": "3403|3278\n0|0|492|0.95164639248980865\n0|0|2437|0.92564983194487815\n0|0|3130|0.91999267802728646\n0|0|2735|0.91761840535340067\n0|0|1102|0.91415668289044727\n0|2000|2437|0.92564983194487815\n0|2000|3130|0.91999267802728646\n0|2000|2735|0.91761840535340067\n0|2000|2613|0.91034767185261822\n0|2000|1893|0.90648937922746264\n1|0|344|0.92909268339302864\n1|0|285|0.91955634193729174\n1|0|130|0.91742124318965179\n1|0|502|0.91677483888775768\n1|0|220|0.91606708740156673\n1|2000|2452|0.91574421311030241\n1|2000|1528|0.90654565001284504\n1|2000|2705|0.90105798368236334\n1|2000|1712|0.89346753456105021\n1|2000|1505|0.89275679551188003\n2190|0|1506|0.95800011732485224\n2190|0|748|0.94497476707938777\n2190|0|2603|0.94333892810690778\n2190|0|3072|0.93551231946479618\n2190|0|1850|0.93109188703022472\n2190|2000|1506|0.95800011732485224\n2190|2000|2603|0.94333892810690778\n2190|2000|3072|0.93551231946479618\n2190|2000|1850|0.93109188703022472\n2190|2000|3020|0.92510338869382069\n2711|0|1043|0.91429131871331126\n2711|0|603|0.91353401527352907\n2711|0|1|0.91034767185261822\n2711|0|2620|0.90821124898637617\n2711|0|87|0.89959629858116497\n2711|2000|2620|0.90821124898637617\n2711|2000|1529|0.89427175390419511\n2711|2000|2945|0.8918435167224108\n2711|2000|2410|0.88807855640445865\n2711|2000|1525|0.88769365936508282\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 3492
+  },
+  "assertions": [
+    "runtime-version",
+    "movie-ranking-with-year-filter"
+  ],
+  "outputSha256": "9b979a678d4222105445cde69a9963b1b800ef4f059ca2eb02cf4af79e6e869a",
+  "recordSha256": "8d7a7db061fd300b6576e4edc219180bdbe1bd933e95bd7a9b537bf3da0f9cee"
+}

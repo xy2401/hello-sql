@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/oceanbase/vectors/search.sql",
+    "language": "oceanbase",
+    "version": "4.3.5",
+    "versionArgv": [
+      "obclient",
+      "-h127.0.0.1",
+      "-P2881",
+      "-uroot@course",
+      "-A",
+      "-N",
+      "-B",
+      "--connect-timeout=6",
+      "-e",
+      "SELECT VERSION();"
+    ],
+    "argv": [
+      "obclient",
+      "-h127.0.0.1",
+      "-P2881",
+      "-uroot@course",
+      "-A",
+      "-N",
+      "-B",
+      "--connect-timeout=6",
+      "--local-infile=1"
+    ],
+    "files": [
+      {
+        "file": "demos/oceanbase/vectors/search.sql",
+        "mount": "src/search.sql",
+        "sha256": "7df80940cc20fbe46904d4f07a53fef6addd052b7e460e1801a976dce4597369"
+      },
+      {
+        "file": "demos/oceanbase/vectors/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "68040495f1e09ca09ceeb3c0d4e5815b740ed2d87fd27eb08b985fbea2f4d744"
+      },
+      {
+        "file": "demos/vectors/movie-reference.json",
+        "mount": "fixtures/movie-reference.json",
+        "sha256": "d1851bc84196047131ddba279ff821d0bbe3539a71ce46eb7594c7246a99e9af"
+      }
+    ],
+    "sourceSha256": "7df80940cc20fbe46904d4f07a53fef6addd052b7e460e1801a976dce4597369"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "1673bccb431c13d5b509ec062a3c66651a9d9942",
+    "sourceDirty": false,
+    "toolSha": "0cf821c2ab8985c9a322c95b1ee818ecf6f28787",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/oceanbase/oceanbase-ce@sha256:31086a6900c21c479c2bcd942b6a28c53b17a51f4e9b9eb8eafcc596adfcd2e3",
+  "imageId": "sha256:9048f3fe0269da8b40e4fb0885b003c99637fcd67e77cc114b199c01c21e6a06",
+  "capturedAt": "2026-12-20T08:55:19.752Z",
+  "versionResult": {
+    "stdout": "5.7.25-OceanBase_CE-v4.3.5.6\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1095
+  },
+  "programResult": {
+    "stdout": "3403\t3278\n0\t0\t492\t0.9516463991054537\n0\t0\t2437\t0.9256498825818857\n0\t0\t3130\t0.9199927091620246\n0\t0\t2735\t0.9176183935576492\n0\t0\t1102\t0.9141567060387024\n0\t2000\t2437\t0.9256498825818857\n0\t2000\t3130\t0.9199927091620246\n0\t2000\t2735\t0.9176183935576492\n0\t2000\t2613\t0.9103477214937874\n0\t2000\t1893\t0.9064894541527142\n1\t0\t344\t0.9290926496540787\n1\t0\t285\t0.9195562984674939\n1\t0\t130\t0.9174212263853209\n1\t0\t502\t0.916774908649965\n1\t0\t220\t0.9160669200141175\n1\t2000\t2452\t0.9157441857776007\n1\t2000\t1528\t0.9065455997639664\n1\t2000\t2705\t0.9010579818772182\n1\t2000\t1712\t0.8934675772584808\n1\t2000\t1505\t0.892756828275864\n2190\t0\t1506\t0.9580001410245316\n2190\t0\t748\t0.944974680552004\n2190\t0\t2603\t0.9433388715952735\n2190\t0\t3072\t0.9355122533367586\n2190\t0\t1850\t0.9310918737862645\n2190\t2000\t1506\t0.9580001410245316\n2190\t2000\t2603\t0.9433388715952735\n2190\t2000\t3072\t0.9355122533367586\n2190\t2000\t1850\t0.9310918737862645\n2190\t2000\t3020\t0.9251033931600864\n2711\t0\t1043\t0.9142914320727749\n2711\t0\t603\t0.9135339918888907\n2711\t0\t1\t0.9103477214937874\n2711\t0\t2620\t0.908211293860214\n2711\t0\t87\t0.8995962382325557\n2711\t2000\t2620\t0.908211293860214\n2711\t2000\t1529\t0.8942717628861188\n2711\t2000\t2945\t0.8918434832749201\n2711\t2000\t2410\t0.8880786103921166\n2711\t2000\t1525\t0.8876936703458618\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 2436
+  },
+  "assertions": [
+    "runtime-version",
+    "movie-ranking-with-year-filter"
+  ],
+  "outputSha256": "16f434fcb4580dcfba92e7f130e6f638b9452758cd3eba4ea5f252272971893e",
+  "recordSha256": "0e2d19e1a460d082a1f153dfd568b6d0c940eeccd9c13ed07e9f8fb6075ec684"
+}

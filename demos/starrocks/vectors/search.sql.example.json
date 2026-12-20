@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/starrocks/vectors/search.sql",
+    "language": "starrocks",
+    "version": "3.5.21",
+    "versionArgv": [
+      "mysql",
+      "-h127.0.0.1",
+      "-P9030",
+      "-uroot",
+      "-N",
+      "-B",
+      "--connect-timeout=6",
+      "-e",
+      "SELECT current_version();"
+    ],
+    "argv": [
+      "sh",
+      "-ec",
+      "python3 /src/load.py && exec mysql -h127.0.0.1 -P9030 -uroot -N -B course </src/search.sql"
+    ],
+    "files": [
+      {
+        "file": "demos/starrocks/vectors/search.sql",
+        "mount": "src/search.sql",
+        "sha256": "39bdbb5c0b3294a54d39ce6e2a6dd2765b379079a41cebaa0b23ac47bc3ca11c"
+      },
+      {
+        "file": "demos/starrocks/vectors/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "14fa1a8bcae296b9ddf969286d04f982afaec81f7f21a3f6ec6aa3f464e136d5"
+      },
+      {
+        "file": "demos/vectors/movie-reference.json",
+        "mount": "fixtures/movie-reference.json",
+        "sha256": "d1851bc84196047131ddba279ff821d0bbe3539a71ce46eb7594c7246a99e9af"
+      },
+      {
+        "file": "demos/vectors/import_olap.py",
+        "mount": "src/load.py",
+        "sha256": "970ff7ba141af4e7dd56c9fafccb18292becb68c48b9eaf8c573040c6060c8ca"
+      }
+    ],
+    "sourceSha256": "39bdbb5c0b3294a54d39ce6e2a6dd2765b379079a41cebaa0b23ac47bc3ca11c"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "1673bccb431c13d5b509ec062a3c66651a9d9942",
+    "sourceDirty": false,
+    "toolSha": "0cf821c2ab8985c9a322c95b1ee818ecf6f28787",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/starrocks/allin1-ubuntu@sha256:faf5f6b17a301b276b829482af11d350004833dc9162232e1083a2aad0fa8b2a",
+  "imageId": "sha256:b5b7cf90372dc6e262a693f5b2a8e9172bf066e5429460de9f19e6bcebded1a1",
+  "capturedAt": "2026-12-20T08:54:52.939Z",
+  "versionResult": {
+    "stdout": "3.5.21-85fccf8\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1228
+  },
+  "programResult": {
+    "stdout": "3403\t3278\n0\t0\t492\t0.9516464173793793\n0\t0\t2437\t0.9256499111652374\n0\t0\t3130\t0.9199926853179932\n0\t0\t2735\t0.9176184237003326\n0\t0\t1102\t0.9141566753387451\n0\t2000\t2437\t0.9256499111652374\n0\t2000\t3130\t0.9199926853179932\n0\t2000\t2735\t0.9176184237003326\n0\t2000\t2613\t0.9103477299213409\n0\t2000\t1893\t0.9064894318580627\n1\t0\t344\t0.929092675447464\n1\t0\t285\t0.9195563793182373\n1\t0\t130\t0.9174213111400604\n1\t0\t502\t0.9167749583721161\n1\t0\t220\t0.9160670340061188\n1\t2000\t2452\t0.9157442450523376\n1\t2000\t1528\t0.9065456986427307\n1\t2000\t2705\t0.9010580480098724\n1\t2000\t1712\t0.8934676349163055\n1\t2000\t1505\t0.8927568793296814\n2190\t0\t1506\t0.9580001831054688\n2190\t0\t748\t0.9449747204780579\n2190\t0\t2603\t0.9433389604091644\n2190\t0\t3072\t0.9355122745037079\n2190\t0\t1850\t0.9310919344425201\n2190\t2000\t1506\t0.9580001831054688\n2190\t2000\t2603\t0.9433389604091644\n2190\t2000\t3072\t0.9355122745037079\n2190\t2000\t1850\t0.9310919344425201\n2190\t2000\t3020\t0.9251034557819366\n2711\t0\t1043\t0.9142914414405823\n2711\t0\t603\t0.9135340750217438\n2711\t0\t1\t0.9103477299213409\n2711\t0\t2620\t0.9082112908363342\n2711\t0\t87\t0.8995962738990784\n2711\t2000\t2620\t0.9082112908363342\n2711\t2000\t1529\t0.8942717909812927\n2711\t2000\t2945\t0.8918435275554657\n2711\t2000\t2410\t0.8880786001682281\n2711\t2000\t1525\t0.8876936733722687\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 3490
+  },
+  "assertions": [
+    "runtime-version",
+    "movie-ranking-with-year-filter"
+  ],
+  "outputSha256": "5ff6e2d3897415e075fc37c1a0c94460e65c23fd5d00a46add90b1a5c1a7236f",
+  "recordSha256": "b5660dcc7c2e10d694546f099c4811e955edeb3e8bee1ae306af9676bd7f0493"
+}

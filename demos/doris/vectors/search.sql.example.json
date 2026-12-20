@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/doris/vectors/search.sql",
+    "language": "doris",
+    "version": "3.0.8",
+    "versionArgv": [
+      "mysql",
+      "-h127.0.0.1",
+      "-P9030",
+      "-uroot",
+      "-N",
+      "-B",
+      "--connect-timeout=6",
+      "-e",
+      "SELECT @@version_comment; SHOW FRONTENDS;"
+    ],
+    "argv": [
+      "sh",
+      "-ec",
+      "python3 /src/load.py && exec mysql -h127.0.0.1 -P9030 -uroot -N -B course </src/search.sql"
+    ],
+    "files": [
+      {
+        "file": "demos/doris/vectors/search.sql",
+        "mount": "src/search.sql",
+        "sha256": "2f3035fb09b4e20224bc63480d573387649611f9b85b375690bb558726fd9f39"
+      },
+      {
+        "file": "demos/doris/vectors/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "a910e6e1e436d6f9cc87cb9c2329848e1cd077d39d9a5bc48309f693701c7b72"
+      },
+      {
+        "file": "demos/vectors/movie-reference.json",
+        "mount": "fixtures/movie-reference.json",
+        "sha256": "d1851bc84196047131ddba279ff821d0bbe3539a71ce46eb7594c7246a99e9af"
+      },
+      {
+        "file": "demos/vectors/import_olap.py",
+        "mount": "src/load.py",
+        "sha256": "970ff7ba141af4e7dd56c9fafccb18292becb68c48b9eaf8c573040c6060c8ca"
+      }
+    ],
+    "sourceSha256": "2f3035fb09b4e20224bc63480d573387649611f9b85b375690bb558726fd9f39"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "1673bccb431c13d5b509ec062a3c66651a9d9942",
+    "sourceDirty": false,
+    "toolSha": "0cf821c2ab8985c9a322c95b1ee818ecf6f28787",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/apache/doris@sha256:b4a3b0fa112448583256e6fd0337105c229d644e089e04e6d2f2a3795a3adefc",
+  "imageId": "sha256:cf3fac00e577a0e3d2bf6a960b72f9632f437d6b31a996022446be4d5b420528",
+  "capturedAt": "2026-12-20T08:54:00.465Z",
+  "versionResult": {
+    "stdout": "Doris version doris-3.0.8-rc01-09b0cc49a6\nfe_645b8bc2_885c_4ef0_b700_e1bbdaa1c3da\t10.89.7.2\t9010\t8030\t9030\t9020\t-1\tFOLLOWER\ttrue\t1726093535\ttrue\ttrue\t18\t2026-12-20 08:54:07\t2026-12-20 08:54:37\ttrue\t\tdoris-3.0.8-rc01-09b0cc49a6\tYes\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1225
+  },
+  "programResult": {
+    "stdout": "3403\t3278\n0\t0\t492\t0.9516463924773064\n0\t0\t2437\t0.9256498319376898\n0\t0\t3130\t0.9199926780187819\n0\t0\t2735\t0.9176184053540746\n0\t0\t1102\t0.9141566828904393\n0\t2000\t2437\t0.9256498319376898\n0\t2000\t3130\t0.9199926780187819\n0\t2000\t2735\t0.9176184053540746\n0\t2000\t2613\t0.9103476718507182\n0\t2000\t1893\t0.9064893792167832\n1\t0\t344\t0.929092683395669\n1\t0\t285\t0.9195563419477507\n1\t0\t130\t0.917421243201815\n1\t0\t502\t0.9167748389082617\n1\t0\t220\t0.916067087406585\n1\t2000\t2452\t0.9157442131087119\n1\t2000\t1528\t0.9065456500064042\n1\t2000\t2705\t0.9010579836733255\n1\t2000\t1712\t0.893467534544758\n1\t2000\t1505\t0.8927567955061059\n2190\t0\t1506\t0.9580001173317207\n2190\t0\t748\t0.9449747670684399\n2190\t0\t2603\t0.9433389281028384\n2190\t0\t3072\t0.9355123194567305\n2190\t0\t1850\t0.9310918870188801\n2190\t2000\t1506\t0.9580001173317207\n2190\t2000\t2603\t0.9433389281028384\n2190\t2000\t3072\t0.9355123194567305\n2190\t2000\t1850\t0.9310918870188801\n2190\t2000\t3020\t0.9251033886824183\n2711\t0\t1043\t0.9142913187251239\n2711\t0\t603\t0.9135340152740298\n2711\t0\t1\t0.9103476718507182\n2711\t0\t2620\t0.9082112489903402\n2711\t0\t87\t0.8995962985920487\n2711\t2000\t2620\t0.9082112489903402\n2711\t2000\t1529\t0.8942717539112655\n2711\t2000\t2945\t0.8918435167188297\n2711\t2000\t2410\t0.888078556411532\n2711\t2000\t1525\t0.8876936593686411\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 2890
+  },
+  "assertions": [
+    "runtime-version",
+    "movie-ranking-with-year-filter"
+  ],
+  "outputSha256": "5f463c1d13b767d548ec9b68d5b2dd073c410c9c0367b46e7ebd9a6350fa221e",
+  "recordSha256": "1e7efbff5216d6e695b20769e43ff57d11e7b5f3f1d3498c939811e37e88fba8"
+}

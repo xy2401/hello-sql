@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/yugabytedb/vectors/search.sql",
+    "language": "yugabytedb",
+    "version": "2025.1 / pgvector 0.8.0-yb-1.0",
+    "versionArgv": [
+      "/home/yugabyte/bin/ysqlsh",
+      "-h",
+      "127.0.0.1",
+      "-U",
+      "yugabyte",
+      "-d",
+      "yugabyte",
+      "-X",
+      "-A",
+      "-t",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-q",
+      "-c",
+      "SELECT version(), default_version FROM pg_available_extensions WHERE name='vector'"
+    ],
+    "argv": [
+      "/home/yugabyte/bin/ysqlsh",
+      "-h",
+      "127.0.0.1",
+      "-U",
+      "yugabyte",
+      "-d",
+      "yugabyte",
+      "-X",
+      "-A",
+      "-t",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-q"
+    ],
+    "files": [
+      {
+        "file": "demos/yugabytedb/vectors/search.sql",
+        "mount": "src/search.sql",
+        "sha256": "32625a3ddc509591f92f12b4248cdd52e3224bfea7b37ab7bc927d40f22e3016"
+      },
+      {
+        "file": "demos/yugabytedb/vectors/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "e0e52837c62125b1b8488cd6165e3ba5457453bc4d3076418927f30ba1af517e"
+      },
+      {
+        "file": "demos/vectors/movie-reference.json",
+        "mount": "fixtures/movie-reference.json",
+        "sha256": "d1851bc84196047131ddba279ff821d0bbe3539a71ce46eb7594c7246a99e9af"
+      }
+    ],
+    "sourceSha256": "32625a3ddc509591f92f12b4248cdd52e3224bfea7b37ab7bc927d40f22e3016"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "1673bccb431c13d5b509ec062a3c66651a9d9942",
+    "sourceDirty": false,
+    "toolSha": "0cf821c2ab8985c9a322c95b1ee818ecf6f28787",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/yugabytedb/yugabyte@sha256:be935be963ead918d3ba6497505f0b7adb203313ccad710c111f64f697452ede",
+  "imageId": "sha256:89bf40151671c1db883a034cc3502375450b6e4abf3139687dcf442e6c9bc905",
+  "capturedAt": "2026-12-20T08:53:35.749Z",
+  "versionResult": {
+    "stdout": "PostgreSQL 15.12-YB-2025.1.4.0-b0 on x86_64-pc-linux-gnu, compiled by clang version 19.1.0 (https://github.com/yugabyte/llvm-project.git a2a6b655e14e7fa1fcf1011a6cb29cb8575249c0), 64-bit|0.8.0-yb-1.0\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1207
+  },
+  "programResult": {
+    "stdout": "3403|3278\n0|0|492|0.95164640486965\n0|0|2437|0.9256498274088759\n0|0|3130|0.9199927186996331\n0|0|2735|0.9176183935576462\n0|0|1102|0.9141566813530471\n0|2000|2437|0.9256498274088759\n0|2000|3130|0.9199927186996331\n0|2000|2735|0.9176183935576462\n0|2000|2613|0.9103476183156183\n0|2000|1893|0.9064894299240627\n1|0|344|0.9290927050322937\n1|0|285|0.9195563580721102\n1|0|130|0.9174212015050881\n1|0|502|0.9167748242036459\n1|0|220|0.9160670938251905\n1|2000|2452|0.915744155975289\n1|2000|1528|0.9065456537982683\n1|2000|2705|0.9010579461775083\n1|2000|1712|0.8934674770987143\n1|2000|1505|0.8927567516533128\n2190|0|1506|0.9580001112222216\n2190|0|748|0.944974736876865\n2190|0|2603|0.9433388912657887\n2190|0|3072|0.9355123014100732\n2190|0|1850|0.9310918439839545\n2190|2000|1506|0.9580001112222216\n2190|2000|2603|0.9433388912657887\n2190|2000|3072|0.9355123014100732\n2190|2000|1850|0.9310918439839545\n2190|2000|3020|0.9251033588935863\n2711|0|1043|0.9142913281894156\n2711|0|603|0.9135339918888848\n2711|0|1|0.9103476183156183\n2711|0|2620|0.9082112099243129\n2711|0|87|0.899596244217091\n2711|2000|2620|0.9082112099243129\n2711|2000|1529|0.8942717456875915\n2711|2000|2945|0.8918435259704756\n2711|2000|2410|0.8880785111959821\n2711|2000|1525|0.8876936308231709\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 3969
+  },
+  "assertions": [
+    "runtime-version",
+    "movie-ranking-with-year-filter"
+  ],
+  "outputSha256": "6856bd9feb287538b7eab75c257a6e45dcb72704be23f61fdfa2900c88084c3a",
+  "recordSha256": "8b99f36bdec1bc753a4a7f8d1245c460f60bdacf78404ff8045a9d4c0897e0dc"
+}

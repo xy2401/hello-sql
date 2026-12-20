@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/postgresql/vectors/search.sql",
+    "language": "postgresql",
+    "version": "14.19 / pgvector 0.8.1",
+    "versionArgv": [
+      "psql",
+      "-h",
+      "/tmp",
+      "-U",
+      "postgres",
+      "-d",
+      "postgres",
+      "-X",
+      "-q",
+      "-A",
+      "-t",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-c",
+      "SELECT version(), default_version FROM pg_available_extensions WHERE name = 'vector'"
+    ],
+    "argv": [
+      "psql",
+      "-h",
+      "/tmp",
+      "-U",
+      "postgres",
+      "-d",
+      "postgres",
+      "-X",
+      "-q",
+      "-A",
+      "-t",
+      "-v",
+      "ON_ERROR_STOP=1"
+    ],
+    "files": [
+      {
+        "file": "demos/postgresql/vectors/search.sql",
+        "mount": "src/search.sql",
+        "sha256": "32625a3ddc509591f92f12b4248cdd52e3224bfea7b37ab7bc927d40f22e3016"
+      },
+      {
+        "file": "demos/postgresql/vectors/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "7648a3af7ab7f9dd8a4edc82da3c4411eae7d1e31a2ff65bfad882502f7367b8"
+      },
+      {
+        "file": "demos/vectors/movie-reference.json",
+        "mount": "fixtures/movie-reference.json",
+        "sha256": "d1851bc84196047131ddba279ff821d0bbe3539a71ce46eb7594c7246a99e9af"
+      }
+    ],
+    "sourceSha256": "32625a3ddc509591f92f12b4248cdd52e3224bfea7b37ab7bc927d40f22e3016"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "1673bccb431c13d5b509ec062a3c66651a9d9942",
+    "sourceDirty": false,
+    "toolSha": "0cf821c2ab8985c9a322c95b1ee818ecf6f28787",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "ghcr.io/immich-app/postgres@sha256:b1d33572a9a0634aa6d344077467ad32847812a37fa3859f702952cba22a2f55",
+  "imageId": "sha256:178719aeb38df6f0ce8edc1d8320008379fcf04eb3444e76419cc98d9861e331",
+  "capturedAt": "2026-12-20T08:52:28.735Z",
+  "versionResult": {
+    "stdout": "PostgreSQL 14.19 (Debian 14.19-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit|0.8.1\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1209
+  },
+  "programResult": {
+    "stdout": "3403|3278\n0|0|492|0.951646428907769\n0|0|2437|0.9256498825818857\n0|0|3130|0.9199927139308313\n0|0|2735|0.9176184233599609\n0|0|1102|0.9141567060387024\n0|2000|2437|0.9256498825818857\n0|2000|3130|0.9199927139308313\n0|2000|2735|0.9176184233599609\n0|2000|2613|0.9103477214937874\n0|2000|1893|0.9064894001217492\n1|0|344|0.9290926454276738\n1|0|285|0.9195563234749882\n1|0|130|0.9174212263853209\n1|0|502|0.9167749334916757\n1|0|220|0.9160669746159407\n1|2000|2452|0.9157442403601891\n1|2000|1528|0.9065456239959631\n1|2000|2705|0.9010580057821275\n1|2000|1712|0.8934676070607886\n1|2000|1505|0.8927568218836726\n2190|0|1506|0.9580001410245316\n2190|0|748|0.944974680552004\n2190|0|2603|0.9433388980203161\n2190|0|3072|0.935512223534454\n2190|0|1850|0.9310918439839545\n2190|2000|1506|0.9580001410245316\n2190|2000|2603|0.9433388980203161\n2190|2000|3072|0.935512223534454\n2190|2000|1850|0.9310918439839545\n2190|2000|3020|0.9251033931600864\n2711|0|1043|0.9142914320727749\n2711|0|603|0.9135340463397367\n2711|0|1|0.9103477214937874\n2711|0|2620|0.908211293860214\n2711|0|87|0.8995962978371863\n2711|2000|2620|0.908211293860214\n2711|2000|1529|0.8942717863865408\n2711|2000|2945|0.8918434599192445\n2711|2000|2410|0.8880786633257087\n2711|2000|1525|0.8876937001481771\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1826
+  },
+  "assertions": [
+    "runtime-version",
+    "movie-ranking-with-year-filter"
+  ],
+  "outputSha256": "723ab051183764f8c356ad1030b4500badf2ee8502dbe5dfe2fdb092bdc9be92",
+  "recordSha256": "6e61dd34754dfaab65061bb1ed191bf63e7e1f9b6cab6f2b35077fd3be2eb631"
+}

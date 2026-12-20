@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/duckdb/vectors/search.sql",
+    "language": "duckdb",
+    "version": "1.5.6",
+    "versionArgv": [
+      "duckdb",
+      "--version"
+    ],
+    "argv": [
+      "duckdb",
+      "-bail",
+      "-csv",
+      "-noheader",
+      ":memory:",
+      "-c",
+      ".read /src/search.sql"
+    ],
+    "files": [
+      {
+        "file": "demos/duckdb/vectors/search.sql",
+        "mount": "src/search.sql",
+        "sha256": "2da9a16555ccba40b72ee3dcee537d14534bbe02532a6846d22994ced03576b4"
+      },
+      {
+        "file": "demos/duckdb/vectors/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "7933e32e5b13db3325ba432722b446bfc299aa381894fb2be36fd48315c3e17e"
+      },
+      {
+        "file": "demos/vectors/movie-reference.json",
+        "mount": "fixtures/movie-reference.json",
+        "sha256": "d1851bc84196047131ddba279ff821d0bbe3539a71ce46eb7594c7246a99e9af"
+      }
+    ],
+    "sourceSha256": "2da9a16555ccba40b72ee3dcee537d14534bbe02532a6846d22994ced03576b4"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "1673bccb431c13d5b509ec062a3c66651a9d9942",
+    "sourceDirty": false,
+    "toolSha": "0cf821c2ab8985c9a322c95b1ee818ecf6f28787",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/duckdb/duckdb@sha256:6f42e04517e2445b525d105dcfd12ef774c30d29f7e124c72daaf655fcffc0bb",
+  "imageId": "sha256:88fcf43f346ff7452e46619fd3096ff967d2eff9d8acf1a66c023ddb27db749c",
+  "capturedAt": "2026-12-20T08:52:24.002Z",
+  "versionResult": {
+    "stdout": "v1.5.6 (Variegata) 069cc9f9b5\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1122
+  },
+  "programResult": {
+    "stdout": "3403,3278\n0,0,492,0.9516465\n0,0,2437,0.9256499\n0,0,3130,0.9199926\n0,0,2735,0.917619\n0,0,1102,0.91415715\n0,2000,2437,0.9256499\n0,2000,3130,0.9199926\n0,2000,2735,0.917619\n0,2000,2613,0.9103484\n0,2000,1893,0.9064899\n1,0,344,0.9290934\n1,0,285,0.9195571\n1,0,130,0.91742134\n1,0,502,0.9167753\n1,0,220,0.91606706\n1,2000,2452,0.9157448\n1,2000,1528,0.90654576\n1,2000,2705,0.9010581\n1,2000,1712,0.89346784\n1,2000,1505,0.89275724\n2190,0,1506,0.95800054\n2190,0,748,0.9449748\n2190,0,2603,0.943339\n2190,0,3072,0.935512\n2190,0,1850,0.93109155\n2190,2000,1506,0.95800054\n2190,2000,2603,0.943339\n2190,2000,3072,0.935512\n2190,2000,1850,0.93109155\n2190,2000,3020,0.92510384\n2711,0,1043,0.9142915\n2711,0,603,0.913534\n2711,0,1,0.9103484\n2711,0,2620,0.90821147\n2711,0,87,0.8995968\n2711,2000,2620,0.90821147\n2711,2000,1529,0.89427173\n2711,2000,2945,0.89184356\n2711,2000,2410,0.8880789\n2711,2000,1525,0.8876934\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1626
+  },
+  "assertions": [
+    "runtime-version",
+    "movie-ranking-with-year-filter"
+  ],
+  "outputSha256": "59f371ecc83df2ef65db5b854a20bd5839eea261bdbeada906cc46d69888de9a",
+  "recordSha256": "fecba4416992325ea88d5f2890022f9f773caeba473c050a181fb92660809c69"
+}
