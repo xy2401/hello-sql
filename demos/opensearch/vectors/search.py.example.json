@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/opensearch/vectors/search.py",
+    "language": "opensearch",
+    "version": "3.2.0 / k-NN",
+    "versionArgv": [
+      "sh",
+      "-ec",
+      "curl -fsS http://127.0.0.1:9200/ && curl -fsS http://127.0.0.1:9200/_cat/plugins?h=component,version"
+    ],
+    "argv": [
+      "python",
+      "-B",
+      "/src/search.py"
+    ],
+    "files": [
+      {
+        "file": "demos/opensearch/vectors/search.py",
+        "mount": "src/search.py",
+        "sha256": "6106fee799809a7d49da732eeaaafb1898c540e926612ad54fd9ccd1537b34b1"
+      },
+      {
+        "file": "demos/opensearch/vectors/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "896f666cf46939f23a3443f2add03b5b80e58210d921e26bf7e4b943c453f752"
+      },
+      {
+        "file": "demos/vectors/movie-reference.json",
+        "mount": "fixtures/movie-reference.json",
+        "sha256": "d1851bc84196047131ddba279ff821d0bbe3539a71ce46eb7594c7246a99e9af"
+      },
+      {
+        "file": "scripts/shared-capture/vectors/movie_probe.py",
+        "mount": "src/movie_probe.py",
+        "sha256": "e65b4ec11c8b390fbf58c3297dec62d1daf65bca5488b3f27e568c59ceb9b4ba"
+      },
+      {
+        "file": "demos/vectors/search_http.py",
+        "mount": "src/search_http.py",
+        "sha256": "baa6a9c4994fbdd99bff79143eb1d63af50f73cbbd98c7721eff79d70ab02d8d"
+      }
+    ],
+    "sourceSha256": "6106fee799809a7d49da732eeaaafb1898c540e926612ad54fd9ccd1537b34b1"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "c2df7da7baf0559a2349b9fef29b768b3584b2ad",
+    "sourceDirty": false,
+    "toolSha": "4bc2edffa5d325929d88ee6df3fd4a7c0396c41f",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/opensearchproject/opensearch@sha256:23297b8d8545e129dd58c254ed08d786dc552410ba772983ad2af31048d2f04b",
+  "imageId": "sha256:b6dde07329e63c8e565d79201131453954531b9bcffb74ffbf9fa9b29a68e81d",
+  "capturedAt": "2026-12-20T12:02:15.384Z",
+  "versionResult": {
+    "stdout": "{\n  \"name\" : \"7bae60d8b603\",\n  \"cluster_name\" : \"docker-cluster\",\n  \"cluster_uuid\" : \"j58_d_AtRaSbILS_wZ7c3g\",\n  \"version\" : {\n    \"distribution\" : \"opensearch\",\n    \"number\" : \"3.2.0\",\n    \"build_type\" : \"tar\",\n    \"build_hash\" : \"6adc0bf476e1624190564d7fbe4aba00ccf49ad8\",\n    \"build_date\" : \"2025-08-12T03:55:01.226522683Z\",\n    \"build_snapshot\" : false,\n    \"lucene_version\" : \"10.2.2\",\n    \"minimum_wire_compatibility_version\" : \"2.19.0\",\n    \"minimum_index_compatibility_version\" : \"2.0.0\"\n  },\n  \"tagline\" : \"The OpenSearch Project: https://opensearch.org/\"\n}\nopensearch-alerting                  3.2.0.0\nopensearch-anomaly-detection         3.2.0.0\nopensearch-asynchronous-search       3.2.0.0\nopensearch-cross-cluster-replication 3.2.0.0\nopensearch-custom-codecs             3.2.0.0\nopensearch-flow-framework            3.2.0.0\nopensearch-geospatial                3.2.0.0\nopensearch-index-management          3.2.0.0\nopensearch-job-scheduler             3.2.0.0\nopensearch-knn                       3.2.0.0\nopensearch-ltr                       3.2.0.0\nopensearch-ml                        3.2.0.0\nopensearch-neural-search             3.2.0.0\nopensearch-notifications             3.2.0.0\nopensearch-notifications-core        3.2.0.0\nopensearch-observability             3.2.0.0\nopensearch-performance-analyzer      3.2.0.0\nopensearch-reports-scheduler         3.2.0.0\nopensearch-search-relevance          3.2.0.0\nopensearch-security                  3.2.0.0\nopensearch-security-analytics        3.2.0.0\nopensearch-skills                    3.2.0.0\nopensearch-sql                       3.2.0.0\nopensearch-system-templates          3.2.0.0\nopensearch-ubi                       3.2.0.0\nquery-insights                       3.2.0.0\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1235
+  },
+  "programResult": {
+    "stdout": "{\"documents\":3403,\"films\":3278,\"details\":{},\"modes\":{\"exact\":[{\"row\":0,\"minYear\":0,\"top\":[[492,0.9516465],[2437,0.9256499],[3130,0.91999257],[2735,0.917619],[1102,0.91415715]],\"ms\":[16.5285,13.8867,12.8053,12.0629,11.9164]},{\"row\":0,\"minYear\":2000,\"top\":[[2437,0.9256499],[3130,0.91999257],[2735,0.917619],[2613,0.9103484],[1893,0.9064899]],\"ms\":[12.393,11.5678,11.3174,11.2413,10.5506]},{\"row\":1,\"minYear\":0,\"top\":[[344,0.9290934],[285,0.9195571],[130,0.91742134],[502,0.9167752],[220,0.916067]],\"ms\":[14.3997,13.6299,12.8582,12.015,12.1801]},{\"row\":1,\"minYear\":2000,\"top\":[[2452,0.9157447],[1528,0.90654576],[2705,0.901058],[1712,0.89346784],[1505,0.8927572]],\"ms\":[11.8043,11.9516,11.4246,11.192,10.108]},{\"row\":2190,\"minYear\":0,\"top\":[[1506,0.95800054],[748,0.9449747],[2603,0.943339],[3072,0.935512],[1850,0.93109155]],\"ms\":[13.9046,13.3923,12.6028,12.3821,11.5173]},{\"row\":2190,\"minYear\":2000,\"top\":[[1506,0.95800054],[2603,0.943339],[3072,0.935512],[1850,0.93109155],[3020,0.92510384]],\"ms\":[12.3857,12.2377,11.1898,10.4733,10.1405]},{\"row\":2711,\"minYear\":0,\"top\":[[1043,0.9142915],[603,0.913534],[1,0.9103484],[2620,0.90821147],[87,0.89959675]],\"ms\":[14.1702,13.1657,12.3427,11.4204,11.8406]},{\"row\":2711,\"minYear\":2000,\"top\":[[2620,0.90821147],[1529,0.8942717],[2945,0.89184356],[2410,0.88807887],[1525,0.8876934]],\"ms\":[12.8752,11.804,10.4178,10.3424,15.1954]}],\"hnsw\":[{\"row\":0,\"minYear\":0,\"top\":[[492,0.95164657],[2437,0.92565],[3130,0.91999286],[2735,0.9176185],[1102,0.91415685]],\"ms\":[10.0737,9.6013,9.159,8.1841,8.3663]},{\"row\":0,\"minYear\":2000,\"top\":[[2437,0.92565],[3130,0.91999286],[2735,0.9176185],[2613,0.9103478],[1893,0.90648955]],\"ms\":[9.1851,10.4545,8.3521,8.6654,8.2146]},{\"row\":1,\"minYear\":0,\"top\":[[344,0.9290929],[285,0.91955656],[130,0.9174214],[502,0.91677505],[220,0.91606724]],\"ms\":[9.5894,8.7958,8.4617,8.6175,8.58]},{\"row\":1,\"minYear\":2000,\"top\":[[2452,0.9157443],[1528,0.9065459],[2705,0.90105814],[1712,0.89346766],[1505,0.89275694]],\"ms\":[9.3628,8.5631,8.487,8.3549,8.4568]},{\"row\":2190,\"minYear\":0,\"top\":[[1506,0.9580003],[748,0.9449749],[2603,0.94333905],[3072,0.9355125],[1850,0.931092]],\"ms\":[10.3074,9.0104,8.1469,7.9764,8.2399]},{\"row\":2190,\"minYear\":2000,\"top\":[[1506,0.9580003],[2603,0.94333905],[3072,0.9355125],[1850,0.931092],[3020,0.9251035]],\"ms\":[9.1636,9.468,8.2216,8.3374,8.1912]},{\"row\":2711,\"minYear\":0,\"top\":[[1043,0.9142915],[603,0.91353416],[1,0.9103478],[2620,0.90821135],[87,0.89959633]],\"ms\":[8.97,8.7012,9.1243,8.4592,7.9143]},{\"row\":2711,\"minYear\":2000,\"top\":[[2620,0.90821135],[1529,0.8942719],[2945,0.89184374],[2410,0.8880787],[1525,0.88769376]],\"ms\":[9.1004,8.5657,9.0711,8.5188,8.5907]}]}}\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 7607
+  },
+  "assertions": [
+    "runtime-version",
+    "movie-ranking-with-year-filter"
+  ],
+  "outputSha256": "7345c3a9c2662f40f5845e4a5193777955af74cdbbe4be39884d0de13354ec80",
+  "recordSha256": "41a56b08090da839caa600bbb7a1403efb5a76fd65a4baf67f3f548c805dcac2"
+}

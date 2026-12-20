@@ -4,11 +4,14 @@ SET HEADING OFF FEEDBACK OFF ECHO OFF VERIFY OFF PAGESIZE 0 LINESIZE 200 TRIMSPO
 ALTER SESSION SET CONTAINER = FREEPDB1;
 ALTER SESSION SET NLS_NUMERIC_CHARACTERS = '.,';
 CREATE OR REPLACE DIRECTORY movie_input AS '/dataset';
-ALTER SESSION SET CURRENT_SCHEMA = SYSTEM;
+-- VECTOR requires automatic segment space management. Use an application
+-- schema in USERS, and keep the system schemas free of example tables.
+CREATE USER cinema NO AUTHENTICATION DEFAULT TABLESPACE users QUOTA UNLIMITED ON users;
+ALTER SESSION SET CURRENT_SCHEMA = cinema;
 CREATE TABLE movies (
   doc_id NUMBER PRIMARY KEY, film NUMBER NOT NULL, released NUMBER NOT NULL,
   embedding VECTOR(2048, FLOAT32) NOT NULL
-);
+) TABLESPACE users;
 
 -- One complete line fits in a PL/SQL VARCHAR2. Do not truncate the vector
 -- to a SQL VARCHAR2(4000) literal or relax the dimension constraint.

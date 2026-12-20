@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/elasticsearch/vectors/search.py",
+    "language": "elasticsearch",
+    "version": "9.1.3",
+    "versionArgv": [
+      "curl",
+      "-fsS",
+      "http://127.0.0.1:9200/"
+    ],
+    "argv": [
+      "python",
+      "-B",
+      "/src/search.py"
+    ],
+    "files": [
+      {
+        "file": "demos/elasticsearch/vectors/search.py",
+        "mount": "src/search.py",
+        "sha256": "a2a376bebf5b7254091dc64ae8bb9a971bd907e186f5c0f7d71bdd9903ee8fd1"
+      },
+      {
+        "file": "demos/elasticsearch/vectors/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "53030036419579ef46244fc079bb37b4ab582521f5912f54070f2bd66d039ada"
+      },
+      {
+        "file": "demos/vectors/movie-reference.json",
+        "mount": "fixtures/movie-reference.json",
+        "sha256": "d1851bc84196047131ddba279ff821d0bbe3539a71ce46eb7594c7246a99e9af"
+      },
+      {
+        "file": "scripts/shared-capture/vectors/movie_probe.py",
+        "mount": "src/movie_probe.py",
+        "sha256": "e65b4ec11c8b390fbf58c3297dec62d1daf65bca5488b3f27e568c59ceb9b4ba"
+      },
+      {
+        "file": "demos/vectors/search_http.py",
+        "mount": "src/search_http.py",
+        "sha256": "baa6a9c4994fbdd99bff79143eb1d63af50f73cbbd98c7721eff79d70ab02d8d"
+      }
+    ],
+    "sourceSha256": "a2a376bebf5b7254091dc64ae8bb9a971bd907e186f5c0f7d71bdd9903ee8fd1"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "c2df7da7baf0559a2349b9fef29b768b3584b2ad",
+    "sourceDirty": false,
+    "toolSha": "4bc2edffa5d325929d88ee6df3fd4a7c0396c41f",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.elastic.co/elasticsearch/elasticsearch@sha256:d620e80b7222e32eff42ac0fc614a0a5753f6ce9859df33b9ddea49c3bf5fb01",
+  "imageId": "sha256:95ceabf9cc04e9e41429f4177129dea90b753a76f75a4c3b4b817e8176cf4ba2",
+  "capturedAt": "2026-12-20T12:01:43.633Z",
+  "versionResult": {
+    "stdout": "{\n  \"name\" : \"09687eb0791f\",\n  \"cluster_name\" : \"docker-cluster\",\n  \"cluster_uuid\" : \"B6KiqqWFRVSpZOpXZnYoVw\",\n  \"version\" : {\n    \"number\" : \"9.1.3\",\n    \"build_flavor\" : \"default\",\n    \"build_type\" : \"docker\",\n    \"build_hash\" : \"0c781091a2f57de895a73a1391ff8426c0153c8d\",\n    \"build_date\" : \"2025-08-24T22:05:04.526302670Z\",\n    \"build_snapshot\" : false,\n    \"lucene_version\" : \"10.2.2\",\n    \"minimum_wire_compatibility_version\" : \"8.19.0\",\n    \"minimum_index_compatibility_version\" : \"8.0.0\"\n  },\n  \"tagline\" : \"You Know, for Search\"\n}\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1220
+  },
+  "programResult": {
+    "stdout": "{\"documents\":3403,\"films\":3278,\"details\":{},\"modes\":{\"exact\":[{\"row\":0,\"minYear\":0,\"top\":[[492,0.95164645],[2437,0.92564995],[3130,0.91999275],[2735,0.91761845],[1102,0.91415675]],\"ms\":[9.6697,8.7552,11.3867,8.2781,8.2725]},{\"row\":0,\"minYear\":2000,\"top\":[[2437,0.92564995],[3130,0.91999275],[2735,0.91761845],[2613,0.9103477],[1893,0.90648945]],\"ms\":[9.2043,8.4204,8.8786,7.8066,8.7609]},{\"row\":1,\"minYear\":0,\"top\":[[344,0.92909275],[285,0.91955645],[130,0.9174213],[502,0.916775],[220,0.9160671]],\"ms\":[9.6953,9.0069,9.3293,8.3249,8.5582]},{\"row\":1,\"minYear\":2000,\"top\":[[2452,0.91574425],[1528,0.90654575],[2705,0.9010581],[1712,0.89346755],[1505,0.8927569]],\"ms\":[9.0119,8.7599,7.8521,7.4603,7.7626]},{\"row\":2190,\"minYear\":0,\"top\":[[1506,0.95800025],[748,0.94497485],[2603,0.943339],[3072,0.9355125],[1850,0.931092]],\"ms\":[9.5734,9.1781,8.5738,7.8332,8.0861]},{\"row\":2190,\"minYear\":2000,\"top\":[[1506,0.95800025],[2603,0.943339],[3072,0.9355125],[1850,0.931092],[3020,0.9251035]],\"ms\":[9.111,9.9969,7.7938,8.1565,7.4167]},{\"row\":2711,\"minYear\":0,\"top\":[[1043,0.91429145],[603,0.9135341],[1,0.91034775],[2620,0.90821135],[87,0.89959635]],\"ms\":[9.6575,10.059,8.571,8.3087,8.0718]},{\"row\":2711,\"minYear\":2000,\"top\":[[2620,0.90821135],[1529,0.89427185],[2945,0.8918437],[2410,0.8880787],[1525,0.88769375]],\"ms\":[8.832,10.0878,8.4931,7.8833,7.8313]}],\"hnsw\":[{\"row\":0,\"minYear\":0,\"top\":[[492,0.95164657],[2437,0.92565],[3130,0.91999286],[2735,0.9176186],[1102,0.91415685]],\"ms\":[8.0485,8.3247,7.4285,7.0377,7.9936]},{\"row\":0,\"minYear\":2000,\"top\":[[2437,0.92565],[3130,0.91999286],[2735,0.9176186],[2613,0.9103478],[1893,0.9064895]],\"ms\":[8.3383,8.7525,8.9395,8.0219,8.0395]},{\"row\":1,\"minYear\":0,\"top\":[[344,0.9290929],[285,0.9195565],[130,0.9174214],[502,0.91677505],[220,0.91606724]],\"ms\":[8.1709,8.6713,7.3899,7.3615,7.3633]},{\"row\":1,\"minYear\":2000,\"top\":[[2452,0.91574436],[1528,0.9065458],[2705,0.90105814],[1712,0.89346766],[1505,0.89275694]],\"ms\":[8.2076,8.1944,8.0717,7.4496,7.2155]},{\"row\":2190,\"minYear\":0,\"top\":[[1506,0.9580003],[748,0.9449749],[2603,0.9433391],[3072,0.9355125],[1850,0.931092]],\"ms\":[8.3891,8.2348,7.4357,7.0103,7.405]},{\"row\":2190,\"minYear\":2000,\"top\":[[1506,0.9580003],[2603,0.9433391],[3072,0.9355125],[1850,0.931092],[3020,0.92510355]],\"ms\":[8.5734,7.9168,7.4781,7.6404,7.7866]},{\"row\":2711,\"minYear\":0,\"top\":[[1043,0.9142915],[603,0.91353416],[1,0.9103478],[2620,0.9082114],[87,0.8995964]],\"ms\":[8.9199,7.6372,7.1899,7.5661,7.8651]},{\"row\":2711,\"minYear\":2000,\"top\":[[2620,0.9082114],[1529,0.8942719],[2945,0.8918437],[2410,0.8880787],[1525,0.88769376]],\"ms\":[9.4844,7.7297,7.3068,7.8637,7.3854]}]}}\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 8312
+  },
+  "assertions": [
+    "runtime-version",
+    "movie-ranking-with-year-filter"
+  ],
+  "outputSha256": "ee9b488b2f0ed4df9e1ba6578c66b0fb501d89b0bbb6d3f210230b4b878e7cb4",
+  "recordSha256": "4a2f8a52ae5f687612e7686e16b3d0e20e001fb93c48f5c9b382901cc4e088ac"
+}
