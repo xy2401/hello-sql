@@ -1,0 +1,48 @@
+{
+  "refs": {
+    "server": "docker.io/openeuler/hbase@sha256:9451eaec6ba241106d32421a6ab00e3b728a43689249b57f1f16b653b639f73f"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "entrypoint": "hbase",
+      "command": [
+        "master",
+        "start"
+      ],
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ]
+      ],
+      "hostname": "db",
+      "environment": {
+        "HBASE_HEAPSIZE": "1024",
+        "HBASE_OPTS": "-XX:ActiveProcessorCount=4"
+      },
+      "limits": {
+        "cpus": 4,
+        "memoryMiB": 4096,
+        "pids": 2048
+      }
+    }
+  },
+  "versionArgv": [
+    "hbase",
+    "version"
+  ],
+  "argv": [
+    "hbase",
+    "shell",
+    "-n",
+    "/src/manual.rb"
+  ],
+  "probe": [
+    "bash",
+    "-ec",
+    "echo 'status \"simple\"' | hbase shell -n | grep 'active master'"
+  ]
+}

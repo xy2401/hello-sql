@@ -1,0 +1,38 @@
+{
+  "refs": {
+    "server": "docker.io/infotechsoft/hsqldb@sha256:e9ef9a2f2fac25e54da67a70823f6702105927f2f3d2a59f13eb2b0203319b5b"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "entrypoint": "sleep",
+      "command": [
+        "infinity"
+      ],
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ]
+      ]
+    }
+  },
+  "versionArgv": [
+    "java",
+    "-cp",
+    "/opt/hsqldb/*",
+    "org.hsqldb.cmdline.SqlTool",
+    "--inlineRc=url=jdbc:hsqldb:mem:parcel,user=SA,password=",
+    "--sql=CALL DATABASE_VERSION();"
+  ],
+  "argv": [
+    "java",
+    "-cp",
+    "/opt/hsqldb/*",
+    "org.hsqldb.cmdline.SqlTool",
+    "--inlineRc=url=jdbc:hsqldb:mem:parcel,user=SA,password=",
+    "/src/manual.sql"
+  ]
+}

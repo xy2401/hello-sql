@@ -1,0 +1,35 @@
+{
+  "refs": {
+    "server": "docker.io/apache/doris@sha256:b4a3b0fa112448583256e6fd0337105c229d644e089e04e6d2f2a3795a3adefc"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "entrypoint": "sleep",
+      "command": [
+        "infinity"
+      ],
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ]
+      ]
+    }
+  },
+  "versionArgv": [
+    "java",
+    "-cp",
+    "/opt/apache-doris/fe/lib/leveldbjni-all-1.8.jar",
+    "/src/Reading.java",
+    "--version"
+  ],
+  "argv": [
+    "java",
+    "-cp",
+    "/opt/apache-doris/fe/lib/leveldbjni-all-1.8.jar",
+    "/src/Reading.java"
+  ]
+}

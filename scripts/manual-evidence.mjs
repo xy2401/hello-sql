@@ -21,6 +21,16 @@ function contains(...patterns) {
 
 // Versions, demonstrated result fields and execution scope are product decisions.
 export const manuals = {
+  hsqldb: ['2.7.0', /^2\.7\.0$/m, contains(/^E\s+2\s+P11,P13\s*$/m, /^W\s+1\s+P14\s*$/m,
+    /^P11\s+1\s*$/m, /PARCEL_DISPATCH/i)],
+  hbase: ['2.6.5', /HBase 2\.6\.5\b/, stdout => {
+    const versions = [...stdout.matchAll(/column=m:temp,\s*timestamp=[^,\n]+,\s*value=(\d+)/g)].map(match => Number(match[1]))
+    assert.deepEqual(versions, [20, 24, 22, 24, 20, 22])
+    assert.deepEqual([...stdout.matchAll(/^ *(s\d+#\d+)\s+column=/gm)].map(match => match[1]),
+      ['s01#202603010800', 's01#202603010830', 's01#202603010800', 's01#202603010830'])
+  }, 'manual.rb'],
+  leveldb: ['JNI 1.8', /^LevelDB JNI 1\.8$/m, rows('provider org.fusesource.leveldbjni.internal.JniDB',
+    'user:01:002 JOIN', 'user:01:010 CTE', 'count 2', 'reopened JOIN', 'removed true', 'other JSON'), 'Reading.java'],
   h2: ['2.3.232', /2\.3\.232\b/, contains(/--> 102 2600\s+--> 101 1200/, /--> 1 2 3800\s+--> 2 1 800/, /scanCount/i)],
   doris: ['3.0.8', /(?:doris|version)[^\n]*3\.0\.8/i, rows('2026-03-01 3 3500', '2026-03-02 1 2400')],
   starrocks: ['3.5.21', /\b3\.5\.21\b/, rows('1 101 5', '2 101 8', '1 2 11', '2 1 8')],
