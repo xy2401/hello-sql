@@ -13,8 +13,7 @@ UPDATE parcel SET delivered = TRUE WHERE parcel_id = 'P12';
 COMMIT;
 
 SELECT route_code, COUNT(*) AS pending,
-       LISTAGG(parcel_id, ',') WITHIN GROUP
-         (ORDER BY stop_no, parcel_id) AS manifest
+       GROUP_CONCAT(parcel_id ORDER BY stop_no, parcel_id SEPARATOR ',') AS manifest
 FROM parcel
 WHERE delivered = FALSE
 GROUP BY route_code

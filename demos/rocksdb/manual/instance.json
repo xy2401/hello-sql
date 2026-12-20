@@ -1,0 +1,30 @@
+{
+  "refs": {
+    "server": "docker.io/sptrakesh/rocksdb@sha256:8437b5a91d0e6ff671eac270651882d29d1aee1d3e26a6c98d74b7661f2f1792"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "entrypoint": "sleep",
+      "command": [
+        "infinity"
+      ],
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ]
+      ]
+    }
+  },
+  "versionArgv": [
+    "sh",
+    "-ec",
+    "g++ -O2 -DNDEBUG -std=c++20 -I/opt/local/include /src/manual.cc -L/opt/local/lib -Wl,--no-as-needed -lrocksdb -lgflags -ljemalloc -lzstd -lpthread -o /tmp/events && exec /tmp/events --version"
+  ],
+  "argv": [
+    "/tmp/events"
+  ]
+}

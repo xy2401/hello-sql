@@ -21,13 +21,19 @@ function contains(...patterns) {
 
 // Versions, demonstrated result fields and execution scope are product decisions.
 export const manuals = {
+  rocksdb: ['10.10.1', /^RocksDB 10\.10\.1$/m, rows('snapshot evt:07:002', 'current evt:07:003 delivered',
+    'evt:07:001 paid', 'evt:07:002 shipped', 'evt:07:003 delivered', 'events 3 keys 4'), 'manual.cc'],
   hsqldb: ['2.7.0', /^2\.7\.0$/m, contains(/^E\s+2\s+P11,P13\s*$/m, /^W\s+1\s+P14\s*$/m,
     /^P11\s+1\s*$/m, /PARCEL_DISPATCH/i)],
   hbase: ['2.6.5', /HBase 2\.6\.5\b/, stdout => {
-    const versions = [...stdout.matchAll(/column=m:temp,\s*timestamp=[^,\n]+,\s*value=(\d+)/g)].map(match => Number(match[1]))
-    assert.deepEqual(versions, [20, 24, 22, 24, 20, 22])
-    assert.deepEqual([...stdout.matchAll(/^ *(s\d+#\d+)\s+column=/gm)].map(match => match[1]),
-      ['s01#202603010800', 's01#202603010830', 's01#202603010800', 's01#202603010830'])
+    const cells = [...stdout.matchAll(/^ *(s\d+#\d+) column=m:temp, timestamp=[^,\n]+, value=(\d+)$/gm)]
+    assert.deepEqual(cells.map(match => [match[1], Number(match[2])]), [
+      ['s01#202603010800', 20], ['s01#202603010830', 24],
+      ['s01#202603010800', 20], ['s01#202603010830', 22],
+    ])
+    const versions = [...stdout.matchAll(/^ *m:temp timestamp=([^,\n]+), value=(\d+)$/gm)]
+    assert.deepEqual(versions.map(match => Number(match[2])), [22, 24])
+    assert(versions[0][1] > versions[1][1], 'Cell versions must be newest first')
   }, 'manual.rb'],
   leveldb: ['JNI 1.8', /^LevelDB JNI 1\.8$/m, rows('provider org.fusesource.leveldbjni.internal.JniDB',
     'user:01:002 JOIN', 'user:01:010 CTE', 'count 2', 'reopened JOIN', 'removed true', 'other JSON'), 'Reading.java'],
