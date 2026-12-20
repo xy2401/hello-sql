@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/cockroachdb/vectors/search.sql",
+    "language": "cockroachdb",
+    "version": "25.2.0",
+    "versionArgv": [
+      "/cockroach/cockroach",
+      "sql",
+      "--insecure",
+      "--host=127.0.0.1:26257",
+      "--execute=SELECT version()"
+    ],
+    "argv": [
+      "psql",
+      "-X",
+      "-q",
+      "-A",
+      "-t",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-U",
+      "root",
+      "-d",
+      "defaultdb",
+      "-h",
+      "db",
+      "-p",
+      "26257"
+    ],
+    "files": [
+      {
+        "file": "demos/cockroachdb/vectors/search.sql",
+        "mount": "src/search.sql",
+        "sha256": "a3ca689380346486c8260162795a05a7a56b944aa6a01744f508f733e049b503"
+      },
+      {
+        "file": "demos/cockroachdb/vectors/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "b4dd550c153a8e4a15eb7560fd852174f8775e60ac7a79b01acae44d5426cb80"
+      },
+      {
+        "file": "demos/vectors/movie-reference.json",
+        "mount": "fixtures/movie-reference.json",
+        "sha256": "d1851bc84196047131ddba279ff821d0bbe3539a71ce46eb7594c7246a99e9af"
+      }
+    ],
+    "sourceSha256": "a3ca689380346486c8260162795a05a7a56b944aa6a01744f508f733e049b503"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "814271365703d6c353ddbad8db6015c6230d8851",
+    "sourceDirty": false,
+    "toolSha": "4bc2edffa5d325929d88ee6df3fd4a7c0396c41f",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/cockroachdb/cockroach@sha256:9957538cc1586355bd6c26af8198b3b1d4302e7ce3422f59b8b23d01cbd8503a",
+  "imageId": "sha256:6209bce55bb1b35f880e8318f3ba684bc09ddd512ce3dce955ad9813b105c786",
+  "capturedAt": "2026-12-20T11:55:01.471Z",
+  "versionResult": {
+    "stdout": "version\nCockroachDB CCL v25.2.0 (x86_64-pc-linux-gnu, built 2025/05/15 21:07:44, go1.23.7 X:nocoverageredesign)\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1381
+  },
+  "programResult": {
+    "stdout": "3403|3278\n0|0|492|0.9516465000407696\n0|0|2437|0.925649879369252\n0|0|3130|0.919992608427835\n0|0|2735|0.9176190249977845\n0|0|1102|0.9141571151474028\n0|2000|2437|0.925649879369252\n0|2000|3130|0.919992608427835\n0|2000|2735|0.9176190249977845\n0|2000|2613|0.9103483824883818\n0|2000|1893|0.9064898973191902\n1|0|344|0.9290934208322273\n1|0|285|0.9195570533016277\n1|0|130|0.9174213137361543\n1|0|502|0.9167752638557649\n1|0|220|0.9160670414032234\n1|2000|2452|0.9157447292577834\n1|2000|1528|0.9065457517018718\n1|2000|2705|0.9010580301601605\n1|2000|1712|0.893467831806475\n1|2000|1505|0.8927572167018503\n2190|0|1506|0.9580005680323189\n2190|0|748|0.9449747136342076\n2190|0|2603|0.9433389604091929\n2190|0|3072|0.9355120024390415\n2190|0|1850|0.9310915470123566\n2190|2000|1506|0.9580005680323189\n2190|2000|2603|0.9433389604091929\n2190|2000|3072|0.9355120024390415\n2190|2000|1850|0.9310915470123566\n2190|2000|3020|0.925103840194868\n2711|0|1043|0.9142914899786208\n2711|0|603|0.9135339970426838\n2711|0|1|0.9103483824883818\n2711|0|2620|0.9082114319297266\n2711|0|87|0.8995967449921297\n2711|2000|2620|0.9082114319297266\n2711|2000|1529|0.8942716814883027\n2711|2000|2945|0.891843559788603\n2711|2000|2410|0.8880788821657439\n2711|2000|1525|0.8876933686550541\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1803
+  },
+  "assertions": [
+    "runtime-version",
+    "movie-ranking-with-year-filter"
+  ],
+  "outputSha256": "2df915eceda62ef12f0118714588b22e058ae8c4d6684cb1bff3df580363cdc8",
+  "recordSha256": "03b83ce1ed248d3c5393c68a85afc79606d3291a65317a7e8ab3d0573f37a081"
+}

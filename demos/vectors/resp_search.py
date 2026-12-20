@@ -50,7 +50,7 @@ class SearchClient:
         self.send(*args)
         return self.reply()
 
-    def load(self, rows, indexes):
+    def load(self, rows):
         for batch in batches(rows):
             for row in batch:
                 self.send("HSET", f"movie:{row.row}", "film", row.film, "year", row.year,
@@ -58,7 +58,15 @@ class SearchClient:
             for _ in batch:
                 if self.reply() != 3:
                     raise ValueError("Expected a new hash with three fields")
-        for index in indexes:
+        # Backfill one index at a time on a complete, stable set of hashes.
+        for method in ("FLAT", "HNSW"):
+            options = ["TYPE", "FLOAT32", "DIM", 2048, "DISTANCE_METRIC", "COSINE"]
+            if method == "HNSW":
+                options += ["M", 16, "EF_CONSTRUCTION", 100]
+            self.call("FT.CREATE", method.lower(), "ON", "HASH", "PREFIX", 1, "movie:",
+                      "SCHEMA", "film", "NUMERIC", "year", "NUMERIC",
+                      "v", "VECTOR", method, len(options), *options)
+            index = method.lower()
             deadline = time.monotonic() + 90
             while True:
                 values = self.call("FT.INFO", index)
@@ -70,12 +78,12 @@ class SearchClient:
                 time.sleep(0.25)
         return self.call("DBSIZE")
 
-    def search(self, index, query, minimum, options=""):
+    def search(self, index, query, minimum, options="", *, order=()):
         condition = f"(@year:[{minimum} +inf] -@film:[{query.film} {query.film}])"
         expr = condition + f"=>[KNN 24 @v $q{options} AS dist]"
         hits = self.call("FT.SEARCH", index, expr,
                          "PARAMS", 2, "q", struct.pack("<2048f", *query.vector),
-                         "SORTBY", "dist", "ASC", "RETURN", 3, "film", "year", "dist",
+                         *order, "RETURN", 3, "film", "year", "dist",
                          "LIMIT", 0, 24, "DIALECT", 2)
         result = []
         for values in hits[2::2]:

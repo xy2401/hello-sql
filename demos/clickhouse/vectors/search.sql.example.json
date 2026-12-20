@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/clickhouse/vectors/search.sql",
+    "language": "clickhouse",
+    "version": "25.8.32.4",
+    "versionArgv": [
+      "clickhouse-client",
+      "--query",
+      "SELECT version()"
+    ],
+    "argv": [
+      "clickhouse-client",
+      "--multiquery",
+      "--format=TabSeparated",
+      "--format_csv_delimiter=|",
+      "--max_threads=4",
+      "--queries-file=/src/search.sql"
+    ],
+    "files": [
+      {
+        "file": "demos/clickhouse/vectors/search.sql",
+        "mount": "src/search.sql",
+        "sha256": "6c7ee2982ba21d2f5a0fdca7e482adacda8e99a43317a79407be8f147b54fdea"
+      },
+      {
+        "file": "demos/clickhouse/vectors/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "8bdadbd416249fe483df9b3668723f5c5710f80e686a7d9dc3d2dead833f0b5e"
+      },
+      {
+        "file": "demos/vectors/movie-reference.json",
+        "mount": "fixtures/movie-reference.json",
+        "sha256": "d1851bc84196047131ddba279ff821d0bbe3539a71ce46eb7594c7246a99e9af"
+      }
+    ],
+    "sourceSha256": "6c7ee2982ba21d2f5a0fdca7e482adacda8e99a43317a79407be8f147b54fdea"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "814271365703d6c353ddbad8db6015c6230d8851",
+    "sourceDirty": false,
+    "toolSha": "4bc2edffa5d325929d88ee6df3fd4a7c0396c41f",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/clickhouse/clickhouse-server@sha256:7c39abeb161d627fa3ca6a1e5f6241ecdc24501e8463486e61b80be3ab4471b0",
+  "imageId": "sha256:19dfd3ed0d3042b28d923b6137b2c5a06d140966c5ffeb5bb6165c2d3bd33792",
+  "capturedAt": "2026-12-20T11:54:45.721Z",
+  "versionResult": {
+    "stdout": "25.8.32.4\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1313
+  },
+  "programResult": {
+    "stdout": "3403\t3278\n0\t0\t492\t0.9516464173793793\n0\t0\t2437\t0.9256498515605927\n0\t0\t3130\t0.9199926853179932\n0\t0\t2735\t0.9176183640956879\n0\t0\t1102\t0.9141567945480347\n0\t2000\t2437\t0.9256498515605927\n0\t2000\t3130\t0.9199926853179932\n0\t2000\t2735\t0.9176183640956879\n0\t2000\t2613\t0.9103477001190186\n0\t2000\t1893\t0.9064893424510956\n1\t0\t344\t0.9290927946567535\n1\t0\t285\t0.9195564091205597\n1\t0\t130\t0.9174212217330933\n1\t0\t502\t0.9167749285697937\n1\t0\t220\t0.9160671532154083\n1\t2000\t2452\t0.9157441854476929\n1\t2000\t1528\t0.9065456986427307\n1\t2000\t2705\t0.9010580480098724\n1\t2000\t1712\t0.8934675455093384\n1\t2000\t1505\t0.8927567601203918\n2190\t0\t1506\t0.9580001831054688\n2190\t0\t748\t0.9449747502803802\n2190\t0\t2603\t0.943338930606842\n2190\t0\t3072\t0.9355123341083527\n2190\t0\t1850\t0.9310919344425201\n2190\t2000\t1506\t0.9580001831054688\n2190\t2000\t2603\t0.943338930606842\n2190\t2000\t3072\t0.9355123341083527\n2190\t2000\t1850\t0.9310919344425201\n2190\t2000\t3020\t0.9251034259796143\n2711\t0\t1043\t0.9142912030220032\n2711\t0\t603\t0.9135340452194214\n2711\t0\t1\t0.9103477001190186\n2711\t0\t2620\t0.9082112014293671\n2711\t0\t87\t0.8995963335037231\n2711\t2000\t2620\t0.9082112014293671\n2711\t2000\t1529\t0.8942717611789703\n2711\t2000\t2945\t0.8918434679508209\n2711\t2000\t2410\t0.888078510761261\n2711\t2000\t1525\t0.8876936733722687\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1587
+  },
+  "assertions": [
+    "runtime-version",
+    "movie-ranking-with-year-filter"
+  ],
+  "outputSha256": "0869b0272beb8c58ea81b9bdbeddc90bf2294be39356949dba1b993c26630d07",
+  "recordSha256": "5b9902e381dabcd716a8342874cff4f0324e0cf16333548f4e2200e2a7c39594"
+}
