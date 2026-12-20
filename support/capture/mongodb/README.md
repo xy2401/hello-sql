@@ -20,8 +20,9 @@ export BUILD_OUTPUT_DIR="$PWD/support/capture/mongodb/.local/builds/mongo-9.0.4-
 bash support/capture/mongodb/build.sh
 
 # 扫描已构建父/子镜像，再在新的产品容器执行五组案例。
-bash support/capture/mongodb/capture.sh \
-  --tools "$HELLO_DOCKER_HOME" \
+bash "$HELLO_DOCKER_HOME/scripts/capture/run.sh" \
+  --source-root "$PWD" \
+  --recipe "$PWD/support/capture/mongodb/recipe.json" \
   --images "$BUILD_OUTPUT_DIR/images.json" \
   --workspace "$PWD/support/capture/mongodb/.local/runs/mongo-9.0.4-$(date -u +%Y%m%dT%H%M%SZ)"
 ```
@@ -30,5 +31,5 @@ bash support/capture/mongodb/capture.sh \
 
 采集只有一个读写挂载 `/capture`，脚本位于 `/capture/scripts/product`，工作数据位于 `/capture/work`，输出在 `/capture/results`。完整文件扫描排除该挂载和声明的运行时挂载。`prepare.sh` 在案例容器启动一次本地 MongoDB，等待成功后填充三条 seed 数据，全部案例完成或出错时停止该进程。案例覆盖版本、连接、临时集合增查、导出导入、备份恢复；不连接外部数据库。
 
-完成校验后可给 `capture.sh` 传 `--site <本站展示包目录>`。原始清单、差分、步骤 stdout/stderr/退出码和构建日志归本项目批次保存；本地 `.local` 不自动进入 Git。手动工作流 `collect-mongodb-capture.yml` 要求提供已发布的 Hello Docker 完整提交 SHA，仅上传产物，不自动提交、推送或发布。
+公共入口可追加 `--site <本站展示包目录>`，通过校验后才会切换展示版本。原始清单、差分、步骤 stdout/stderr/退出码和构建日志归本项目批次保存。本地 `.local` 不自动进入 Git。手动工作流 `collect-mongodb-capture.yml` 要求提供已发布的 Hello Docker 完整提交 SHA，仅上传产物，不自动提交、推送或发布。
 
