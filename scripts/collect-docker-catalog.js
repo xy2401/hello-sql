@@ -31,8 +31,7 @@ const products = {
 }
 
 const explicitExceptions = {
-  sqlite: '嵌入式 CLI 自建镜像需要同时锁定 SQLite 源码校验和，未完成前不以 apt 浮动包冒充固定版本。',
-  duckdb: '嵌入式 CLI 自建镜像需要同时锁定 DuckDB 发布包校验和，未完成前保持 documented。',
+  // SQLite and DuckDB use the offline CLI collector, never overwrite their records here.
   browser: '浏览器数据库依赖浏览器存储上下文，不适用 Docker。',
 }
 
@@ -242,7 +241,7 @@ removeImages('auxiliary clients', [...auxiliaryRefs])
 for (const [product, reason] of Object.entries(explicitExceptions)) writeDocumented(product, reason)
 fs.writeFileSync(envFile, envText)
 const catalogSize = Object.keys(products).length + Object.keys(explicitExceptions).length
-console.log(`SQL Docker catalog: ${catalogSize} products; ${resolved} digest(s) resolved, ${verified} verified session(s), ${partial} partial inventories, ${failed} pull/collection failure(s), ${Object.keys(explicitExceptions).length} explicit exception(s).`)
+console.log(`SQL service catalog: ${catalogSize} entries (embedded CLI inventories collected separately); ${resolved} digest(s) resolved, ${verified} verified session(s), ${partial} partial inventories, ${failed} pull/collection failure(s), ${Object.keys(explicitExceptions).length} explicit exception(s).`)
 if (failed > 0) {
   console.error(`SQL Docker collection failed: ${failed} runnable product(s) could not be collected. See the product logs above; documented exceptions are not counted as failures.`)
   process.exitCode = 1

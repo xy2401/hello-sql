@@ -9,7 +9,7 @@ export interface DockerImageRef {
   tag: string
   digest?: string
   digestKey?: string
-  source: 'official' | 'vendor' | 'custom-official-base' | 'native'
+  source: 'official' | 'vendor' | 'custom-official-base' | 'community' | 'native'
 }
 
 export interface DockerCatalogEntry {
@@ -45,10 +45,14 @@ const specs = {
   postgresql: local('POSTGRESQL_IMAGE', ['postgres', 'psql', 'pg_dump', 'pg_restore', 'pg_isready'], 'psql postgresql://postgres@postgres:5432/postgres', 'CREATE TABLE → INSERT 3 rows → SELECT → \\dt → EXPLAIN'),
   mysql: local('MYSQL_IMAGE', ['mysqld', 'mysql', 'mysqladmin', 'mysqldump'], 'mysql -h mysql -u root -p', 'CREATE TABLE → INSERT → SELECT → SHOW TABLES → EXPLAIN'),
   mariadb: local('MARIADB_IMAGE', ['mariadbd', 'mariadb', 'mariadb-admin', 'mariadb-dump'], 'mariadb -h mariadb -u root -p', 'CREATE TABLE → INSERT → SELECT → SHOW TABLES → EXPLAIN'),
-  sqlite: { ...local('SQLITE_BASE_IMAGE', ['sqlite3'], 'sqlite3 /data/hello.db', 'CREATE TABLE → INSERT → SELECT → .tables → EXPLAIN QUERY PLAN'), mode: 'custom-image', note: 'SQLite 为嵌入式数据库；只有在官方基础镜像中安装锁定源码版本并核验校验和后才会标记实测。' },
+  sqlite: { ...local('SQLITE_IMAGE', ['sqlite3'], 'sqlite3 :memory:', '建表 → 写入 → 聚合 → sqlite_schema → EXPLAIN QUERY PLAN'),
+    images: [{ role: 'client', tag: 'alpine/sqlite:3.53.4', digestKey: 'SQLITE_IMAGE', source: 'community' }],
+    note: '使用 Alpine 打包的 SQLite CLI。执行 sqlite_source_id() 校验构建标识，再核对金额、表名与主键查询计划。' },
   'sql-server': local('SQLSERVER_IMAGE', ['sqlservr', 'sqlcmd'], 'sqlcmd -S sqlserver -U sa -P "$MSSQL_SA_PASSWORD"', 'CREATE TABLE → INSERT → SELECT → sys.tables → SHOWPLAN'),
   oracle: { ...local('ORACLE_IMAGE', ['sqlplus', 'lsnrctl'], 'sqlplus system@//oracle:1521/FREEPDB1', 'CREATE TABLE → INSERT → SELECT → USER_TABLES → EXPLAIN PLAN', ['/opt/oracle/product/26ai/dbhomeFree/bin', '/usr/bin']), note: '官方 Oracle AI Database Free Lite（container-registry.oracle.com/database/free）支持免登录拉取并内置 FREEPDB1 与 sqlplus；Enterprise/Standard 镜像仍需登录接受许可。' },
-  duckdb: { ...local('DUCKDB_BASE_IMAGE', ['duckdb'], 'duckdb /data/hello.duckdb', 'CREATE TABLE → INSERT → SELECT → SHOW TABLES → EXPLAIN'), mode: 'custom-image', note: 'DuckDB 为嵌入式数据库；只有在官方基础镜像中安装锁定发布包并核验校验和后才会标记实测。' },
+  duckdb: { ...local('DUCKDB_IMAGE', ['duckdb'], 'duckdb :memory:', '建表 → 写入 → 聚合 → SHOW TABLES → EXPLAIN', ['duckdb_functions()']),
+    images: [{ role: 'client', tag: 'duckdb/duckdb:1.5.6', digestKey: 'DUCKDB_IMAGE', source: 'vendor' }],
+    note: 'CLI 镜像不含 shell。使用 PRAGMA version 校验构建标识，从函数目录核对聚合、CSV 和 Parquet 读取能力。' },
   clickhouse: local('CLICKHOUSE_IMAGE', ['clickhouse', 'clickhouse-client', 'clickhouse-server'], 'clickhouse-client --host clickhouse', 'CREATE TABLE → INSERT → SELECT → SHOW TABLES → EXPLAIN'),
   tidb: local('TIDB_IMAGE', ['tidb-server', 'mysql'], 'mysql -h tidb -P 4000 -u root', 'MySQL 协议：CREATE TABLE → INSERT → SELECT → SHOW TABLES → EXPLAIN'),
   cockroachdb: local('COCKROACHDB_IMAGE', ['cockroach'], 'cockroach sql --insecure --host cockroach', 'CREATE TABLE → INSERT → SELECT → SHOW TABLES → EXPLAIN'),
