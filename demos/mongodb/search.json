@@ -1,0 +1,51 @@
+{
+  "caseId": "15-search-movies",
+  "sourceRunId": "20261219T020512Z-3748",
+  "scope": "archived-subset",
+  "inputSha256": "35608697be73c5fc94898a02192204356772afe1d592599bc693f9d113798f7d",
+  "sampleSha256": "2da2982ebcc73fbab5c288ac888036075c9b929d00d35ba40e6f18be4e48f4eb",
+  "execution": "local-wsl",
+  "engine": {
+    "name": "podman",
+    "version": "5.7.0",
+    "rootless": true
+  },
+  "sourceSha": "d348f65f799cac68ba6f9153c2af2b4606bf2aec",
+  "toolSha": "d348f65f799cac68ba6f9153c2af2b4606bf2aec",
+  "capturedAt": "2026-12-20T06:43:03.799Z",
+  "imageRef": "docker.io/mongodb/mongodb-atlas-local@sha256:039cb7353010ee698873018c73e77e77525ef7b1f1fd65a168e157a8abcf3494",
+  "imageId": "sha256:0aa3285337eaf967879fee2a30305106a9251632f291a338fee7c655b71ac3e1",
+  "runtime": "MongoDB 8.0.40\nmongosh 2.14.4",
+  "result": {
+    "sample": "17-vector-hydration",
+    "indexed": 3,
+    "searchIndex": "movieSearchIndex",
+    "original": [
+      {
+        "totalCount": [],
+        "results": []
+      }
+    ],
+    "control": [
+      {
+        "totalCount": [
+          {
+            "count": 1
+          }
+        ],
+        "results": [
+          {
+            "id": "573a1390f29313caabcd42e8",
+            "title": "The Great Train Robbery"
+          }
+        ]
+      }
+    ],
+    "vectorIndex": {
+      "name": "vector_index",
+      "queryable": true,
+      "dimensions": 2048,
+      "documents": 0
+    }
+  }
+}
