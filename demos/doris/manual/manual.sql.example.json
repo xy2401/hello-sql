@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/doris/manual/manual.sql",
+    "language": "doris",
+    "version": "3.0.8",
+    "versionArgv": [
+      "mysql",
+      "-h127.0.0.1",
+      "-P9030",
+      "-uroot",
+      "-N",
+      "-B",
+      "--connect-timeout=6",
+      "-e",
+      "SELECT @@version_comment; SHOW FRONTENDS;"
+    ],
+    "argv": [
+      "mysql",
+      "-h127.0.0.1",
+      "-P9030",
+      "-uroot",
+      "-N",
+      "-B",
+      "--connect-timeout=6"
+    ],
+    "files": [
+      {
+        "file": "demos/doris/manual/manual.sql",
+        "mount": "src/manual.sql",
+        "sha256": "a47306f27b1f91f3d6d693cd2030a3680407d6814eca94734d45728f994af526"
+      },
+      {
+        "file": "demos/doris/manual/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "0b5ac79a474af5e876aac53c9bead1820b3512b659883d2d6d6cdaadb31fcf19"
+      }
+    ],
+    "sourceSha256": "a47306f27b1f91f3d6d693cd2030a3680407d6814eca94734d45728f994af526"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "5b38dafaca3c83ae931c43390e117cc0bf2d1c10",
+    "sourceDirty": false,
+    "toolSha": "b31b024b38195c5ad2c568ac2218f5650f80f9cb",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/apache/doris@sha256:b4a3b0fa112448583256e6fd0337105c229d644e089e04e6d2f2a3795a3adefc",
+  "imageId": "sha256:cf3fac00e577a0e3d2bf6a960b72f9632f437d6b31a996022446be4d5b420528",
+  "capturedAt": "2026-12-20T06:10:28.881Z",
+  "versionResult": {
+    "stdout": "Doris version doris-3.0.8-rc01-09b0cc49a6\nfe_85f07bac_89ef_417c_a492_b099d947c201\t10.89.8.2\t9010\t8030\t9030\t9020\t-1\tFOLLOWER\ttrue\t39585882\ttrue\ttrue\t18\t2026-12-20 06:10:34\t2026-12-20 06:11:04\ttrue\t\tdoris-3.0.8-rc01-09b0cc49a6\tYes\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1187
+  },
+  "programResult": {
+    "stdout": "2026-03-01\t3\t3500\n2026-03-02\t1\t2400\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1443
+  },
+  "assertions": [
+    "runtime-version",
+    "expected-doris-result"
+  ],
+  "outputSha256": "b505efb1f2d7f3965041e8a8d41808dfb9b1abc5086c5aee00d2ecd9b6f88342",
+  "recordSha256": "c3a67da4a0939bb3cbe17c93b668e150b9a4fe1ebe20c29a39d44ecd64f3f700"
+}
