@@ -1,0 +1,51 @@
+{
+  "refs": {
+    "server": "docker.io/oscarfonts/h2@sha256:1c90f88de4ab157f93079b8f8d41fa3201385d2326b6c2c594094ef9188c6ace"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "entrypoint": "sleep",
+      "command": [
+        "infinity"
+      ],
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ]
+      ]
+    }
+  },
+  "versionArgv": [
+    "java",
+    "-cp",
+    "/opt/h2/bin/h2-2.3.232.jar",
+    "org.h2.tools.Shell",
+    "-url",
+    "jdbc:h2:mem:version",
+    "-user",
+    "sa",
+    "-password",
+    "",
+    "-sql",
+    "SELECT H2VERSION();"
+  ],
+  "argv": [
+    "java",
+    "-cp",
+    "/opt/h2/bin/h2-2.3.232.jar",
+    "org.h2.tools.RunScript",
+    "-url",
+    "jdbc:h2:mem:receipt",
+    "-user",
+    "sa",
+    "-password",
+    "",
+    "-script",
+    "/src/manual.sql",
+    "-showResults"
+  ]
+}

@@ -17,7 +17,7 @@
   "versionArgv": [
     "sh",
     "-ec",
-    "echo QUIT | isql -z -q"
+    "echo 'QUIT;' | isql -z -q"
   ],
   "argv": [
     "isql",

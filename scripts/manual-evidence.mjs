@@ -21,6 +21,7 @@ function contains(...patterns) {
 
 // Versions, demonstrated result fields and execution scope are product decisions.
 export const manuals = {
+  h2: ['2.3.232', /2\.3\.232\b/, contains(/--> 102 2600\s+--> 101 1200/, /--> 1 2 3800\s+--> 2 1 800/, /scanCount/i)],
   doris: ['3.0.8', /(?:doris|version)[^\n]*3\.0\.8/i, rows('2026-03-01 3 3500', '2026-03-02 1 2400')],
   starrocks: ['3.5.21', /\b3\.5\.21\b/, rows('1 101 5', '2 101 8', '1 2 11', '2 1 8')],
   oceanbase: ['4.3.5', /OceanBase[^\n]*4\.3\.5/i, rows('1 101 2', '101 20', '102 2')],
@@ -47,7 +48,7 @@ export function manualTask(root, id) {
     assertion: 'expected-' + id + '-result',
     assertVersion(value) { assert.match(value, pattern, id + ': unexpected engine version') },
     assertOutput(stdout, stderr) {
-      assert.doesNotMatch(stdout + '\n' + stderr, /^(?:ERROR[: ]|Error:|Traceback \(|Statement failed|[^\n]*Exception:|Msg: .*error)/mi)
+      assert.doesNotMatch(stdout + '\n' + stderr, /^(?:ERROR[: ]|Error:|Traceback \(|Statement failed|[^\n]*Exception:|Msg: .*error)|Parse error:/mi)
       check(stdout)
     },
   }

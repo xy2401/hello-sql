@@ -5,7 +5,10 @@
   "runtime": "db",
   "services": {
     "db": {
-      "image": "server"
+      "image": "server",
+      "environment": {
+        "SKIP_CHECK_ULIMIT": "true"
+      }
     }
   },
   "stdin": true,

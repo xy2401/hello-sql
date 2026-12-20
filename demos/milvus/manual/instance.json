@@ -17,7 +17,8 @@
         "ETCD_USE_EMBED": "true",
         "ETCD_DATA_DIR": "/var/lib/milvus/etcd",
         "ETCD_CONFIG_PATH": "/src/embedEtcd.yaml",
-        "COMMON_STORAGETYPE": "local"
+        "COMMON_STORAGETYPE": "local",
+        "DEPLOY_MODE": "STANDALONE"
       },
       "mounts": [
         [
@@ -41,8 +42,9 @@
     "import urllib.request; urllib.request.urlopen('http://db:9091/healthz', timeout=4)"
   ],
   "versionArgv": [
-    "milvus",
-    "--version"
+    "bash",
+    "-ec",
+    "curl -fsS http://127.0.0.1:9091/metrics | grep -E '(^milvus_build_info|^milvus_.*version|3\\.0\\.7)' | head -8"
   ],
   "argv": [
     "python",
