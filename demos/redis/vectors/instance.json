@@ -1,0 +1,64 @@
+{
+  "refs": {
+    "server": "docker.io/library/redis@sha256:69549d08c5a19b8c28214dea5dfe3b6afa7ac1ad7ea61d66c29a8454b875df40",
+    "client": "docker.io/library/python@sha256:2c941e860699f878900b0edc2403613c234d4b32eda3cc9fa7036991a2a63c4a"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "command": [
+        "redis-server",
+        "--save",
+        "",
+        "--appendonly",
+        "no",
+        "--protected-mode",
+        "no",
+        "--bind",
+        "0.0.0.0"
+      ],
+      "health": [
+        "sh",
+        "-ec",
+        "redis-cli PING | grep -q PONG"
+      ]
+    },
+    "client": {
+      "image": "client",
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ],
+      "command": [
+        "sleep",
+        "infinity"
+      ]
+    }
+  },
+  "client": "client",
+  "versionArgv": [
+    "sh",
+    "-ec",
+    "redis-server --version && redis-cli --raw MODULE LIST"
+  ],
+  "argv": [
+    "python",
+    "-B",
+    "/src/search.py"
+  ],
+  "queryRows": [
+    0,
+    1,
+    2190,
+    2711
+  ]
+}

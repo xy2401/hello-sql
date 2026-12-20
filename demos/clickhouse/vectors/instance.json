@@ -1,0 +1,50 @@
+{
+  "refs": {
+    "server": "docker.io/clickhouse/clickhouse-server@sha256:7c39abeb161d627fa3ca6a1e5f6241ecdc24501e8463486e61b80be3ab4471b0"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "environment": {
+        "CLICKHOUSE_SKIP_USER_SETUP": "1"
+      },
+      "limits": {
+        "cpus": 4,
+        "memoryMiB": 4096,
+        "nofile": 262144
+      },
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ]
+    }
+  },
+  "probe": [
+    "clickhouse-client",
+    "--query",
+    "SELECT 1"
+  ],
+  "versionArgv": [
+    "clickhouse-client",
+    "--query",
+    "SELECT version()"
+  ],
+  "argv": [
+    "clickhouse-client",
+    "--multiquery",
+    "--format=TabSeparated",
+    "--format_csv_delimiter=|",
+    "--max_threads=4",
+    "--queries-file=/src/search.sql"
+  ],
+  "datasetFormat": "movie-psv"
+}

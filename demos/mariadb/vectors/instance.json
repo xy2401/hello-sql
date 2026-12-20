@@ -1,0 +1,62 @@
+{
+  "refs": {
+    "server": "docker.io/library/mariadb@sha256:24e76fcec8c003a0362d0dd53f4806e7e79458d7fdeaf47437760e19496f5a9c"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "environment": {
+        "MARIADB_ALLOW_EMPTY_ROOT_PASSWORD": "1"
+      },
+      "command": [
+        "mariadbd",
+        "--bind-address=127.0.0.1",
+        "--local-infile=1"
+      ],
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ]
+    }
+  },
+  "probe": [
+    "mariadb",
+    "--protocol=tcp",
+    "-h127.0.0.1",
+    "-uroot",
+    "--batch",
+    "--skip-column-names",
+    "-e",
+    "SELECT 1"
+  ],
+  "versionArgv": [
+    "mariadb",
+    "--protocol=tcp",
+    "-h127.0.0.1",
+    "-uroot",
+    "--batch",
+    "--skip-column-names",
+    "-e",
+    "SELECT VERSION()"
+  ],
+  "argv": [
+    "mariadb",
+    "--protocol=tcp",
+    "-h127.0.0.1",
+    "-uroot",
+    "--batch",
+    "--skip-column-names",
+    "--local-infile=1"
+  ],
+  "stdin": true,
+  "datasetFormat": "movie-psv"
+}

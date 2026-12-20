@@ -1,0 +1,57 @@
+{
+  "refs": {
+    "server": "docker.io/library/cassandra@sha256:c4d4c9c94af6dfe6efcd41e30308f267193955a3ff6bba8637b118824a495e34"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "environment": {
+        "MAX_HEAP_SIZE": "1536M",
+        "HEAP_NEWSIZE": "256M",
+        "CASSANDRA_NUM_TOKENS": "16"
+      },
+      "limits": {
+        "cpus": 4,
+        "memoryMiB": 4096
+      },
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ]
+    }
+  },
+  "probe": [
+    "/opt/cassandra/bin/cqlsh",
+    "127.0.0.1",
+    "9042",
+    "-e",
+    "SELECT release_version FROM system.local;"
+  ],
+  "versionArgv": [
+    "/opt/cassandra/bin/cqlsh",
+    "127.0.0.1",
+    "9042",
+    "-e",
+    "SELECT release_version FROM system.local;"
+  ],
+  "argv": [
+    "python3",
+    "-B",
+    "/src/search.py"
+  ],
+  "queryRows": [
+    0,
+    1,
+    2190,
+    2711
+  ]
+}

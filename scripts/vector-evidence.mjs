@@ -18,6 +18,14 @@ export const engines = {
   doris: {},
   starrocks: {},
   oceanbase: {},
+  redis: { modes: { flat: true, hnsw: false }, runtime: ['8.2.9', /Redis server v=8\.2\.9\b[\s\S]*\bsearch\b/i] },
+  valkey: { modes: { flat: true, hnsw: false }, runtime: ['9.0.5 Bundle', /Valkey server v=9\.0\.5\b[\s\S]*\bsearch\b/i] },
+  mariadb: { runtime: ['11.8.8', /^11\.8\.8-MariaDB\b/] },
+  cassandra: { modes: { cosine: true, sai: false }, runtime: ['5.0.9', /\b5\.0\.9\b/] },
+  cockroachdb: { runtime: ['25.2.0', /CockroachDB CCL v25\.2\.0\b/] },
+  tidb: { runtime: ['8.5.0', /Release Version: v8\.5\.0\b/] },
+  clickhouse: { runtime: ['25.8.32.4', /^25\.8\.32\.4$/] },
+  timescaledb: { runtime: ['2.21.0 / pgvector 0.7.2', /^timescaledb\|2\.21\.0\nvector\|0\.7\.2$/] },
 }
 
 // CLI results contain the actual database row counts and ordered scores. Run
@@ -54,6 +62,7 @@ export function vectorTask(root, id) {
     { file: datasetFile, mount: datasetMount },
   ]
   if (file === 'search.py') extraFiles.push({ file: 'scripts/shared-capture/vectors/movie_probe.py', mount: 'src/movie_probe.py' })
+  if (['redis', 'valkey'].includes(id)) extraFiles.push({ file: 'demos/vectors/resp_search.py', mount: 'src/resp_search.py' })
   if (id === 'milvus') extraFiles.push({ file: 'demos/milvus/manual/embedEtcd.yaml', mount: 'src/embedEtcd.yaml' })
   if (['doris', 'starrocks'].includes(id)) extraFiles.push({ file: 'demos/vectors/import_olap.py', mount: 'src/load.py' })
   const imageRef = spec.services ? spec.refs[spec.services[spec.runtime].image] : spec.image

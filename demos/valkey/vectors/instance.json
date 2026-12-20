@@ -1,0 +1,64 @@
+{
+  "refs": {
+    "server": "docker.io/valkey/valkey-bundle@sha256:d3e1d83ecb6907267274854c650f4c5a0c40847ae10b4027be4c08c533e67904",
+    "client": "docker.io/library/python@sha256:2c941e860699f878900b0edc2403613c234d4b32eda3cc9fa7036991a2a63c4a"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "command": [
+        "valkey-server",
+        "--save",
+        "",
+        "--appendonly",
+        "no",
+        "--protected-mode",
+        "no",
+        "--bind",
+        "0.0.0.0"
+      ],
+      "health": [
+        "sh",
+        "-ec",
+        "valkey-cli PING | grep -q PONG"
+      ]
+    },
+    "client": {
+      "image": "client",
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ],
+      "command": [
+        "sleep",
+        "infinity"
+      ]
+    }
+  },
+  "client": "client",
+  "versionArgv": [
+    "sh",
+    "-ec",
+    "valkey-server --version && valkey-cli --raw MODULE LIST"
+  ],
+  "argv": [
+    "python",
+    "-B",
+    "/src/search.py"
+  ],
+  "queryRows": [
+    0,
+    1,
+    2190,
+    2711
+  ]
+}

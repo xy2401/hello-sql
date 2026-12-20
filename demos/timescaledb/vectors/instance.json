@@ -1,0 +1,86 @@
+{
+  "refs": {
+    "server": "docker.io/timescale/timescaledb@sha256:5a93eda62d176c749ea7740d3296a5b7e32f99a3af4c5830d9dea1a0a03462d6"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "environment": {
+        "POSTGRES_HOST_AUTH_METHOD": "trust",
+        "TIMESCALEDB_TELEMETRY": "off",
+        "NO_TS_TUNE": "true"
+      },
+      "command": [
+        "postgres",
+        "-c",
+        "listen_addresses=127.0.0.1",
+        "-c",
+        "shared_preload_libraries=timescaledb"
+      ],
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ]
+    }
+  },
+  "probe": [
+    "psql",
+    "-X",
+    "-q",
+    "-A",
+    "-t",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-U",
+    "postgres",
+    "-d",
+    "postgres",
+    "-h",
+    "127.0.0.1",
+    "-c",
+    "SELECT 1"
+  ],
+  "versionArgv": [
+    "psql",
+    "-X",
+    "-q",
+    "-A",
+    "-t",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-U",
+    "postgres",
+    "-d",
+    "postgres",
+    "-h",
+    "127.0.0.1",
+    "-c",
+    "SELECT name, default_version FROM pg_available_extensions WHERE name IN ('timescaledb', 'vector') ORDER BY name"
+  ],
+  "argv": [
+    "psql",
+    "-X",
+    "-q",
+    "-A",
+    "-t",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-U",
+    "postgres",
+    "-d",
+    "postgres",
+    "-h",
+    "127.0.0.1"
+  ],
+  "stdin": true,
+  "datasetFormat": "movie-psv"
+}

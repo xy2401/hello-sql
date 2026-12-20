@@ -1,0 +1,68 @@
+{
+  "refs": {
+    "server": "docker.io/pingcap/tidb@sha256:490861bd4a2fa643dbe76b77ffecafcad66e6a42774e580b82f4ec2429a80e57",
+    "client": "docker.io/library/mysql@sha256:b3b90af2a6552ae30c266fdb7d5dd55f3afb72404bb78d37fe8a23eb857fd3fb"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "command": [
+        "--store=unistore",
+        "--path=/tmp/movies",
+        "--host=0.0.0.0"
+      ]
+    },
+    "client": {
+      "image": "client",
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ],
+      "entrypoint": "sleep",
+      "command": [
+        "infinity"
+      ]
+    }
+  },
+  "client": "client",
+  "probe": [
+    "mysql",
+    "--protocol=tcp",
+    "-hdb",
+    "-P4000",
+    "-uroot",
+    "--batch",
+    "--skip-column-names",
+    "--ssl-mode=DISABLED",
+    "--connect-timeout=5",
+    "-e",
+    "SELECT 1"
+  ],
+  "versionArgv": [
+    "/tidb-server",
+    "-V"
+  ],
+  "argv": [
+    "mysql",
+    "--protocol=tcp",
+    "-hdb",
+    "-P4000",
+    "-uroot",
+    "--batch",
+    "--skip-column-names",
+    "--ssl-mode=DISABLED",
+    "--connect-timeout=5",
+    "--local-infile=1"
+  ],
+  "stdin": true,
+  "datasetFormat": "movie-psv"
+}

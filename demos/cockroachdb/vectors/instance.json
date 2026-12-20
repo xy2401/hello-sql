@@ -1,0 +1,93 @@
+{
+  "refs": {
+    "server": "docker.io/cockroachdb/cockroach@sha256:9957538cc1586355bd6c26af8198b3b1d4302e7ce3422f59b8b23d01cbd8503a",
+    "client": "docker.io/timescale/timescaledb@sha256:5a93eda62d176c749ea7740d3296a5b7e32f99a3af4c5830d9dea1a0a03462d6"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "command": [
+        "start-single-node",
+        "--insecure",
+        "--listen-addr=0.0.0.0:26257",
+        "--advertise-addr=db:26257",
+        "--http-addr=127.0.0.1:8080",
+        "--store=type=mem,size=1024MiB",
+        "--cache=256MiB",
+        "--max-sql-memory=512MiB"
+      ],
+      "environment": {
+        "COCKROACH_SKIP_ENABLING_DIAGNOSTIC_REPORTING": "true"
+      }
+    },
+    "client": {
+      "image": "client",
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ],
+      "entrypoint": "sleep",
+      "command": [
+        "infinity"
+      ],
+      "environment": {
+        "PGSSLMODE": "disable"
+      }
+    }
+  },
+  "client": "client",
+  "probe": [
+    "psql",
+    "-X",
+    "-q",
+    "-A",
+    "-t",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-U",
+    "root",
+    "-d",
+    "defaultdb",
+    "-h",
+    "db",
+    "-p",
+    "26257",
+    "-c",
+    "SELECT 1"
+  ],
+  "versionArgv": [
+    "/cockroach/cockroach",
+    "sql",
+    "--insecure",
+    "--host=127.0.0.1:26257",
+    "--execute=SELECT version()"
+  ],
+  "argv": [
+    "psql",
+    "-X",
+    "-q",
+    "-A",
+    "-t",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-U",
+    "root",
+    "-d",
+    "defaultdb",
+    "-h",
+    "db",
+    "-p",
+    "26257"
+  ],
+  "stdin": true,
+  "datasetFormat": "movie-psv"
+}
