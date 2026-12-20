@@ -6,6 +6,12 @@
   "services": {
     "db": {
       "image": "server",
+      "limits": {
+        "cpus": 4,
+        "memoryMiB": 8192,
+        "pids": 4096,
+        "nofile": 655350
+      },
       "environment": {
         "SKIP_CHECK_ULIMIT": "true"
       }

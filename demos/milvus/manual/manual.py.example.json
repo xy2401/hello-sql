@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/milvus/manual/manual.py",
+    "language": "milvus",
+    "version": "3.0.7",
+    "versionArgv": [
+      "bash",
+      "-ec",
+      "curl -fsS http://127.0.0.1:9091/metrics | grep -E '(^milvus_build_info|^milvus_.*version|3\\.0\\.7)' | head -8"
+    ],
+    "argv": [
+      "python",
+      "-I",
+      "-"
+    ],
+    "files": [
+      {
+        "file": "demos/milvus/manual/manual.py",
+        "mount": "src/manual.py",
+        "sha256": "5e058160f2fd911c43be83fcbe6e69c07f3c63a4edfae76680a9911b9f5605af"
+      },
+      {
+        "file": "demos/milvus/manual/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "125b1e1d2f15a58fab0c6320588cffc8c61afb8e239eacc9e2eb51f7e37d85fe"
+      },
+      {
+        "file": "demos/milvus/manual/embedEtcd.yaml",
+        "mount": "src/embedEtcd.yaml",
+        "sha256": "49e3d9d0033fb1c80b8307bc35be9d66b304020700145413e8a3a73d84321952"
+      }
+    ],
+    "sourceSha256": "5e058160f2fd911c43be83fcbe6e69c07f3c63a4edfae76680a9911b9f5605af"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "8cb430db2574d9cb98a0c204edc71402dc8168bd",
+    "sourceDirty": false,
+    "toolSha": "846f8bfb6b427941847c520d91b03b5ecedb745d",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/milvusdb/milvus@sha256:bbfb5fbf0883e7479579af448328f1da3e5f5c61faf80e3387ce307fa86cee5c",
+  "imageId": "sha256:6824f820124dc8717bcc8237d9df57c0fd19a6f5101a821f9246206c414eab4d",
+  "capturedAt": "2026-12-20T06:04:31.490Z",
+  "versionResult": {
+    "stdout": "milvus_build_info{built=\"Tue Dec  1 08:56:12 UTC 2026\",git_commit=\"8847de5afd\",version=\"3.0.7\"} 1\nmilvus_streamingnode_partial_update_version_index_bytes{node_id=\"1\"} 0\nmilvus_streamingnode_partial_update_version_index_max_bytes{node_id=\"1\"} 6.4e+08\nmilvus_streamingnode_partial_update_version_index_missed_writes_total{node_id=\"1\"} 0\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1220
+  },
+  "programResult": {
+    "stdout": "all [(1, 1.0, 'book'), (2, 0.8, 'video')]\nbooks [(1, 1.0, 'book'), (3, 0.0, 'book')]\nupdated 2 book\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 2686
+  },
+  "assertions": [
+    "runtime-version",
+    "expected-milvus-result"
+  ],
+  "outputSha256": "d05e957f247b21de06cd9e709cc1543e154a451304c0211a85a7855bd87dc8c3",
+  "recordSha256": "c41dce79e1e6d396007bc6420ba18f685c464aa3ed683b39510edd112c4fb3db"
+}
