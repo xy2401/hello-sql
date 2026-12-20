@@ -1,0 +1,79 @@
+{
+  "refs": {
+    "server": "ghcr.io/immich-app/postgres@sha256:b1d33572a9a0634aa6d344077467ad32847812a37fa3859f702952cba22a2f55"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "entrypoint": "sh",
+      "command": [
+        "-ec",
+        "gosu postgres initdb -D /tmp/movies --locale=C -E UTF8 >/dev/null && exec gosu postgres postgres -D /tmp/movies -k /tmp -c listen_addresses="
+      ],
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ]
+    }
+  },
+  "probe": [
+    "psql",
+    "-h",
+    "/tmp",
+    "-U",
+    "postgres",
+    "-d",
+    "postgres",
+    "-X",
+    "-q",
+    "-A",
+    "-t",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-c",
+    "SELECT 1"
+  ],
+  "versionArgv": [
+    "psql",
+    "-h",
+    "/tmp",
+    "-U",
+    "postgres",
+    "-d",
+    "postgres",
+    "-X",
+    "-q",
+    "-A",
+    "-t",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-c",
+    "SELECT version(), default_version FROM pg_available_extensions WHERE name = 'vector'"
+  ],
+  "argv": [
+    "psql",
+    "-h",
+    "/tmp",
+    "-U",
+    "postgres",
+    "-d",
+    "postgres",
+    "-X",
+    "-q",
+    "-A",
+    "-t",
+    "-v",
+    "ON_ERROR_STOP=1"
+  ],
+  "stdin": true,
+  "datasetFormat": "movie-psv"
+}

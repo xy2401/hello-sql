@@ -1,0 +1,66 @@
+{
+  "refs": {
+    "server": "docker.io/oceanbase/oceanbase-ce@sha256:31086a6900c21c479c2bcd942b6a28c53b17a51f4e9b9eb8eafcc596adfcd2e3"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "environment": {
+        "MODE": "mini",
+        "OB_TENANT_NAME": "course",
+        "EXIT_WHILE_ERROR": "true"
+      },
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ]
+    }
+  },
+  "stdin": true,
+  "probe": [
+    "obclient",
+    "-h127.0.0.1",
+    "-P2881",
+    "-uroot@course",
+    "-A",
+    "-N",
+    "-B",
+    "--connect-timeout=6",
+    "-e",
+    "SELECT 1"
+  ],
+  "versionArgv": [
+    "obclient",
+    "-h127.0.0.1",
+    "-P2881",
+    "-uroot@course",
+    "-A",
+    "-N",
+    "-B",
+    "--connect-timeout=6",
+    "-e",
+    "SELECT VERSION();"
+  ],
+  "argv": [
+    "obclient",
+    "-h127.0.0.1",
+    "-P2881",
+    "-uroot@course",
+    "-A",
+    "-N",
+    "-B",
+    "--connect-timeout=6",
+    "--local-infile=1"
+  ],
+  "timeoutMs": 360000,
+  "datasetFormat": "movie-psv"
+}

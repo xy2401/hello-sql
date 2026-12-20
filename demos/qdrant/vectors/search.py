@@ -15,7 +15,7 @@ def call(method, path, body=None):
 rows = movies()
 call("PUT", "", {
     "vectors": {"size": 2048, "distance": "Cosine"},
-    "hnsw_config": {"m": 16, "ef_construct": 100, "full_scan_threshold": 1},
+    "hnsw_config": {"m": 16, "ef_construct": 100, "full_scan_threshold": 10},
     "optimizers_config": {"indexing_threshold": 256, "default_segment_number": 1},
 })
 for field in ("film", "year"):

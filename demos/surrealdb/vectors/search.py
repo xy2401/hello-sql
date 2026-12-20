@@ -6,7 +6,7 @@ from movie_probe import batches, measure, movies, request
 
 def sql(statement):
     headers = {
-        "surreal-ns": "demo", "surreal-db": "course", "Accept": "application/json",
+        "surreal-ns": "main", "surreal-db": "main", "Accept": "application/json",
         "Content-Type": "text/plain",
         "Authorization": "Basic " + b64encode(b"demo:temporary").decode(),
     }

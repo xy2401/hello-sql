@@ -1,0 +1,80 @@
+{
+  "refs": {
+    "server": "docker.io/yugabytedb/yugabyte@sha256:be935be963ead918d3ba6497505f0b7adb203313ccad710c111f64f697452ede"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "command": [
+        "bin/yugabyted",
+        "start",
+        "--daemon=false",
+        "--base_dir=/tmp/yb",
+        "--advertise_address=127.0.0.1"
+      ],
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ]
+    }
+  },
+  "stdin": true,
+  "probe": [
+    "/home/yugabyte/bin/ysqlsh",
+    "-h",
+    "127.0.0.1",
+    "-U",
+    "yugabyte",
+    "-d",
+    "yugabyte",
+    "-X",
+    "-A",
+    "-t",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-c",
+    "SELECT 1"
+  ],
+  "versionArgv": [
+    "/home/yugabyte/bin/ysqlsh",
+    "-h",
+    "127.0.0.1",
+    "-U",
+    "yugabyte",
+    "-d",
+    "yugabyte",
+    "-X",
+    "-A",
+    "-t",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-q",
+    "-c",
+    "SELECT version(), default_version FROM pg_available_extensions WHERE name='vector'"
+  ],
+  "argv": [
+    "/home/yugabyte/bin/ysqlsh",
+    "-h",
+    "127.0.0.1",
+    "-U",
+    "yugabyte",
+    "-d",
+    "yugabyte",
+    "-X",
+    "-A",
+    "-t",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-q"
+  ],
+  "datasetFormat": "movie-psv"
+}

@@ -1,0 +1,16 @@
+{
+  "image": "docker.io/alpine/sqlite@sha256:45f075642d636d81f92d03068b4ca74d1b64e912f95189043f1d94e22c46bfd8",
+  "versionArgv": [
+    "sqlite3",
+    "--version"
+  ],
+  "argv": [
+    "sqlite3",
+    "-bail",
+    "-csv",
+    "-noheader",
+    ":memory:",
+    ".read /src/search.sql"
+  ],
+  "datasetFormat": "movie-psv"
+}

@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/milvus/vectors/search.py",
+    "language": "milvus",
+    "version": "3.0.7",
+    "versionArgv": [
+      "bash",
+      "-ec",
+      "curl -fsS http://127.0.0.1:9091/metrics | grep -E '(^milvus_build_info|^milvus_.*version|3\\.0\\.7)' | head -8"
+    ],
+    "argv": [
+      "python",
+      "-B",
+      "/src/search.py"
+    ],
+    "files": [
+      {
+        "file": "demos/milvus/vectors/search.py",
+        "mount": "src/search.py",
+        "sha256": "bfc674dff572cc44895fbd4f07650049bc6ad5810e5df4677d38e243e79dd5cc"
+      },
+      {
+        "file": "demos/milvus/vectors/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "8bb0b8e37814cb5f59a512cb07344351d51930e1c3b04426a8cb4a03b322b904"
+      },
+      {
+        "file": "demos/vectors/movie-reference.json",
+        "mount": "fixtures/movie-reference.json",
+        "sha256": "d1851bc84196047131ddba279ff821d0bbe3539a71ce46eb7594c7246a99e9af"
+      },
+      {
+        "file": "scripts/shared-capture/vectors/movie_probe.py",
+        "mount": "src/movie_probe.py",
+        "sha256": "e65b4ec11c8b390fbf58c3297dec62d1daf65bca5488b3f27e568c59ceb9b4ba"
+      },
+      {
+        "file": "demos/milvus/manual/embedEtcd.yaml",
+        "mount": "src/embedEtcd.yaml",
+        "sha256": "49e3d9d0033fb1c80b8307bc35be9d66b304020700145413e8a3a73d84321952"
+      }
+    ],
+    "sourceSha256": "bfc674dff572cc44895fbd4f07650049bc6ad5810e5df4677d38e243e79dd5cc"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "2d6cc4a570f528f4fe79434314f656c6bd8d9756",
+    "sourceDirty": false,
+    "toolSha": "0cf821c2ab8985c9a322c95b1ee818ecf6f28787",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/milvusdb/milvus@sha256:bbfb5fbf0883e7479579af448328f1da3e5f5c61faf80e3387ce307fa86cee5c",
+  "imageId": "sha256:6824f820124dc8717bcc8237d9df57c0fd19a6f5101a821f9246206c414eab4d",
+  "capturedAt": "2026-12-20T08:50:24.286Z",
+  "versionResult": {
+    "stdout": "milvus_build_info{built=\"Tue Dec  1 08:56:12 UTC 2026\",git_commit=\"8847de5afd\",version=\"3.0.7\"} 1\nmilvus_streamingnode_partial_update_version_index_bytes{node_id=\"1\"} 0\nmilvus_streamingnode_partial_update_version_index_max_bytes{node_id=\"1\"} 6.4e+08\nmilvus_streamingnode_partial_update_version_index_missed_writes_total{node_id=\"1\"} 0\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1163
+  },
+  "programResult": {
+    "stdout": "{\"documents\":3403,\"films\":3278,\"details\":{},\"modes\":{\"flat\":[{\"row\":0,\"minYear\":0,\"top\":[[492,0.9516465000000001],[2437,0.9256499499999999],[3130,0.9199927999999999],[2735,0.917618485],[1102,0.9141568]],\"ms\":[9.1537,8.6808,8.7302,8.3946,8.6371]},{\"row\":0,\"minYear\":2000,\"top\":[[2437,0.9256499499999999],[3130,0.9199927999999999],[2735,0.917618485],[2613,0.91034773],[1893,0.9064895]],\"ms\":[8.9864,8.5949,8.2879,8.293,8.3228]},{\"row\":1,\"minYear\":0,\"top\":[[344,0.9290928],[285,0.9195564700000001],[130,0.91742135],[502,0.91677495],[220,0.916067185]],\"ms\":[8.7273,8.948,8.6432,8.478,8.3691]},{\"row\":1,\"minYear\":2000,\"top\":[[2452,0.9157442499999999],[1528,0.90654575],[2705,0.90105805],[1712,0.8934675999999999],[1505,0.89275685]],\"ms\":[8.5351,8.2992,8.2936,8.1077,7.9863]},{\"row\":2190,\"minYear\":0,\"top\":[[1506,0.958000185],[748,0.9449748],[2603,0.9433389999999999],[3072,0.9355124],[1850,0.931091935]],\"ms\":[8.8913,8.6287,8.641,8.4596,8.4351]},{\"row\":2190,\"minYear\":2000,\"top\":[[1506,0.958000185],[2603,0.9433389999999999],[3072,0.9355124],[1850,0.931091935],[3020,0.925103425]],\"ms\":[8.7787,8.1802,8.1422,8.2351,8.4198]},{\"row\":2711,\"minYear\":0,\"top\":[[1043,0.91429145],[603,0.9135341],[1,0.91034773],[2620,0.9082113],[87,0.8995963]],\"ms\":[8.7116,8.5973,8.2644,8.3703,8.5286]},{\"row\":2711,\"minYear\":2000,\"top\":[[2620,0.9082113],[1529,0.89427185],[2945,0.89184365],[2410,0.88807863],[1525,0.887693735]],\"ms\":[8.7895,8.5199,8.2851,8.4171,8.1066]}]}}\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 5576
+  },
+  "assertions": [
+    "runtime-version",
+    "movie-ranking-with-year-filter"
+  ],
+  "outputSha256": "fa4cfe8bda36f86ceeffffccf19197c12e5b9c478bf4758f7ff01c347a573ac6",
+  "recordSha256": "7d683e2cab99ce0f9efc4428d4725ebfb72ebbeef687d9b8faa5493908fa4da4"
+}

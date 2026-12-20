@@ -1,0 +1,45 @@
+{
+  "refs": {
+    "server": "docker.io/starrocks/allin1-ubuntu@sha256:faf5f6b17a301b276b829482af11d350004833dc9162232e1083a2aad0fa8b2a"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ]
+    }
+  },
+  "probe": [
+    "sh",
+    "-ec",
+    "mysql -h127.0.0.1 -P9030 -uroot -N -B -e \"SHOW BACKENDS\" | grep -iw true >/dev/null"
+  ],
+  "versionArgv": [
+    "mysql",
+    "-h127.0.0.1",
+    "-P9030",
+    "-uroot",
+    "-N",
+    "-B",
+    "--connect-timeout=6",
+    "-e",
+    "SELECT current_version();"
+  ],
+  "argv": [
+    "sh",
+    "-ec",
+    "python3 /src/load.py && exec mysql -h127.0.0.1 -P9030 -uroot -N -B course </src/search.sql"
+  ],
+  "datasetFormat": "movie-psv"
+}

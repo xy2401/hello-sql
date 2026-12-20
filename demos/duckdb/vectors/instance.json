@@ -1,0 +1,17 @@
+{
+  "image": "docker.io/duckdb/duckdb@sha256:6f42e04517e2445b525d105dcfd12ef774c30d29f7e124c72daaf655fcffc0bb",
+  "versionArgv": [
+    "duckdb",
+    "--version"
+  ],
+  "argv": [
+    "duckdb",
+    "-bail",
+    "-csv",
+    "-noheader",
+    ":memory:",
+    "-c",
+    ".read /src/search.sql"
+  ],
+  "datasetFormat": "movie-psv"
+}

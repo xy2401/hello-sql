@@ -11,6 +11,13 @@ export const engines = {
   milvus: { modes: { flat: true } },
   mongodb: { modes: { exact: true, ann: false }, file: 'search.js', runtime: ['8.0.40', /^MongoDB 8\.0\.40\b/m] },
   surrealdb: { modes: { cosine: true } },
+  postgresql: { runtime: ['14.19 / pgvector 0.8.1', /PostgreSQL 14\.19\b[^\n]*\|0\.8\.1\b/] },
+  yugabytedb: { runtime: ['2025.1 / pgvector 0.8.0-yb-1.0', /YB-2025\.1\.[^\n]*\|0\.8\.0-yb-1\.0\b/] },
+  duckdb: { runtime: ['1.5.6', /^v1\.5\.6\b/] },
+  sqlite: { runtime: ['3.53.4', /^3\.53\.4\b/] },
+  doris: {},
+  starrocks: {},
+  oceanbase: {},
 }
 
 // CLI results contain the actual database row counts and ordered scores. Run
@@ -48,6 +55,7 @@ export function vectorTask(root, id) {
   ]
   if (file === 'search.py') extraFiles.push({ file: 'scripts/shared-capture/vectors/movie_probe.py', mount: 'src/movie_probe.py' })
   if (id === 'milvus') extraFiles.push({ file: 'demos/milvus/manual/embedEtcd.yaml', mount: 'src/embedEtcd.yaml' })
+  if (['doris', 'starrocks'].includes(id)) extraFiles.push({ file: 'demos/vectors/import_olap.py', mount: 'src/load.py' })
   const imageRef = spec.services ? spec.refs[spec.services[spec.runtime].image] : spec.image
   function parse(stdout) {
     if (!modes) return { ranking: checkSql(stdout, ref) }
