@@ -1,0 +1,64 @@
+{
+  "refs": {
+    "server": "docker.io/library/neo4j@sha256:cb225f5256e8a0c14efd9439cf870346857f1c5a3df1fdd11a3e9c91a857a43f",
+    "client": "docker.io/library/python@sha256:2c941e860699f878900b0edc2403613c234d4b32eda3cc9fa7036991a2a63c4a"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "environment": {
+        "NEO4J_AUTH": "none",
+        "NEO4J_server_memory_heap_initial__size": "512m",
+        "NEO4J_server_memory_heap_max__size": "1024m",
+        "NEO4J_server_memory_pagecache_size": "256m"
+      },
+      "limits": {
+        "cpus": 4,
+        "memoryMiB": 3072
+      },
+      "health": [
+        "wget",
+        "-q",
+        "-O",
+        "/dev/null",
+        "http://127.0.0.1:7474/"
+      ]
+    },
+    "client": {
+      "image": "client",
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ],
+      "command": [
+        "sleep",
+        "infinity"
+      ]
+    }
+  },
+  "client": "client",
+  "versionArgv": [
+    "neo4j",
+    "--version"
+  ],
+  "argv": [
+    "python",
+    "-B",
+    "/src/search.py"
+  ],
+  "queryRows": [
+    0,
+    1,
+    2190,
+    2711
+  ]
+}

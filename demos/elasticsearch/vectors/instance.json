@@ -1,0 +1,63 @@
+{
+  "refs": {
+    "server": "docker.elastic.co/elasticsearch/elasticsearch@sha256:d620e80b7222e32eff42ac0fc614a0a5753f6ce9859df33b9ddea49c3bf5fb01",
+    "client": "docker.io/library/python@sha256:2c941e860699f878900b0edc2403613c234d4b32eda3cc9fa7036991a2a63c4a"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "limits": {
+        "cpus": 4,
+        "memoryMiB": 3584
+      },
+      "health": [
+        "curl",
+        "-fsS",
+        "http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow&timeout=3s"
+      ],
+      "environment": {
+        "ES_SETTING_DISCOVERY_TYPE": "single-node",
+        "ES_SETTING_XPACK_SECURITY_ENABLED": "false",
+        "ES_SETTING_INGEST_GEOIP_DOWNLOADER_ENABLED": "false",
+        "ES_JAVA_OPTS": "-Xms1g -Xmx1g -XX:ActiveProcessorCount=4"
+      }
+    },
+    "client": {
+      "image": "client",
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ],
+      "command": [
+        "sleep",
+        "infinity"
+      ]
+    }
+  },
+  "client": "client",
+  "versionArgv": [
+    "curl",
+    "-fsS",
+    "http://127.0.0.1:9200/"
+  ],
+  "argv": [
+    "python",
+    "-B",
+    "/src/search.py"
+  ],
+  "queryRows": [
+    0,
+    1,
+    2190,
+    2711
+  ]
+}

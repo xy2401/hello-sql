@@ -1,0 +1,67 @@
+{
+  "refs": {
+    "server": "docker.io/opensearchproject/opensearch@sha256:23297b8d8545e129dd58c254ed08d786dc552410ba772983ad2af31048d2f04b",
+    "client": "docker.io/library/python@sha256:2c941e860699f878900b0edc2403613c234d4b32eda3cc9fa7036991a2a63c4a"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "limits": {
+        "cpus": 4,
+        "memoryMiB": 3584
+      },
+      "health": [
+        "curl",
+        "-fsS",
+        "http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow&timeout=3s"
+      ],
+      "command": [
+        "opensearch",
+        "-Ediscovery.type=single-node"
+      ],
+      "environment": {
+        "DISABLE_SECURITY_PLUGIN": "true",
+        "DISABLE_INSTALL_DEMO_CONFIG": "true",
+        "DISABLE_PERFORMANCE_ANALYZER_AGENT_CLI": "true",
+        "OPENSEARCH_JAVA_OPTS": "-Xms1g -Xmx1g -XX:ActiveProcessorCount=4"
+      }
+    },
+    "client": {
+      "image": "client",
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ],
+        [
+          "dataset",
+          "/dataset",
+          "ro"
+        ]
+      ],
+      "command": [
+        "sleep",
+        "infinity"
+      ]
+    }
+  },
+  "client": "client",
+  "versionArgv": [
+    "sh",
+    "-ec",
+    "curl -fsS http://127.0.0.1:9200/ && curl -fsS http://127.0.0.1:9200/_cat/plugins?h=component,version"
+  ],
+  "argv": [
+    "python",
+    "-B",
+    "/src/search.py"
+  ],
+  "queryRows": [
+    0,
+    1,
+    2190,
+    2711
+  ]
+}

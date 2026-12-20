@@ -25,6 +25,10 @@ export const engines = {
   cockroachdb: { runtime: ['25.2.0', /CockroachDB CCL v25\.2\.0\b/] },
   tidb: { runtime: ['8.5.0', /Release Version: v8\.5\.0\b/] },
   clickhouse: { runtime: ['25.8.32.4', /^25\.8\.32\.4$/] },
+  neo4j: { modes: { cosine: true, hnsw: false }, runtime: ['2025.08.0 Community', /^2025\.08\.0$/] },
+  elasticsearch: { modes: { exact: true, hnsw: false }, runtime: ['9.1.3', /"number"\s*:\s*"9\.1\.3"/] },
+  opensearch: { modes: { exact: true, hnsw: false }, runtime: ['3.2.0 / k-NN', /"number"\s*:\s*"3\.2\.0"[\s\S]*\bopensearch-knn\b/] },
+  oracle: { runtime: ['26ai Free 23.26.4.0.0', /^23\.26\.4\.0\.0$/] },
   timescaledb: { runtime: ['2.21.0 / pgvector 0.7.2', /^timescaledb\|2\.21\.0\nvector\|0\.7\.2$/] },
 }
 
@@ -63,6 +67,7 @@ export function vectorTask(root, id) {
   ]
   if (file === 'search.py') extraFiles.push({ file: 'scripts/shared-capture/vectors/movie_probe.py', mount: 'src/movie_probe.py' })
   if (['redis', 'valkey'].includes(id)) extraFiles.push({ file: 'demos/vectors/resp_search.py', mount: 'src/resp_search.py' })
+  if (['elasticsearch', 'opensearch'].includes(id)) extraFiles.push({ file: 'demos/vectors/search_http.py', mount: 'src/search_http.py' })
   if (id === 'milvus') extraFiles.push({ file: 'demos/milvus/manual/embedEtcd.yaml', mount: 'src/embedEtcd.yaml' })
   if (['doris', 'starrocks'].includes(id)) extraFiles.push({ file: 'demos/vectors/import_olap.py', mount: 'src/load.py' })
   const imageRef = spec.services ? spec.refs[spec.services[spec.runtime].image] : spec.image
