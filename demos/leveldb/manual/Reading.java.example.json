@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/leveldb/manual/Reading.java",
+    "language": "leveldb",
+    "version": "JNI 1.8",
+    "versionArgv": [
+      "java",
+      "-cp",
+      "/opt/apache-doris/fe/lib/leveldbjni-all-1.8.jar",
+      "/src/Reading.java",
+      "--version"
+    ],
+    "argv": [
+      "java",
+      "-cp",
+      "/opt/apache-doris/fe/lib/leveldbjni-all-1.8.jar",
+      "/src/Reading.java"
+    ],
+    "files": [
+      {
+        "file": "demos/leveldb/manual/Reading.java",
+        "mount": "src/Reading.java",
+        "sha256": "ae06e8e4f15747abdc64568ebcf37ebf206058374a027b63a79cd3e015a9c40d"
+      },
+      {
+        "file": "demos/leveldb/manual/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "bcc9a9d87c2ddd5eaf095c3c8b51b42bbf270fbea86bca4be8e09ae63af4619f"
+      }
+    ],
+    "sourceSha256": "ae06e8e4f15747abdc64568ebcf37ebf206058374a027b63a79cd3e015a9c40d"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "d7a37773f7bb9b5cea29694c94a08070048eb927",
+    "sourceDirty": false,
+    "toolSha": "9ddf41300b29842a0a94bbb33f6f39c5befeb963",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/apache/doris@sha256:b4a3b0fa112448583256e6fd0337105c229d644e089e04e6d2f2a3795a3adefc",
+  "imageId": "sha256:cf3fac00e577a0e3d2bf6a960b72f9632f437d6b31a996022446be4d5b420528",
+  "capturedAt": "2026-12-20T06:29:53.894Z",
+  "versionResult": {
+    "stdout": "LevelDB JNI 1.8\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1545
+  },
+  "programResult": {
+    "stdout": "provider org.fusesource.leveldbjni.internal.JniDB\nuser:01:002 JOIN\nuser:01:010 CTE\ncount 2\nreopened JOIN\nremoved true\nother JSON\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1596
+  },
+  "assertions": [
+    "runtime-version",
+    "expected-leveldb-result"
+  ],
+  "outputSha256": "40bb2e2cb4aa9dff28c2364e7ace1264794e6d7aebe8deb4e98cea1c4426f6a4",
+  "recordSha256": "4e64cd8018750ee6529242635f9d621bca8a9ee44bf08724b569a038bad39c75"
+}
