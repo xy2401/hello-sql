@@ -1,0 +1,37 @@
+{
+  "refs": {
+    "server": "docker.io/apache/doris@sha256:b4a3b0fa112448583256e6fd0337105c229d644e089e04e6d2f2a3795a3adefc"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server"
+    }
+  },
+  "stdin": true,
+  "probe": [
+    "sh",
+    "-ec",
+    "mysql -h127.0.0.1 -P9030 -uroot -N -B -e \"SHOW BACKENDS\" | grep -iw true >/dev/null"
+  ],
+  "versionArgv": [
+    "mysql",
+    "-h127.0.0.1",
+    "-P9030",
+    "-uroot",
+    "-N",
+    "-B",
+    "--connect-timeout=6",
+    "-e",
+    "SELECT @@version_comment; SHOW FRONTENDS;"
+  ],
+  "argv": [
+    "mysql",
+    "-h127.0.0.1",
+    "-P9030",
+    "-uroot",
+    "-N",
+    "-B",
+    "--connect-timeout=6"
+  ]
+}

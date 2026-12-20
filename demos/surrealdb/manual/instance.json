@@ -1,0 +1,34 @@
+{
+  "refs": {
+    "server": "docker.io/surrealdb/surrealdb@sha256:9014ce4750d4ad88744e1106b7c80a7c23092b8ab274fc99381a6c968dc9a248"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "command": [
+        "start",
+        "--bind",
+        "127.0.0.1:8000",
+        "memory"
+      ]
+    }
+  },
+  "stdin": true,
+  "probe": null,
+  "versionArgv": [
+    "/surreal",
+    "version"
+  ],
+  "argv": [
+    "/surreal",
+    "sql",
+    "--endpoint",
+    "memory",
+    "--namespace",
+    "demo",
+    "--database",
+    "course",
+    "--pretty"
+  ]
+}

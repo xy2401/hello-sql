@@ -1,0 +1,53 @@
+{
+  "refs": {
+    "server": "docker.io/milvusdb/milvus@sha256:bbfb5fbf0883e7479579af448328f1da3e5f5c61faf80e3387ce307fa86cee5c",
+    "python": "docker.io/library/python@sha256:2c941e860699f878900b0edc2403613c234d4b32eda3cc9fa7036991a2a63c4a"
+  },
+  "runtime": "db",
+  "client": "python",
+  "services": {
+    "db": {
+      "image": "server",
+      "command": [
+        "milvus",
+        "run",
+        "standalone"
+      ],
+      "environment": {
+        "ETCD_USE_EMBED": "true",
+        "ETCD_DATA_DIR": "/var/lib/milvus/etcd",
+        "ETCD_CONFIG_PATH": "/src/embedEtcd.yaml",
+        "COMMON_STORAGETYPE": "local"
+      },
+      "mounts": [
+        [
+          "src",
+          "/src",
+          "ro"
+        ]
+      ]
+    },
+    "python": {
+      "image": "python",
+      "command": [
+        "sleep",
+        "infinity"
+      ]
+    }
+  },
+  "probe": [
+    "python",
+    "-c",
+    "import urllib.request; urllib.request.urlopen('http://db:9091/healthz', timeout=4)"
+  ],
+  "versionArgv": [
+    "milvus",
+    "--version"
+  ],
+  "argv": [
+    "python",
+    "-I",
+    "-"
+  ],
+  "stdin": true
+}

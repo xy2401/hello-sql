@@ -1,0 +1,62 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import assert from 'node:assert/strict'
+import { readExample, sources } from './shared-capture/examples/record.mjs'
+
+const vectors = [
+  "all [(1, 1.0, 'book'), (2, 0.8, 'video')]",
+  "books [(1, 1.0, 'book'), (3, 0.0, 'book')]",
+]
+function rows(...expected) {
+  return stdout => {
+    const actual = stdout.trim().split(/\r?\n/).map(line => line.trim().replace(/\s+/g, ' '))
+    assert.deepEqual(actual, expected)
+  }
+}
+function contains(...patterns) {
+  return stdout => {
+    for (const pattern of patterns) assert.match(stdout, pattern)
+  }
+}
+
+// Versions, demonstrated result fields and execution scope are product decisions.
+export const manuals = {
+  doris: ['3.0.8', /(?:doris|version)[^\n]*3\.0\.8/i, rows('2026-03-01 3 3500', '2026-03-02 1 2400')],
+  starrocks: ['3.5.21', /\b3\.5\.21\b/, rows('1 101 5', '2 101 8', '1 2 11', '2 1 8')],
+  oceanbase: ['4.3.5', /OceanBase[^\n]*4\.3\.5/i, rows('1 101 2', '101 20', '102 2')],
+  yugabytedb: ['2025.1', /YB-2025\.1\./i,
+    contains(/^102\|1500\n103\|2000\n7\|4500\n8\|600$/m, /Index (?:Only )?Scan|Seq Scan/, /Storage Read Requests/)],
+  firebird: ['5.0', /[Ff]irebird.*5\.0|LI-V5\.0/, contains(/^\s*1\s+1\s+3\s*\n\s*2\s+1\s+4\s*$/m, /PLAN .*DISPATCH_TICKET/, /^\s*101\s+3\s*$/m)],
+  iotdb: ['2.0.11', /2\.0\.11/, contains(/\|\s*s1\s*\|\s*2\s*\|\s*2\s*\|\s*22\.0\s*\|/,
+    /\|\s*s2\s*\|\s*1\s*\|\s*1\s*\|\s*26\.0\s*\|/, /\|\s*22\.0\s*\|\s*58\.0\s*\|/)],
+  surrealdb: ['3.0.0', /\b3\.0\.0\b/, contains(/learner: '小陈'/, /learner: 'Grace'/,
+    /current_title: '基础入门'/, /original_title: '入门'/)],
+  qdrant: ['1.15.0', /qdrant 1\.15\.0/i, rows(...vectors, 'books after update 3'), 'manual.py'],
+  milvus: ['3.0.7', /3\.0\.7/, rows(...vectors, 'updated 2 book'), 'manual.py', ['embedEtcd.yaml']],
+}
+
+export function manualTask(root, id) {
+  assert(Object.hasOwn(manuals, id), 'Unknown manual: ' + id)
+  const [version, pattern, check, input = 'manual.sql', extra = []] = manuals[id]
+  const dir = 'demos/' + id + '/manual/'
+  const spec = JSON.parse(fs.readFileSync(path.join(root, dir, 'instance.json'), 'utf8'))
+  return {
+    repository: 'hello-sql', language: id, sourceFile: dir + input, version,
+    versionArgv: spec.versionArgv, argv: spec.argv, imageRef: spec.refs[spec.services[spec.runtime].image],
+    extraFiles: ['instance.json', ...extra].map(file => ({ file: dir + file, mount: 'src/' + file })),
+    assertion: 'expected-' + id + '-result',
+    assertVersion(value) { assert.match(value, pattern, id + ': unexpected engine version') },
+    assertOutput(stdout, stderr) {
+      assert.doesNotMatch(stdout + '\n' + stderr, /^(?:ERROR[: ]|Error:|Traceback \(|Statement failed|[^\n]*Exception:|Msg: .*error)/mi)
+      check(stdout)
+    },
+  }
+}
+
+export function manualResult(root, id) {
+  const task = manualTask(root, id)
+  const result = readExample(root, task)
+  if (!result) return null
+  assert.equal(result.imageRef, task.imageRef)
+  return { ...result, input: sources(root, task)[0].text, sourceFile: task.sourceFile }
+}

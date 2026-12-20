@@ -1,0 +1,40 @@
+{
+  "refs": {
+    "server": "docker.io/apache/iotdb@sha256:54314854b388baa54164149e0bc01311799db6567d3401101b30aad2ef717468"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "environment": {
+        "MEMORY_SIZE": "2G"
+      }
+    }
+  },
+  "stdin": true,
+  "probe": [
+    "bash",
+    "-ec",
+    "/iotdb/sbin/start-cli.sh -h 127.0.0.1 -p 6667 -u root -pw root -sql_dialect table -e \"SHOW VERSION;\" | grep '2.0.11'"
+  ],
+  "versionArgv": [
+    "/iotdb/sbin/start-cli.sh",
+    "-h",
+    "127.0.0.1",
+    "-p",
+    "6667",
+    "-u",
+    "root",
+    "-pw",
+    "root",
+    "-sql_dialect",
+    "table",
+    "-e",
+    "SHOW VERSION;"
+  ],
+  "argv": [
+    "bash",
+    "-ec",
+    "/iotdb/sbin/start-cli.sh -h 127.0.0.1 -p 6667 -u root -pw root -sql_dialect table -e \"$(tr '\\n' ' ')\""
+  ]
+}

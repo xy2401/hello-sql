@@ -1,0 +1,29 @@
+{
+  "refs": {
+    "server": "docker.io/firebirdsql/firebird@sha256:743f0dc778986b8750f8f9482c57e41f75368752f3cdca16e98228a6613b03e2"
+  },
+  "runtime": "db",
+  "services": {
+    "db": {
+      "image": "server",
+      "entrypoint": "sleep",
+      "command": [
+        "infinity"
+      ]
+    }
+  },
+  "stdin": true,
+  "probe": null,
+  "versionArgv": [
+    "sh",
+    "-ec",
+    "echo QUIT | isql -z -q"
+  ],
+  "argv": [
+    "isql",
+    "-q",
+    "-bail",
+    "-user",
+    "SYSDBA"
+  ]
+}
