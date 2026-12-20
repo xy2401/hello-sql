@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import VectorEvidence from '../../.vitepress/theme/components/VectorEvidence.vue'
+</script>
+
 # Oracle Database 向量存储与检索
 
 ## 类型与版本 {#storage}
@@ -28,8 +32,12 @@ FROM clips ORDER BY d FETCH FIRST 2 ROWS ONLY;
 
 ## 电影检索与验证 {#movies}
 
-若导入这批电影，先按 2,048 维 FLOAT32 建列，抽查首行往返与自距离。以独立全量结果评估近似查询，记录索引类型与准确度设置。
+Oracle Free Lite 的 `FREEPDB1` 没有预建 `USERS` 表空间。采集器在临时容器内创建单独的 `movie_data` 表空间并启用自动段空间管理（ASSM），再按行读取只读样本，用 `TO_VECTOR` 写入 `VECTOR(2048, FLOAT32)`。每条记录保留全部坐标，避免长数组在短文本字段中被截断。`VECTOR_DISTANCE` 按余弦距离全量计算，按电影归并后分别核对两个年份范围的排名。本次未建近似向量索引。
 
-本产品尚无这批电影的实测记录。上面的语句用于说明接口与执行条件，不能据此推断检索耗时或召回率。
+<VectorEvidence product="oracle" />
+
+### 采集源码
+
+<<< ../../../demos/oracle/vectors/search.sql
 
 [向量能力与版本](/matrix/vector-support) · [比较查询与混合检索](/matrix/vector-queries) · [电影检索实测](/matrix/vector-benchmark)

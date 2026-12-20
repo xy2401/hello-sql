@@ -40,7 +40,7 @@ describe('向量产品入口', () => {
 
 describe('电影向量实测', () => {
   it('核对每一份原始记录、来源、查询与过滤范围', () => {
-    expect(Object.keys(engines)).toHaveLength(19);
+    expect(Object.keys(engines)).toHaveLength(23);
     let combos = 0, timings = 0;
     for (const id in engines) {
       const record = vectorResult(root, id);
@@ -62,8 +62,8 @@ describe('电影向量实测', () => {
         combos++;
       }
     }
-    expect(combos).toBe(24);
-    expect(timings).toBe(480);
+    expect(combos).toBe(31);
+    expect(timings).toBe(720);
   });
 
   it('拒绝伪造表规模、改动名次和遗漏过滤结果', () => {

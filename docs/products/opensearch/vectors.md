@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import VectorEvidence from '../../.vitepress/theme/components/VectorEvidence.vue'
+</script>
+
 # OpenSearch 向量存储与检索
 
 ## 类型与版本 {#storage}
@@ -36,8 +40,18 @@ POST /clips/_search
 
 ## 电影检索与验证 {#movies}
 
-二维例子仅用来核对接口。对 2,048 维电影数据要额外检查目标引擎的维度上限。不能将降低维度的结果直接计入本轮对照。
+先确认当前实例加载了 k-NN 插件，再为 2,048 维 `knn_vector` 设置 Faiss、HNSW 与 `cosinesimil`。精确路径使用 `knn_score`，近似请求设置 `k=24`、`ef_search=120`。年份与排除同片条件都放进查询。本次版本返回的余弦得分已经归一化，可以直接核对参考值。
 
-本产品尚无这批电影的实测记录。上面的语句用于说明接口与执行条件，不能据此推断检索耗时或召回率。
+<VectorEvidence product="opensearch" />
+
+### 采集源码
+
+<<< ../../../demos/opensearch/vectors/search.py
+
+批量写入、刷新索引、过滤与计时入口由两个搜索服务共用。
+
+<<< ../../../demos/vectors/search_http.py
+
+计时与电影去重使用 [Hello Docker 公共采集器](https://github.com/xy2401/hello-docker/blob/main/scripts/vectors/movie_probe.py)。
 
 [向量能力与版本](/matrix/vector-support) · [比较查询与混合检索](/matrix/vector-queries) · [电影检索实测](/matrix/vector-benchmark)

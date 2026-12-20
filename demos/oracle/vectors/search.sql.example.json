@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/oracle/vectors/search.sql",
+    "language": "oracle",
+    "version": "26ai Free 23.26.4.0.0",
+    "versionArgv": [
+      "sh",
+      "-ec",
+      "printf '%s\\n' 'whenever sqlerror exit failure' 'set heading off feedback off' 'select version_full from v$instance;' 'exit' | sqlplus -s -L '/ as sysdba'"
+    ],
+    "argv": [
+      "sqlplus",
+      "-s",
+      "-L",
+      "/ as sysdba",
+      "@/src/search.sql"
+    ],
+    "files": [
+      {
+        "file": "demos/oracle/vectors/search.sql",
+        "mount": "src/search.sql",
+        "sha256": "813246951510fcc3bb19c91bba4fcd7bc4b66dfbc905f46016f5d5c23bf84daf"
+      },
+      {
+        "file": "demos/oracle/vectors/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "bbc65c3c7470b804e392ca0179ce0292c42430bcfbcddcf67abf1a35b3e1b776"
+      },
+      {
+        "file": "demos/vectors/movie-reference.json",
+        "mount": "fixtures/movie-reference.json",
+        "sha256": "d1851bc84196047131ddba279ff821d0bbe3539a71ce46eb7594c7246a99e9af"
+      }
+    ],
+    "sourceSha256": "813246951510fcc3bb19c91bba4fcd7bc4b66dfbc905f46016f5d5c23bf84daf"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "133df6955377062a2c4953eeee674fea8be1bb77",
+    "sourceDirty": false,
+    "toolSha": "4bc2edffa5d325929d88ee6df3fd4a7c0396c41f",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "container-registry.oracle.com/database/free@sha256:0d714311690f0481b49819ff6f35f756441ca165ad3d757c90a8e351fbf567da",
+  "imageId": "sha256:920115e51156fde4635b1f428653b613a16be34b256750076aa83752126b3d9d",
+  "capturedAt": "2026-12-20T12:05:24.526Z",
+  "versionResult": {
+    "stdout": "\n23.26.4.0.0\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1200
+  },
+  "programResult": {
+    "stdout": "3403|3278\n0|0|492|.95164639207022428\n0|0|2437|.92564983309100657\n0|0|3130|.91999267859979916\n0|0|2735|.91761840585701804\n0|0|1102|.91415668294386221\n0|2000|2437|.92564983309100657\n0|2000|3130|.91999267859979916\n0|2000|2735|.91761840585701804\n0|2000|2613|.91034767216826562\n0|2000|1893|.90648938063962592\n1|0|344|.92909268414002555\n1|0|285|.91955634125782493\n1|0|130|.91742124314600382\n1|0|502|.91677483790921399\n1|0|220|.91606708676754467\n1|2000|2452|.91574421279172358\n1|2000|1528|.90654565010159305\n1|2000|2705|.90105798454485897\n1|2000|1712|.89346753487563624\n1|2000|1505|.89275679502255689\n2190|0|1506|.95800011603875745\n2190|0|748|.9449747661715544\n2190|0|2603|.94333892677265219\n2190|0|3072|.93551231796292678\n2190|0|1850|.93109188587440506\n2190|2000|1506|.95800011603875745\n2190|2000|2603|.94333892677265219\n2190|2000|3072|.93551231796292678\n2190|2000|1850|.93109188587440506\n2190|2000|3020|.9251033882105415\n2711|0|1043|.91429131785151574\n2711|0|603|.91353401525100597\n2711|0|1|.91034767216826562\n2711|0|2620|.90821124983812185\n2711|0|87|.89959629740678726\n2711|2000|2620|.90821124983812185\n2711|2000|1529|.89427175385599633\n2711|2000|2945|.89184351714009513\n2711|2000|2410|.8880785565056023\n2711|2000|1525|.88769365917983833\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 4390
+  },
+  "assertions": [
+    "runtime-version",
+    "movie-ranking-with-year-filter"
+  ],
+  "outputSha256": "7732bd0dd8e653196ecef87bd4fce3d30cc22a8f04848209c0b00c32de548a31",
+  "recordSha256": "47403cadb2ae7f6fae7251b690eb9cbe502cfb0f2e8f7c40dee0393b48cf4f9e"
+}

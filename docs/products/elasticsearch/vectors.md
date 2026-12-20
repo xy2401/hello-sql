@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import VectorEvidence from '../../.vitepress/theme/components/VectorEvidence.vue'
+</script>
+
 # Elasticsearch 向量存储与检索
 
 ## 类型与版本 {#storage}
@@ -35,8 +39,18 @@ POST /clips/_search
 
 ## 电影检索与验证 {#movies}
 
-先确认字段维数和索引版本是否接受 2,048 维，再选取 `k`、分片候选数与最终 `size`。分别记录原始近邻和按电影归并后的结果。
+在单分片索引中把 `dense_vector` 固定为 2,048 维 `float`，显式选择不量化的 `hnsw`。精确查询用 `cosineSimilarity + 1` 产生非负分数，采集时除以 2。`knn` 查询使用 `num_candidates=120`，余弦得分已经是 `(1 + s) / 2`。两路都排除查询电影并限定年份，然后从 24 条结果中归并前五部。
 
-本产品尚无这批电影的实测记录。上面的语句用于说明接口与执行条件，不能据此推断检索耗时或召回率。
+<VectorEvidence product="elasticsearch" />
+
+### 采集源码
+
+<<< ../../../demos/elasticsearch/vectors/search.py
+
+批量写入、刷新索引、过滤与计时入口由两个搜索服务共用。
+
+<<< ../../../demos/vectors/search_http.py
+
+计时与电影去重使用 [Hello Docker 公共采集器](https://github.com/xy2401/hello-docker/blob/main/scripts/vectors/movie_probe.py)。
 
 [向量能力与版本](/matrix/vector-support) · [比较查询与混合检索](/matrix/vector-queries) · [电影检索实测](/matrix/vector-benchmark)

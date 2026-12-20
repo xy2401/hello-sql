@@ -1,6 +1,7 @@
 import { sharedThemeLabels } from './shared-ui';
 import { defineConfig } from 'vitepress';
 import { splitDuckDbWasm } from './plugins/splitDuckDbWasm';
+import { watchVectorEvidence } from './plugins/watchVectorEvidence';
 import { allDatabases, handbookEntries, productGroups } from './theme/data/databaseNavigation';
 import { findManual } from './theme/data/additions';
 import { vectorProducts } from './theme/data/vectorProducts';
@@ -296,7 +297,7 @@ export default defineConfig({
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}favicon.svg` }],
   ],
   vite: {
-    plugins: [splitDuckDbWasm()],
+    plugins: [splitDuckDbWasm(), watchVectorEvidence(vectorProducts.map(item => item.slug))],
     optimizeDeps: {
       exclude: ['@surrealdb/wasm', '@sqlite.org/sqlite-wasm', '@duckdb/duckdb-wasm', '@electric-sql/pglite'],
     },
