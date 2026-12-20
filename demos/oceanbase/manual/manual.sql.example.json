@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/oceanbase/manual/manual.sql",
+    "language": "oceanbase",
+    "version": "4.3.5",
+    "versionArgv": [
+      "obclient",
+      "-h127.0.0.1",
+      "-P2881",
+      "-uroot@course",
+      "-A",
+      "-N",
+      "-B",
+      "--connect-timeout=6",
+      "-e",
+      "SELECT VERSION();"
+    ],
+    "argv": [
+      "obclient",
+      "-h127.0.0.1",
+      "-P2881",
+      "-uroot@course",
+      "-A",
+      "-N",
+      "-B",
+      "--connect-timeout=6"
+    ],
+    "files": [
+      {
+        "file": "demos/oceanbase/manual/manual.sql",
+        "mount": "src/manual.sql",
+        "sha256": "ecb725617abc4b24411a446bccad643bdc9c72ec90f3ebb7ce1ddbe8d20e0def"
+      },
+      {
+        "file": "demos/oceanbase/manual/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "9abbfa3261baa05ef8e2022bedfcb87589c1904a9d87426d938eb1cf1561a494"
+      }
+    ],
+    "sourceSha256": "ecb725617abc4b24411a446bccad643bdc9c72ec90f3ebb7ce1ddbe8d20e0def"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "b8e23241619f0c70e513080433ab8a55ca233950",
+    "sourceDirty": false,
+    "toolSha": "846f8bfb6b427941847c520d91b03b5ecedb745d",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/oceanbase/oceanbase-ce@sha256:31086a6900c21c479c2bcd942b6a28c53b17a51f4e9b9eb8eafcc596adfcd2e3",
+  "imageId": "sha256:9048f3fe0269da8b40e4fb0885b003c99637fcd67e77cc114b199c01c21e6a06",
+  "capturedAt": "2026-12-20T05:58:03.027Z",
+  "versionResult": {
+    "stdout": "5.7.25-OceanBase_CE-v4.3.5.6\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1281
+  },
+  "programResult": {
+    "stdout": "1\t101\t2\n101\t20\n102\t2\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1551
+  },
+  "assertions": [
+    "runtime-version",
+    "expected-oceanbase-result"
+  ],
+  "outputSha256": "0c9f7c49667d93b850db3e1cdad55e5d644ea64555c67fe9743b3d0b14448756",
+  "recordSha256": "43ff35622a9449ff65ece62b0340196b2160710b4279120580c6c9f17891165d"
+}

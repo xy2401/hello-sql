@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/yugabytedb/manual/manual.sql",
+    "language": "yugabytedb",
+    "version": "2025.1",
+    "versionArgv": [
+      "/home/yugabyte/bin/ysqlsh",
+      "-h",
+      "127.0.0.1",
+      "-U",
+      "yugabyte",
+      "-d",
+      "yugabyte",
+      "-X",
+      "-A",
+      "-t",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-c",
+      "SELECT version()"
+    ],
+    "argv": [
+      "/home/yugabyte/bin/ysqlsh",
+      "-h",
+      "127.0.0.1",
+      "-U",
+      "yugabyte",
+      "-d",
+      "yugabyte",
+      "-X",
+      "-A",
+      "-t",
+      "-v",
+      "ON_ERROR_STOP=1"
+    ],
+    "files": [
+      {
+        "file": "demos/yugabytedb/manual/manual.sql",
+        "mount": "src/manual.sql",
+        "sha256": "edca11c3973beba0923fdb9f6beee2879b657c9901bac03dace62cc02f99cd29"
+      },
+      {
+        "file": "demos/yugabytedb/manual/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "11aee0b15d54ee546e8f5fa2db737a04e2993635cc5bdcd9840fa3a5a2a599d4"
+      }
+    ],
+    "sourceSha256": "edca11c3973beba0923fdb9f6beee2879b657c9901bac03dace62cc02f99cd29"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "b8e23241619f0c70e513080433ab8a55ca233950",
+    "sourceDirty": false,
+    "toolSha": "846f8bfb6b427941847c520d91b03b5ecedb745d",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/yugabytedb/yugabyte@sha256:be935be963ead918d3ba6497505f0b7adb203313ccad710c111f64f697452ede",
+  "imageId": "sha256:89bf40151671c1db883a034cc3502375450b6e4abf3139687dcf442e6c9bc905",
+  "capturedAt": "2026-12-20T05:56:43.063Z",
+  "versionResult": {
+    "stdout": "PostgreSQL 15.12-YB-2025.1.4.0-b0 on x86_64-pc-linux-gnu, compiled by clang version 19.1.0 (https://github.com/yugabyte/llvm-project.git a2a6b655e14e7fa1fcf1011a6cb29cb8575249c0), 64-bit\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1112
+  },
+  "programResult": {
+    "stdout": "CREATE TABLE\nBEGIN\nINSERT 0 4\nCOMMIT\n102|1500\n103|2000\n7|4500\n8|600\nLimit (actual time=0.324..0.326 rows=2 loops=1)\n  ->  Index Scan using lesson_orders_pkey on lesson_orders (actual time=0.322..0.324 rows=2 loops=1)\n        Index Cond: (customer_id = 7)\n        Storage Table Read Requests: 1\n        Storage Table Read Execution Time: 0.202 ms\n        Storage Table Rows Scanned: 2\nPlanning Time: 0.070 ms\nExecution Time: 0.368 ms\nStorage Read Requests: 1\nStorage Read Execution Time: 0.202 ms\nStorage Rows Scanned: 2\nCatalog Read Requests: 0\nCatalog Write Requests: 0\nStorage Write Requests: 0\nStorage Flush Requests: 0\nStorage Execution Time: 0.202 ms\nPeak Memory Usage: 8 kB\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1491
+  },
+  "assertions": [
+    "runtime-version",
+    "expected-yugabytedb-result"
+  ],
+  "outputSha256": "16ae27ecef52f058ad7b87d462e609bfde033210d0955ee5661188381890701b",
+  "recordSha256": "3886c06661b81cf9786d0bac4951fa2e72266c968100ff9dfa81adcbfdf749cb"
+}

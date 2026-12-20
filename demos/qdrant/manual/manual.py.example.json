@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/qdrant/manual/manual.py",
+    "language": "qdrant",
+    "version": "1.15.0",
+    "versionArgv": [
+      "/qdrant/qdrant",
+      "--version"
+    ],
+    "argv": [
+      "python",
+      "-I",
+      "-"
+    ],
+    "files": [
+      {
+        "file": "demos/qdrant/manual/manual.py",
+        "mount": "src/manual.py",
+        "sha256": "4b0a478793ac5515ab9836d594fbf8d35386f16a79db0aef559640c755a5918b"
+      },
+      {
+        "file": "demos/qdrant/manual/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "41d4acd193db48852756df036c95b6ec9f30398f437841e7ace85cf33f7be797"
+      }
+    ],
+    "sourceSha256": "4b0a478793ac5515ab9836d594fbf8d35386f16a79db0aef559640c755a5918b"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "b8e23241619f0c70e513080433ab8a55ca233950",
+    "sourceDirty": false,
+    "toolSha": "846f8bfb6b427941847c520d91b03b5ecedb745d",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/qdrant/qdrant@sha256:709bd2656bb929b745a956260f61a6395d09f8eed72c5bf2131985ae70f95974",
+  "imageId": "sha256:03bc8c3501aa6336c4e6ccf85ac08b9ace9f697056510a03a6e102a94db7b838",
+  "capturedAt": "2026-12-20T05:55:30.476Z",
+  "versionResult": {
+    "stdout": "qdrant 1.15.0\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1092
+  },
+  "programResult": {
+    "stdout": "all [(1, 1.0, 'book'), (2, 0.8, 'video')]\nbooks [(1, 1.0, 'book'), (3, 0.0, 'book')]\nbooks after update 3\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1148
+  },
+  "assertions": [
+    "runtime-version",
+    "expected-qdrant-result"
+  ],
+  "outputSha256": "80ad63d2aa12623b487e57ad71b5d0abd9067fffd5b385fcca84e564b6353abd",
+  "recordSha256": "40eabccbac395042030391a85a7783d260ba354e652dcdc17455c228196c3501"
+}

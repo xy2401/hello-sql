@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/iotdb/manual/manual.sql",
+    "language": "iotdb",
+    "version": "2.0.11",
+    "versionArgv": [
+      "/iotdb/sbin/start-cli.sh",
+      "-h",
+      "127.0.0.1",
+      "-p",
+      "6667",
+      "-u",
+      "root",
+      "-pw",
+      "root",
+      "-sql_dialect",
+      "table",
+      "-e",
+      "SHOW VERSION;"
+    ],
+    "argv": [
+      "bash",
+      "-ec",
+      "/iotdb/sbin/start-cli.sh -h 127.0.0.1 -p 6667 -u root -pw root -sql_dialect table -e \"$(tr '\\n' ' ')\""
+    ],
+    "files": [
+      {
+        "file": "demos/iotdb/manual/manual.sql",
+        "mount": "src/manual.sql",
+        "sha256": "88d14139e1e50113b373ec53828de394b5912a9a4ad1429c951be0b165e04d4b"
+      },
+      {
+        "file": "demos/iotdb/manual/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "b0b724e34df06d9580dfe710f70df84b92a4da4a56dd17561e2074287ab915f7"
+      }
+    ],
+    "sourceSha256": "88d14139e1e50113b373ec53828de394b5912a9a4ad1429c951be0b165e04d4b"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "b8e23241619f0c70e513080433ab8a55ca233950",
+    "sourceDirty": false,
+    "toolSha": "846f8bfb6b427941847c520d91b03b5ecedb745d",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/apache/iotdb@sha256:54314854b388baa54164149e0bc01311799db6567d3401101b30aad2ef717468",
+  "imageId": "sha256:40e891dc22fe2aa5863655e1fb8e71c91d14c4b37841ccab6240b7ab413ffdbb",
+  "capturedAt": "2026-12-20T05:56:20.510Z",
+  "versionResult": {
+    "stdout": "+-------+---------+\n|Version|BuildInfo|\n+-------+---------+\n| 2.0.11|  7c0de06|\n+-------+---------+\nTotal line number = 1\nIt costs 0.011s\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1917
+  },
+  "programResult": {
+    "stdout": "Msg: The statement is executed successfully.\nMsg: The statement is executed successfully.\nMsg: The statement is executed successfully.\nMsg: The statement is executed successfully.\n+---------+------------+-----------+---------+\n|sensor_id|sample_count|valid_count|mean_temp|\n+---------+------------+-----------+---------+\n|       s1|           2|          2|     22.0|\n|       s2|           1|          1|     26.0|\n+---------+------------+-----------+---------+\nTotal line number = 2\nIt costs 0.229s\nMsg: The statement is executed successfully.\n+------------------------+-----------+--------+\n|                    time|temperature|humidity|\n+------------------------+-----------+--------+\n|2026-03-01T08:00:00.000Z|       20.0|    60.0|\n|2026-03-01T08:30:00.000Z|       22.0|    58.0|\n+------------------------+-----------+--------+\nTotal line number = 2\nIt costs 0.026s\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 2525
+  },
+  "assertions": [
+    "runtime-version",
+    "expected-iotdb-result"
+  ],
+  "outputSha256": "5a8d75bddcd820ff63acc53e96fca66aad378f733e5533dbfedf6688f43b9b94",
+  "recordSha256": "06dcadef841658302563e776c73cb3bbc81baccece111b20bef68b7a287c93de"
+}

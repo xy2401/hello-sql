@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "kind": "teaching-example",
+  "recipe": {
+    "sourceFile": "demos/starrocks/manual/manual.sql",
+    "language": "starrocks",
+    "version": "3.5.21",
+    "versionArgv": [
+      "mysql",
+      "-h127.0.0.1",
+      "-P9030",
+      "-uroot",
+      "-N",
+      "-B",
+      "--connect-timeout=6",
+      "-e",
+      "SELECT current_version();"
+    ],
+    "argv": [
+      "mysql",
+      "-h127.0.0.1",
+      "-P9030",
+      "-uroot",
+      "-N",
+      "-B",
+      "--connect-timeout=6"
+    ],
+    "files": [
+      {
+        "file": "demos/starrocks/manual/manual.sql",
+        "mount": "src/manual.sql",
+        "sha256": "5f34cda0c002f7d2e0ebbeafc3886ea252465c65a7d96164c34c28716b08bae8"
+      },
+      {
+        "file": "demos/starrocks/manual/instance.json",
+        "mount": "src/instance.json",
+        "sha256": "83f554e256008400959599e34ee53ff977c1790376e43e47343847217c5f06fd"
+      }
+    ],
+    "sourceSha256": "5f34cda0c002f7d2e0ebbeafc3886ea252465c65a7d96164c34c28716b08bae8"
+  },
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-sql",
+    "sourceSha": "b8e23241619f0c70e513080433ab8a55ca233950",
+    "sourceDirty": false,
+    "toolSha": "846f8bfb6b427941847c520d91b03b5ecedb745d",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "imageRef": "docker.io/starrocks/allin1-ubuntu@sha256:faf5f6b17a301b276b829482af11d350004833dc9162232e1083a2aad0fa8b2a",
+  "imageId": "sha256:b5b7cf90372dc6e262a693f5b2a8e9172bf066e5429460de9f19e6bcebded1a1",
+  "capturedAt": "2026-12-20T05:57:03.906Z",
+  "versionResult": {
+    "stdout": "3.5.21-85fccf8\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 996
+  },
+  "programResult": {
+    "stdout": "1\t101\t5\n2\t101\t8\n1\t2\t11\n2\t1\t8\n",
+    "stderr": "",
+    "exitCode": 0,
+    "timeMs": 1583
+  },
+  "assertions": [
+    "runtime-version",
+    "expected-starrocks-result"
+  ],
+  "outputSha256": "8758a5f54df47213c11a83bb37573e915ff9f3c9d0231e9adc6345ab5775f9f0",
+  "recordSha256": "f5b69956ef94c5dea4f023b14046a539affb1bcf86c78c4760729ddf801e2fc5"
+}
