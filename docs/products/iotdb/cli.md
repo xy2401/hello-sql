@@ -2,7 +2,7 @@
 
 资料核对日期：2026-12-19。
 
-本页采用 Apache IoTDB 2.0.11 的表模型客户端。下面列出根据[官方单机指引](https://iotdb.apache.org/UserGuide/latest-Table/Deployment-and-Maintenance/Stand-Alone-Deployment_apache.html)整理的命令，本站未连接目标数据库。准备一个有权查看测试库的账号，执行建表演示前再核对写入权限。
+本页采用 Apache IoTDB 2.0.11 的表模型客户端。下面列出根据[官方单机指引](https://iotdb.apache.org/UserGuide/latest-Table/Deployment-and-Maintenance/Stand-Alone-Deployment_apache.html)整理的命令。[手册实测](/products/iotdb/#capture)使用 `start-cli.sh` 连接 2.0.11 单机服务。准备一个有权查看测试库的账号，执行建表演示前再核对写入权限。
 
 ## 连接 DataNode
 

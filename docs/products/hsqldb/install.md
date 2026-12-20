@@ -1,6 +1,6 @@
 # HSQLDB 安装与切换
 
-HyperSQL 的 Java 发行包包含数据库引擎、JDBC 驱动和工具。这里以 2.7.4 为例，演示如何在已有 Java 环境中核对文件和库的生命周期。依据 [官方运行指南](https://hsqldb.org/doc/2.0/guide/running-chapt.html) 整理，未在本站安装或启动 HSQLDB。
+HyperSQL 的 Java 发行包包含数据库引擎、JDBC 驱动和工具。这里以 2.7.4 为例，演示如何在已有 Java 环境中核对文件和库的生命周期。依据 [官方运行指南](https://hsqldb.org/doc/2.0/guide/running-chapt.html) 整理。[手册实测](/products/hsqldb/#capture)使用 2.7.0 镜像。
 
 ## 选择 JAR 和目录
 
@@ -38,7 +38,7 @@ java -jar lib/sqltool.jar --rcFile=demo.rc --sql="CALL DATABASE_VERSION();" disp
 
 ## Docker
 
-练习使用 JVM 内存目录，不需要服务器网络。若应用在容器内以 `file:` 运行，必须规划持久目录，保存同一数据库前缀下的相关文件。把内存表改成 CACHED 表并不能让 `mem:` 数据库跨进程保存。本站没有该产品的容器运行证据。
+练习使用 JVM 内存目录，不需要服务器网络。若应用在容器内以 `file:` 运行，必须规划持久目录，保存同一数据库前缀下的相关文件。把内存表改成 CACHED 表并不能让 `mem:` 数据库跨进程保存。容器内的练习库随 SqlTool 进程结束而释放。
 
 ## 版本切换
 

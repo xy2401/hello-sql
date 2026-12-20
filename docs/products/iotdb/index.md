@@ -10,8 +10,12 @@
 
 本手册选取 [Apache IoTDB 2.0.11](./version/iotdb-2.0.11) 作为版本案例。另见 [官方资料](https://iotdb.apache.org/UserGuide/latest-Table/SQL-Manual/QuickStart-Only-Sql_apache.html) 和 [连接串与驱动对照](/matrix/connection-strings)。
 
-## 实验入口与范围
+## 手册实测 {#capture}
 
-本页依据官方资料整理。[查看完整示例](./syntax/#example) 可对照输入与预期结果。本站未连接该数据库，未采集目标引擎的运行结果或 Docker 验证记录。
+在 IoTDB 2.0.11 的表模型中写入温度和湿度。按设备统计，s1 有两条温度记录，平均值为 22，s2 有一条，平均值为 26。输出同时保留了时间范围查询结果。
+
+[阅读示例与预期结果](./syntax/#example)
+
+<ManualEvidence id="iotdb" />
 
 <DatabaseProfile id="iotdb" />

@@ -10,8 +10,12 @@
 
 本手册选取 [SurrealDB 3.0.0](./version/surrealdb-3.0.0) 作为版本案例。另见 [官方资料](https://surrealdb.com/docs) 和 [连接串与驱动对照](/matrix/connection-strings)。
 
-## 实验入口与范围
+## 手册实测 {#capture}
 
-[在浏览器运行报名查询](/playground/surrealdb?example=record-links) 使用本地 WASM 与预置记录。此处只验证浏览器环境中的查询，不代表服务端部署和迁移验证。
+在 SurrealDB 3.0.0 原生 CLI 中打开临时内存库，读取两名学员并更新课程标题。引用字段变为「基础入门」，复制保存的标题仍是「入门」。也可以[在浏览器运行报名查询](/playground/surrealdb?example=record-links)，对照 WASM 预置数据。
+
+[阅读示例与预期结果](./syntax/#example)
+
+<ManualEvidence id="surrealdb" />
 
 <DatabaseProfile id="surrealdb" />

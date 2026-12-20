@@ -2,7 +2,7 @@
 
 资料核对日期：2026-12-19。
 
-本节使用 HBase 2.6.7 自带的 `hbase shell`，命令来自[官方单机指南](https://hbase.apache.org/docs/getting-started/)和[数据模型说明](https://hbase.apache.org/docs/datamodel/)。以下命令是复现步骤，本站没有连接真实 HBase 服务。
+本节使用 HBase 2.6.7 自带的 `hbase shell`，命令来自[官方单机指南](https://hbase.apache.org/docs/getting-started/)和[数据模型说明](https://hbase.apache.org/docs/datamodel/)。[手册实测](/products/hbase/#capture)使用 2.6.5 单机模式复核了 Shell 的写入、范围扫描和多版本读取。
 
 ## 确认连接到哪套集群
 

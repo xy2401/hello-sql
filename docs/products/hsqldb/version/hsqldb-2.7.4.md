@@ -1,6 +1,6 @@
 # HSQLDB 2.7.4
 
-发布日期为 2024 年 10 月 25 日。根据 [官方项目主页](https://hsqldb.org/) 和 [2.7.4 用户指南](https://hsqldb.org/doc/2.0/guide/guide.html)，这个版本引入 LISTAGG、ANY_VALUE 和带模板的 CAST 等 SQL:2023 功能。本文选取有序聚合做迁移演练，未在本站运行原生引擎。
+发布日期为 2024 年 10 月 25 日。根据 [官方项目主页](https://hsqldb.org/) 和 [2.7.4 用户指南](https://hsqldb.org/doc/2.0/guide/guide.html)，这个版本引入 LISTAGG、ANY_VALUE 和带模板的 CAST 等 SQL:2023 功能。本文选取有序聚合做迁移演练。[手册实测](/products/hsqldb/#capture)在 2.7.0 上确认 `LISTAGG` 不可用，并用 `GROUP_CONCAT` 核对了派送清单。下方 2.7.4 语句待在对应版本复核。
 
 ## 验证有序聚合
 

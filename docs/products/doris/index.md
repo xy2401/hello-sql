@@ -10,8 +10,14 @@
 
 本手册选取 [Apache Doris 3.0](./version/doris-3.0) 作为版本案例。另见 [官方资料](https://doris.apache.org/docs/3.x/gettingStarted/quick-start/) 和 [连接串与驱动对照](/matrix/connection-strings)。
 
-## 实验入口与范围
+## 手册实测 {#capture}
 
-本页依据官方资料整理。[查看完整示例](./syntax/#example) 可对照输入与预期结果。本站未连接该数据库，未采集目标引擎的运行结果或 Docker 验证记录。
+单节点 Doris 3.0.8 运行四条销售明细。按日期分组，3 月 1 日为 3 笔、3500 分，次日为 1 笔、2400 分。重复事件查询返回空集。版本探针记录了具体的 `rc01` 构建号。
+
+这次小样本实验为容器设置 4 个 CPU、8 GiB 内存和 655350 个文件描述符，并通过 `SKIP_CHECK_ULIMIT=true` 跳过启动脚本的限制检查。宿主机参数保持原样，这些设置只用于单副本练习。
+
+[阅读示例与预期结果](./syntax/#example)
+
+<ManualEvidence id="doris" />
 
 <DatabaseProfile id="doris" />

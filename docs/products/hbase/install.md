@@ -2,7 +2,7 @@
 
 资料核对日期：2026-12-19。
 
-本节以 **Apache HBase 2.6.7** 的单机模式为教学基线，参考 [Apache 官方快速入门](https://hbase.apache.org/docs/getting-started/)。单机模式把 Master、RegionServer 和 ZooKeeper 放进同一个 JVM，在本地文件系统保存数据。本站未启动 HBase 或下载发行包，以下步骤供已有练习环境复现。
+本节以 **Apache HBase 2.6.7** 的单机模式为教学基线，参考 [Apache 官方快速入门](https://hbase.apache.org/docs/getting-started/)。单机模式把 Master、RegionServer 和 ZooKeeper 放进同一个 JVM，在本地文件系统保存数据。以下步骤供已有发行包的练习环境复现。[手册实测](/products/hbase/#capture)使用 2.6.5 容器中的单机配置。
 
 ## 选包与准备
 

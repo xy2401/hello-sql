@@ -1,6 +1,6 @@
 # Qdrant 的点、载荷和向量查询
 
-以下 REST 示例基于[官方快速入门](https://qdrant.tech/documentation/quickstart/)和 [Query Points](https://api.qdrant.tech/api-reference/search/query-points)，适用于支持统一查询端点的 Qdrant。预期值由输入向量推导，本站没有连接服务器。
+以下 REST 示例基于[官方快速入门](https://qdrant.tech/documentation/quickstart/)和 [Query Points](https://api.qdrant.tech/api-reference/search/query-points)，适用于支持统一查询端点的 Qdrant。预期值由输入向量推导，[手册实测](/products/qdrant/#capture)记录了服务端的返回顺序、得分和更新后的计数。
 
 ## 先过滤图书，再取相似度前两名 {#example}
 

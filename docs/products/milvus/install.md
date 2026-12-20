@@ -2,7 +2,7 @@
 
 资料核对日期：2026-12-19。
 
-本章用 **Milvus 3.0.7 Standalone** 和 PyMilvus 3.x 解释连接与检索流程。以下是根据官方文档整理的部署指引，本站未启动该服务，也未采集运行结果。
+本章用 **Milvus 3.0.7 Standalone** 和 PyMilvus 3.x 解释连接与检索流程。以下是根据官方文档整理的部署指引。[手册实测](/products/milvus/#capture)使用单机容器和嵌入式 etcd。
 
 ## 决定运行形态
 

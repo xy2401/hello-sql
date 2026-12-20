@@ -2,7 +2,7 @@
 
 资料核对日期：2026-12-19。
 
-本页按 **Apache IoTDB 2.0.11** 的普通单机发行包介绍表模型，参考[官方单机部署手册](https://iotdb.apache.org/UserGuide/latest-Table/Deployment-and-Maintenance/Stand-Alone-Deployment_apache.html)。命令供已有测试环境复现，本站没有安装软件或启动 IoTDB 服务。
+本页按 **Apache IoTDB 2.0.11** 的普通单机发行包介绍表模型，参考[官方单机部署手册](https://iotdb.apache.org/UserGuide/latest-Table/Deployment-and-Maintenance/Stand-Alone-Deployment_apache.html)。命令供已有测试环境复现。[手册实测](/products/iotdb/#capture)使用容器内的单机服务。
 
 ## 准备运行目录
 

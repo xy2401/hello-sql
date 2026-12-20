@@ -1,6 +1,6 @@
 # Firebird 安装与切换
 
-Firebird 5.0 有独立服务和嵌入式两种常见用法。下面以独立服务为主，说明如何区分客户端程序、服务和数据库文件。内容根据 [官方快速指南](https://firebirdsql.org/file/documentation/html/en/firebirddocs/qsg5/firebird-5-quickstartguide.html) 和 [5.0 发行说明](https://firebirdsql.org/en/firebird-5-0/) 整理。本站没有安装 Firebird 或启动任何实例。
+Firebird 5.0 有独立服务和嵌入式两种常见用法。下面以独立服务为主，说明如何区分客户端程序、服务和数据库文件。内容根据 [官方快速指南](https://firebirdsql.org/file/documentation/html/en/firebirddocs/qsg5/firebird-5-quickstartguide.html) 和 [5.0 发行说明](https://firebirdsql.org/en/firebird-5-0/) 整理。[手册实测](/products/firebird/#capture)使用容器内的嵌入式引擎，独立服务的安装流程另行说明。
 
 ## 准备独立服务
 
@@ -34,7 +34,7 @@ FROM RDB$DATABASE;
 
 ## Docker
 
-容器中的数据库文件路径由容器内的服务器解析。若采用容器部署，需分别管理数据目录、别名配置和备份位置，确认重建实例后仍能恢复数据。本文没有拉取镜像，也不提供未经采集的容器运行结果。
+容器中的数据库文件路径由容器内的服务器解析。若采用容器部署，需分别管理数据目录、别名配置和备份位置，确认重建实例后仍能恢复数据。实测数据库文件位于容器的临时目录，未测试跨容器恢复。
 
 ## 版本切换
 

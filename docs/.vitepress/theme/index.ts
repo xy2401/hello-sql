@@ -2,6 +2,7 @@ import { installUiLabels } from './ui-labels';
 import DefaultTheme from 'vitepress/theme';
 import type { Theme } from 'vitepress';
 import { h } from 'vue';
+import ManualEvidence from './components/ManualEvidence.vue';
 import DatabaseProfile from './components/DatabaseProfile.vue';
 import DatabaseWorkbench from './components/DatabaseWorkbench.vue';
 import SampleDataWorkbench from './components/SampleDataWorkbench.vue';
@@ -26,6 +27,7 @@ export default {
   }),
   enhanceApp({ app }) {
     installUiLabels(app);
+    app.component('ManualEvidence', ManualEvidence);
     app.component('DatabaseProfile', DatabaseProfile);
     app.component('DatabaseWorkbench', DatabaseWorkbench);
     app.component('SampleDataWorkbench', SampleDataWorkbench);

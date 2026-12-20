@@ -2,7 +2,7 @@
 
 资料核对日期：2026-12-19。
 
-**发布日期**　2026 年 9 月 11 日。依据 [Apache IoTDB 官方版本记录](https://iotdb.apache.org/UserGuide/latest-Table/IoTDB-Introduction/Release-history_apache.html)选取该版本作为本章基线。以下为资料整理，本站未部署目标实例。
+**发布日期**　2026 年 9 月 11 日。依据 [Apache IoTDB 官方版本记录](https://iotdb.apache.org/UserGuide/latest-Table/IoTDB-Introduction/Release-history_apache.html)选取该版本作为本章基线。以下说明来自版本资料。[手册实测](/products/iotdb/#capture)使用 2.0.11 的表模型，未进行集群升级。
 
 ## 哪些变化值得验证
 

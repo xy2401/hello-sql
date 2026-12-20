@@ -1,6 +1,6 @@
 # YugabyteDB 连接与执行
 
-YSQL 使用 PostgreSQL 协议。发行包内的 `ysqlsh` 支持 SQL 和反斜杠元命令。这里假定已按 [单节点说明](./install) 准备本机练习库，实际地址以集群配置为准。以下示例根据 [官方 ysqlsh 文档](https://docs.yugabyte.com/stable/api/ysqlsh/) 整理，未在本站运行 YugabyteDB。
+YSQL 使用 PostgreSQL 协议。发行包内的 `ysqlsh` 支持 SQL 和反斜杠元命令。这里假定已按 [单节点说明](./install) 准备本机练习库，实际地址以集群配置为准。以下示例根据 [官方 ysqlsh 文档](https://docs.yugabyte.com/stable/api/ysqlsh/) 整理。[手册实测](/products/yugabytedb/#capture)用 `ysqlsh` 连接了单节点实例。
 
 ## 从终端进入 YSQL
 

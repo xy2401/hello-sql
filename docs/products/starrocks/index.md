@@ -10,8 +10,12 @@
 
 本手册选取 [StarRocks 3.5](./version/starrocks-3.5) 作为版本案例。另见 [官方资料](https://docs.starrocks.io/docs/introduction/Architecture/) 和 [连接串与驱动对照](/matrix/connection-strings)。
 
-## 实验入口与范围
+## 手册实测 {#capture}
 
-本页依据官方资料整理。[查看完整示例](./syntax/#example) 可对照输入与预期结果。本站未连接该数据库，未采集目标引擎的运行结果或 Docker 验证记录。
+用 StarRocks 3.5.21 两次写入相同主键。1 号仓的商品 101 从 9 件变为 5 件，两个仓库的库存合计分别为 11 和 8。实验使用单副本主键表。
+
+[阅读示例与预期结果](./syntax/#example)
+
+<ManualEvidence id="starrocks" />
 
 <DatabaseProfile id="starrocks" />

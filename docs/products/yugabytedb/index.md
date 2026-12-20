@@ -10,8 +10,12 @@
 
 本手册选取 [YugabyteDB 2025.1](./version/yugabytedb-2025.1) 作为版本案例。另见 [官方资料](https://docs.yugabyte.com/stable/quick-start/linux/) 和 [连接串与驱动对照](/matrix/connection-strings)。
 
-## 实验入口与范围
+## 手册实测 {#capture}
 
-本页依据官方资料整理。[查看完整示例](./syntax/#example) 可对照输入与预期结果。本站未连接该数据库，未采集目标引擎的运行结果或 Docker 验证记录。
+在 YugabyteDB 2025.1.4.0 的单节点 YSQL 实例中，按客户和时间查询，返回订单 102 与 103。客户 7 和 8 的合计金额分别为 4500 和 600 分。执行计划还记录了存储读取请求数。
+
+[阅读示例与预期结果](./syntax/#example)
+
+<ManualEvidence id="yugabytedb" />
 
 <DatabaseProfile id="yugabytedb" />

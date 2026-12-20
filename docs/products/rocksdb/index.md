@@ -10,8 +10,12 @@
 
 本手册选取 [RocksDB 10.0.1](./version/rocksdb-10.0.1) 作为版本案例。另见 [官方资料](https://github.com/meta/rocksdb/wiki/Basic-Operations) 和 [连接串与驱动对照](/matrix/connection-strings)。
 
-## 实验入口与范围
+## 手册实测 {#capture}
 
-本页依据官方资料整理。[查看完整示例](./syntax/#example) 可对照输入与预期结果。本站未连接该数据库，未采集目标引擎的运行结果或 Docker 验证记录。
+在容器中将 C++ 程序链接到 RocksDB 10.10.1。写入第三个事件后，快照仍指向第二个事件，当前指针已指向 `delivered`。扫描得到 3 个事件和 1 个辅助键。手册中的 10.0.1 与 `ldb` 命令单独列作参考。
+
+[阅读示例与预期结果](./syntax/#example)
+
+<ManualEvidence id="rocksdb" />
 
 <DatabaseProfile id="rocksdb" />

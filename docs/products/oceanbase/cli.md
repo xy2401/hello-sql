@@ -1,6 +1,6 @@
 # OceanBase 连接与执行
 
-以下采用已有的社区版 MySQL 租户与 OBClient。本文只提供操作范例，未在本站运行 OceanBase。端口与账号形式可查 [官方 OBClient 连接指南](https://docs.oceanbase.com/oceanbase-database/V4.3.5-connect-oceanbase-tenant-using-obclient-mysql-compatible-mode)。
+以下采用已有的社区版 MySQL 租户与 OBClient。[手册实测](/products/oceanbase/#capture)使用 OBClient 连接 MySQL 模式的练习租户。端口与账号形式可查 [官方 OBClient 连接指南](https://docs.oceanbase.com/oceanbase-database/V4.3.5-connect-oceanbase-tenant-using-obclient-mysql-compatible-mode)。
 
 ## 直连节点与经过代理
 

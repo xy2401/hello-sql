@@ -1,6 +1,6 @@
 # Milvus 向量检索与标量过滤
 
-服务端参考 Milvus 3.0.7，客户端使用 PyMilvus 3.x。代码根据[官方建集合示例](https://milvus.io/docs/create-collection.md)和[检索 API](https://milvus.io/api-reference/pymilvus/v3.0.x/MilvusClient/Vector/search.md)编写。以下分数由二维向量手算，本站未在 Milvus 上实测。
+服务端参考 Milvus 3.0.7，客户端使用 PyMilvus 3.x。代码根据[官方建集合示例](https://milvus.io/docs/create-collection.md)和[检索 API](https://milvus.io/api-reference/pymilvus/v3.0.x/MilvusClient/Vector/search.md)编写。二维向量的手算分数可与[手册实测](/products/milvus/#capture)中的 Milvus 3.0.7 结果核对。实测客户端调用 REST API。
 
 ## 在三条资料中寻找两条相似记录 {#example}
 

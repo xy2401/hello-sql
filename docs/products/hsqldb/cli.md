@@ -1,6 +1,6 @@
 # HSQLDB 连接与执行
 
-SqlTool 用连接配置中的短名称选择数据源。以下步骤采用 [HSQLDB 官方 SqlTool 教程](https://hsqldb.org/doc/2.0/util-guide/sqltool-chapt.html) 的 RC 文件机制。查询结果由示例推算，本站未连接 HSQLDB。
+SqlTool 用连接配置中的短名称选择数据源。以下步骤采用 [HSQLDB 官方 SqlTool 教程](https://hsqldb.org/doc/2.0/util-guide/sqltool-chapt.html) 的 RC 文件机制。[手册实测](/products/hsqldb/#capture)使用 SqlTool 的内联配置连接 2.7.0 内存库。
 
 ## 区分配置名与库名
 

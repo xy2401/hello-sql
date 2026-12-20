@@ -1,6 +1,6 @@
 # H2 安装与切换
 
-目标是在一个 JVM 中打开临时库，确认应用实际加载的 H2 版本。下面选用 2.3.232 作为复现基线。命令根据 [H2 官方快速入门](https://www.h2database.com/html/quickstart.html) 与 [运行模式](https://www.h2database.com/html/features.html) 整理，本站没有安装或运行 H2。
+目标是在一个 JVM 中打开临时库，确认应用实际加载的 H2 版本。下面选用 2.3.232 作为复现基线。命令根据 [H2 官方快速入门](https://www.h2database.com/html/quickstart.html) 与 [运行模式](https://www.h2database.com/html/features.html) 整理。[手册实测](/products/h2/#capture)在容器内运行 H2 2.3.232。
 
 ## 为测试准备驱动
 
@@ -35,7 +35,7 @@ java -cp h2-2.3.232.jar org.h2.tools.Shell -url jdbc:h2:mem:orders -user sa -pas
 
 ## Docker
 
-进程内运行只要求应用能加载 JAR。把 H2 放进另一个容器会引入独立 JVM、网络连接和单独的文件目录，无法用容器中的同名内存库检查宿主进程的测试数据。教学案例选择嵌入式模式，没有镜像验证记录。
+进程内运行只要求应用能加载 JAR。把 H2 放进另一个容器会引入独立 JVM、网络连接和单独的文件目录，无法用容器中的同名内存库检查宿主进程的测试数据。教学案例使用同一 JVM 内的嵌入式数据库。
 
 ## 版本切换
 

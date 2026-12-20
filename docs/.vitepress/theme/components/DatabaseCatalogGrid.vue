@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { withBase } from 'vitepress';
+import { data as manualEvidence } from '../data/manualEvidence.data';
 import { databaseProfiles } from '../data/databaseProfiles';
 import { productGroups } from '../data/databaseNavigation';
 import { findManual } from '../data/additions';
@@ -30,6 +31,7 @@ function cardDetails(id: string, href: string) {
     { text: id === 'indexeddb' ? '调用与调试' : '连接', href: href + 'cli' },
     manual ? { text: '手册示例', href: href + 'syntax/#example' } : { text: '采集案例', href: href + 'sample-data-ops' },
   ];
+  if (manualEvidence[id]) links.push({ text: '手册实测', href: href + '#capture' });
   if (profile.liveEngine) {
     modes.push('browser');
     links.push({ text: '浏览器实验', href: '/playground/' + profile.liveEngine });
@@ -42,7 +44,7 @@ function cardDetails(id: string, href: string) {
 
 const products = productGroups.flatMap(({ items, title }) => items.map(db => {
   const card = cardDetails(db.id, db.href);
-  const tokens = [db.id, db.name, title, card.family, card.positioning, ...card.keywords];
+  const tokens = [db.id, db.name, title, card.family, card.positioning, ...card.keywords, manualEvidence[db.id]?.version];
   return { ...db, title, ...card, search: tokens.join(' ').toLowerCase() };
 }));
 const visible = computed(() => {

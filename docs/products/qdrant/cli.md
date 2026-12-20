@@ -2,7 +2,7 @@
 
 资料核对日期：2026-12-19。
 
-Qdrant 的 REST 接口可用 `curl` 调用。本页面向已启动的本地开发服务，使用 6333 端口，依据[官方快速入门](https://qdrant.tech/documentation/quickstart/)整理。本站未运行该数据库，下文解释应查看的响应字段，不提供伪造的运行日志。
+Qdrant 的 REST 接口可用 `curl` 调用。本页面向已启动的本地开发服务，使用 6333 端口，依据[官方快速入门](https://qdrant.tech/documentation/quickstart/)整理。下文解释应查看的响应字段。[手册实测](/products/qdrant/#capture)使用 Python 标准库发出 REST 请求，保留了检索和更新结果。
 
 ## 从服务到集合
 

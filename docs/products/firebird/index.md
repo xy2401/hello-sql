@@ -10,8 +10,12 @@ Firebird 既能作为独立服务管理业务数据库，也可以随应用嵌�
 
 本手册选取 [Firebird 5.0](./version/firebird-5.0) 作为版本案例。另见 [官方资料](https://firebirdsql.org/en/firebird-5-0/) 和 [连接串与驱动对照](/matrix/connection-strings)。
 
-## 实验入口与范围
+## 手册实测 {#capture}
 
-本页依据官方资料整理。[查看完整示例](./syntax/#example) 可对照输入与预期结果。本站未连接该数据库，未采集目标引擎的运行结果或 Docker 验证记录。
+用 Firebird 5.0.4 的 `isql` 打开容器内的临时数据库文件。两个仓库各有一张未结单，剩余数量分别为 3 和 4。输出保留了明细查询计划。此次使用嵌入式连接。
+
+[阅读示例与预期结果](./syntax/#example)
+
+<ManualEvidence id="firebird" />
 
 <DatabaseProfile id="firebird" />

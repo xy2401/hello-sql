@@ -1,6 +1,6 @@
 # H2 连接与执行
 
-下面用发行包中的 `org.h2.tools.Shell` 学习 JDBC 会话。操作参考 [官方命令行教程](https://www.h2database.com/html/tutorial.html) 和 [Shell 的参数定义](https://github.com/h2database/h2database/blob/version-2.3.232/h2/src/main/org/h2/tools/Shell.java)。结果根据 SQL 推算，未在本站运行 H2。
+下面用发行包中的 `org.h2.tools.Shell` 学习 JDBC 会话。操作参考 [官方命令行教程](https://www.h2database.com/html/tutorial.html) 和 [Shell 的参数定义](https://github.com/h2database/h2database/blob/version-2.3.232/h2/src/main/org/h2/tools/Shell.java)。[手册实测](/products/h2/#capture)用 Shell 核对版本，再用 RunScript 执行小票示例。
 
 ## 建立交互连接
 

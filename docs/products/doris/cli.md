@@ -1,6 +1,6 @@
 # Apache Doris 连接与执行
 
-使用已有 MySQL 客户端访问 FE。本文的命令按 [官方 MySQL 协议连接说明](https://doris.apache.org/docs/3.x/db-connect/database-connect/) 整理，针对已经部署好的教学实例，未在本站运行目标引擎。
+使用已有 MySQL 客户端访问 FE。本文的命令按 [官方 MySQL 协议连接说明](https://doris.apache.org/docs/3.x/db-connect/database-connect/) 整理，适用于已部署好的教学实例。采集器通过同一协议连接 FE，并在写入前确认 BE 在线，见[手册实测](/products/doris/#capture)。
 
 ## 打开会话
 

@@ -10,8 +10,12 @@
 
 本手册选取 [Milvus 3.0.7](./version/milvus-3.0.7) 作为版本案例。另见 [官方资料](https://milvus.io/docs/quickstart.md) 和 [连接串与驱动对照](/matrix/connection-strings)。
 
-## 实验入口与范围
+## 手册实测 {#capture}
 
-本页依据官方资料整理。[查看完整示例](./syntax/#example) 可对照输入与预期结果。本站未连接该数据库，未采集目标引擎的运行结果或 Docker 验证记录。
+通过 Python 标准库调用 Milvus 3.0.7 的 REST API。在三条向量中，未过滤时前两名为 1、2，限定图书后为 1、3。更新第 2 条记录后又读取了它的类别。手册另附 PyMilvus 写法。
+
+[阅读示例与预期结果](./syntax/#example)
+
+<ManualEvidence id="milvus" />
 
 <DatabaseProfile id="milvus" />

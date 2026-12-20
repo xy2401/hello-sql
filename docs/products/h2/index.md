@@ -10,8 +10,12 @@ Java 应用可把 H2 嵌入进程，按测试创建一套命名内存库，也�
 
 本手册选取 [H2 2.3.232](./version/h2-2.3.232) 作为版本案例。另见 [官方资料](https://www.h2database.com/html/quickstart.html) 和 [连接串与驱动对照](/matrix/connection-strings)。
 
-## 实验入口与范围
+## 手册实测 {#capture}
 
-本页依据官方资料整理。[查看完整示例](./syntax/#example) 可对照输入与预期结果。本站未连接该数据库，未采集目标引擎的运行结果或 Docker 验证记录。
+H2 2.3.232 在同一个 JVM 的内存库中两次合并同一张小票。1 号店仍只有两张小票，共 3800 分。展开输出可查看 `RunScript` 的结果和 `EXPLAIN ANALYZE` 的扫描计数。
+
+[阅读示例与预期结果](./syntax/#example)
+
+<ManualEvidence id="h2" />
 
 <DatabaseProfile id="h2" />

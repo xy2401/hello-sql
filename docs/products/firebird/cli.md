@@ -1,6 +1,6 @@
 # Firebird 连接与执行
 
-Firebird 的 `isql` 可以执行普通 SQL、运行批处理文件和显示数据库元数据。以下命令参考 [官方 isql 手册](https://firebirdsql.org/file/documentation/html/en/firebirddocs/isql/firebird-isql.html) 和 [网络连接说明](https://firebirdsql.org/file/documentation/html/en/firebirddocs/qsg5/firebird-5-quickstartguide.html)，没有在本站连接实际服务。
+Firebird 的 `isql` 可以执行普通 SQL、运行批处理文件和显示数据库元数据。以下命令参考 [官方 isql 手册](https://firebirdsql.org/file/documentation/html/en/firebirddocs/isql/firebird-isql.html) 和 [网络连接说明](https://firebirdsql.org/file/documentation/html/en/firebirddocs/qsg5/firebird-5-quickstartguide.html)。这里的网络连接方式供独立服务器使用，[手册实测](/products/firebird/#capture)采用嵌入式连接。
 
 ## 网络连接与文件路径
 

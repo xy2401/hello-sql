@@ -11,7 +11,7 @@ WHERE course = course:sql
 ORDER BY status;
 ```
 
-本站浏览器预置库返回两名学员。小陈的状态为 `active`，Grace 的状态为 `completed`，课程名相同。再加 `AND status = 'active'` 就只保留小陈。运行 [章节查询](/playground/surrealdb?example=lesson-list) 可查看同一门课的五个章节。
+浏览器预置库和原生 CLI 的[手册实测](/products/surrealdb/#capture)都返回两名学员。小陈的状态为 `active`，Grace 的状态为 `completed`，课程名相同。再加 `AND status = 'active'` 就只保留小陈。运行 [章节查询](/playground/surrealdb?example=lesson-list) 可查看同一门课的五个章节。
 
 ## 保存关联与历史快照
 

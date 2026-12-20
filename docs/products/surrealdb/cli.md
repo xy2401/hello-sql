@@ -4,7 +4,7 @@
 
 ## 用内存会话完成一次查询
 
-下列步骤供已经具备所需工具与内嵌引擎的环境参考。整个例子应在同一个 `surreal sql` 会话内执行。本站只验证已有 WASM 环境的关联查询，未运行这些原生命令。
+下列步骤供已经具备所需工具与内嵌引擎的环境参考。整个例子应在同一个 `surreal sql` 会话内执行。[手册实测](/products/surrealdb/#capture)使用原生 CLI 的内存模式，独立服务的认证和持久化步骤另行说明。
 
 ```bash
 surreal sql --endpoint memory --namespace demo --database course --pretty

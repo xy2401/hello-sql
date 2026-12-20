@@ -75,5 +75,11 @@ export function manualResult(root, id) {
   const result = readExample(root, task)
   if (!result) return null
   assert.equal(result.imageRef, task.imageRef)
-  return { ...result, input: sources(root, task)[0].text, sourceFile: task.sourceFile }
+  assert(!result.sourceDirty && !result.toolDirty, id + ': uncommitted source or collector')
+  const inputs = sources(root, task)
+  const spec = JSON.parse(inputs.find(file => file.mount === 'src/instance.json').text)
+  return {
+    ...result, version: task.version, sourceFile: task.sourceFile,
+    input: inputs[0].text, inputSha256: inputs[0].sha256, images: spec.refs,
+  }
 }

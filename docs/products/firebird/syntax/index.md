@@ -2,7 +2,7 @@
 
 ## 门店的待发货队列 {#example}
 
-在专用的空白练习数据库中运行。示例采用 Firebird 5.0，部分索引需要 ODS 13.1。用 [isql](../cli) 登录后先执行 `SHOW VERSION;`。本页列出根据样例推算的预期结果，本站没有运行 Firebird。
+在专用的空白练习数据库中运行。示例采用 Firebird 5.0，部分索引需要 ODS 13.1。用 [isql](../cli) 登录后先执行 `SHOW VERSION;`。可用 Firebird 5.0.4 的[手册实测](/products/firebird/#capture)核对汇总结果和访问计划。
 
 ```sql
 CREATE TABLE dispatch_ticket (

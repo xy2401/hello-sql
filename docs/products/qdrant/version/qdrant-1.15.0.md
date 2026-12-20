@@ -2,7 +2,7 @@
 
 资料核对日期：2026-12-19。
 
-**发布信息**　[官方发布文章](https://qdrant.tech/blog/qdrant-1.15.x/) 于 2025 年 7 月 18 日介绍 1.15.0。本节选用这个历史版本理解检索行为，未在本站运行 Qdrant。详细变更见 [v1.15.0 发行说明](https://github.com/qdrant/qdrant/releases/tag/v1.15.0)。
+**发布信息**　[官方发布文章](https://qdrant.tech/blog/qdrant-1.15.x/) 于 2025 年 7 月 18 日介绍 1.15.0。本节选用这个历史版本理解检索行为，[手册实测](/products/qdrant/#capture)已用 1.15.0 核对过滤与更新。详细变更见 [v1.15.0 发行说明](https://github.com/qdrant/qdrant/releases/tag/v1.15.0)。
 
 ## 留意哪些变化
 

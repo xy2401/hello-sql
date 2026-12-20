@@ -10,8 +10,12 @@
 
 本手册选取 [Qdrant 1.15.0](./version/qdrant-1.15.0) 作为版本案例。另见 [官方资料](https://qdrant.tech/documentation/quickstart/) 和 [连接串与驱动对照](/matrix/connection-strings)。
 
-## 实验入口与范围
+## 手册实测 {#capture}
 
-本页依据官方资料整理。[查看完整示例](./syntax/#example) 可对照输入与预期结果。本站未连接该数据库，未采集目标引擎的运行结果或 Docker 验证记录。
+通过 Python 标准库调用 Qdrant 1.15.0 的 REST API。未过滤时前两名为 1、2，过滤图书后为 1、3。更新第 2 条记录的类别后，图书总数为 3。
+
+[阅读示例与预期结果](./syntax/#example)
+
+<ManualEvidence id="qdrant" />
 
 <DatabaseProfile id="qdrant" />

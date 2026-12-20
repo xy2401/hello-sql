@@ -2,7 +2,7 @@
 
 ## 把包裹按配送顺序合并 {#example}
 
-每件包裹有唯一编号，同一路线允许多个包裹使用相同站序。配送员需要按站序打印包裹清单，出现并列时按包裹编号排序。使用 [SqlTool](../cli) 新开一份 2.7.4 内存库。下列输出为预期值，未在本站执行 HSQLDB。
+每件包裹有唯一编号，同一路线允许多个包裹使用相同站序。配送员需要按站序打印包裹清单，出现并列时按包裹编号排序。使用 [SqlTool](../cli) 新开一份 2.7.4 内存库。这里的 `LISTAGG` 需要 2.7.4。[手册实测](/products/hsqldb/#capture)使用 2.7.0 和同一组包裹，聚合表达式写成 `GROUP_CONCAT(parcel_id ORDER BY stop_no, parcel_id SEPARATOR ',')`，其余排序与筛选条件相同。
 
 ```sql
 CREATE MEMORY TABLE parcel (

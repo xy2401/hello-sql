@@ -2,7 +2,7 @@
 
 ## 两批写入维护当前库存 {#example}
 
-某连锁店每次上报的是新的库存余额。一号仓的商品 101 从 9 件变为 5 件，应当用 5 替换 9。下面的示例按 [官方主键表文档](https://docs.starrocks.io/docs/table_design/table_types/primary_key_table/) 整理，结果为业务推演，本站未在 StarRocks 中运行。
+某连锁店每次上报的是新的库存余额。一号仓的商品 101 从 9 件变为 5 件，应当用 5 替换 9。下面的示例按 [官方主键表文档](https://docs.starrocks.io/docs/table_design/table_types/primary_key_table/) 整理。同一主键写入前后的库存变化可对照[手册实测](/products/starrocks/#capture)。
 
 在空练习库中建一张单副本表。复合主键确保不同仓库的同款商品互不覆盖。这里采用存算一体环境，单桶设置仅用于小样本。
 

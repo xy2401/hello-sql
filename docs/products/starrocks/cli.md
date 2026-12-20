@@ -1,6 +1,6 @@
 # StarRocks 连接与执行
 
-本文使用 MySQL 客户端访问已有 StarRocks 3.5 FE，示例库叫 `retail`。请根据实际地址、账号和证书策略配置连接。命令来自官方资料与示例设计，本站没有运行目标数据库。
+本文使用 MySQL 客户端访问已有 StarRocks 3.5 FE，示例库叫 `retail`。请根据实际地址、账号和证书策略配置连接。命令来自官方资料与示例设计。[手册实测](/products/starrocks/#capture)使用 MySQL 协议连接 StarRocks 3.5.21。
 
 ## 确认客户端和实例
 

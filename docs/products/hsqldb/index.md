@@ -10,8 +10,12 @@ HyperSQL 是 Java 关系数据库，支持内存目录与持久文件目录。�
 
 本手册选取 [HSQLDB 2.7.4](./version/hsqldb-2.7.4) 作为版本案例。另见 [官方资料](https://hsqldb.org/doc/2.0/guide/guide.html) 和 [连接串与驱动对照](/matrix/connection-strings)。
 
-## 实验入口与范围
+## 手册实测 {#capture}
 
-本页依据官方资料整理。[查看完整示例](./syntax/#example) 可对照输入与预期结果。本站未连接该数据库，未采集目标引擎的运行结果或 Docker 验证记录。
+用 SqlTool 在 HSQLDB 2.7.0 内存库中生成派送清单。E 线为 `P11,P13`，W 线为 `P14`，第一站取到 P11。实测使用有序 `GROUP_CONCAT`，手册的 `LISTAGG` 示例针对 2.7.4。
+
+[阅读示例与预期结果](./syntax/#example)
+
+<ManualEvidence id="hsqldb" />
 
 <DatabaseProfile id="hsqldb" />

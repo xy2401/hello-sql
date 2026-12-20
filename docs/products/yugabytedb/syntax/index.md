@@ -2,7 +2,7 @@
 
 ## 查询客户最近的两笔订单 {#example}
 
-查询经常按客户号等值筛选，再按订单时间倒序取少量记录。使用 YSQL 的复合主键表达两项需求。以下 SQL 根据 [官方 YSQL 主键说明](https://docs.yugabyte.com/stable/explore/ysql-language-features/indexes-constraints/primary-key-ysql/) 编写，结果由样本推算，未在目标引擎执行。
+查询经常按客户号等值筛选，再按订单时间倒序取少量记录。使用 YSQL 的复合主键表达两项需求。以下 SQL 根据 [官方 YSQL 主键说明](https://docs.yugabyte.com/stable/explore/ysql-language-features/indexes-constraints/primary-key-ysql/) 编写。[手册实测](/products/yugabytedb/#capture)包含分页结果、按客户汇总的金额以及分布式执行计划。
 
 在独立空练习库中建表，时间统一为 UTC。
 

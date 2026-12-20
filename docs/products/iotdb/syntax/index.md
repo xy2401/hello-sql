@@ -1,6 +1,6 @@
 # IoTDB 表模型与设备采样
 
-本节按 [IoTDB 官方 SQL 快速入门](https://iotdb.apache.org/UserGuide/latest-Table/SQL-Manual/QuickStart-Only-Sql_apache.html) 和 [数据写入语义](https://iotdb.apache.org/UserGuide/latest-Table/Basic-Concept/Write-Updata-Data_apache.html)整理，目标为 2.0.11 的 TABLE 方言。预期数值按示例数据计算，未由目标服务端采集。
+本节按 [IoTDB 官方 SQL 快速入门](https://iotdb.apache.org/UserGuide/latest-Table/SQL-Manual/QuickStart-Only-Sql_apache.html) 和 [数据写入语义](https://iotdb.apache.org/UserGuide/latest-Table/Basic-Concept/Write-Updata-Data_apache.html)整理，目标为 2.0.11 的 TABLE 方言。[手册实测](/products/iotdb/#capture)记录了设备分组结果和写入更正值后的时间序列。
 
 ## 两台传感器在一小时内各测到了什么 {#example}
 

@@ -2,7 +2,7 @@
 
 资料核对日期：2026-12-19。
 
-本章以 1.15.0 的 Query API 为阅读基线，讲解如何让一个本地服务接收向量和过滤条件。示例依据[官方安装指南](https://qdrant.tech/documentation/installation/)编写，本站没有安装 Qdrant、运行容器或采集服务响应。新部署应单独核对受支持的补丁版本。
+本章以 1.15.0 的 Query API 为阅读基线，讲解如何让一个本地服务接收向量和过滤条件。示例依据[官方安装指南](https://qdrant.tech/documentation/installation/)编写。[手册实测](/products/qdrant/#capture)使用单节点 Qdrant 1.15.0 容器。新部署应单独核对受支持的补丁版本。
 
 ## 先选择运行方式
 

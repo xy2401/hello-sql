@@ -10,8 +10,12 @@
 
 本手册选取 [OceanBase 4.3.5](./version/oceanbase-4.3.5) 作为版本案例。另见 [官方资料](https://docs.oceanbase.com/oceanbase-database/V4.3.5-quick-start-oceanbase-community-edition) 和 [连接串与驱动对照](/matrix/connection-strings)。
 
-## 实验入口与范围
+## 手册实测 {#capture}
 
-本页依据官方资料整理。[查看完整示例](./syntax/#example) 可对照输入与预期结果。本站未连接该数据库，未采集目标引擎的运行结果或 Docker 验证记录。
+在 OceanBase CE 4.3.5.6 的 MySQL 模式租户中，先把 1 号仓的库存从 8 减到 2，再回滚事务。回滚后商品 101 跨仓合计回到 20，商品 102 仍为 2。
+
+[阅读示例与预期结果](./syntax/#example)
+
+<ManualEvidence id="oceanbase" />
 
 <DatabaseProfile id="oceanbase" />

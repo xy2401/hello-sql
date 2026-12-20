@@ -2,7 +2,7 @@
 
 资料核对日期：2026-12-19。
 
-本页使用 PyMilvus 的 `MilvusClient` 连接已准备好的 Milvus 服务。代码按[官方快速入门](https://milvus.io/docs/quickstart.md)与 API 文档编写，本站未运行服务端。下面从只读的集合清单开始，再检查检索需要的字段和索引。
+本页使用 PyMilvus 的 `MilvusClient` 连接已准备好的 Milvus 服务。代码按[官方快速入门](https://milvus.io/docs/quickstart.md)与 API 文档编写。[手册实测](/products/milvus/#capture)使用 Python 标准库向 Milvus 3.0.7 发出 REST 请求，下面的 SDK 初始化步骤独立展示。下面从只读的集合清单开始，再检查检索需要的字段和索引。
 
 ## 核对解释器与目标
 

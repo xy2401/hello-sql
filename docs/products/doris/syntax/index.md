@@ -2,7 +2,7 @@
 
 ## 用事件明细计算日销售额 {#example}
 
-某个门店每天上报多条销售事件。金额使用整数分，同一门店同一天的记录必须全部保留。以下 SQL 按 [官方 CREATE TABLE 语法](https://doris.apache.org/docs/3.x/sql-manual/sql-statements/table-and-view/table/CREATE-TABLE/) 编写。结果由输入数据推算，本站未运行 Doris。
+某个门店每天上报多条销售事件。金额使用整数分，同一门店同一天的记录必须全部保留。以下 SQL 按 [官方 CREATE TABLE 语法](https://doris.apache.org/docs/3.x/sql-manual/sql-statements/table-and-view/table/CREATE-TABLE/) 编写。按天汇总的金额与重复事件检查已在 Doris 3.0.8 上执行，见[手册实测](/products/doris/#capture)。
 
 在已选择的空练习库中执行一次。单副本和单桶仅适合本例的小型环境。
 

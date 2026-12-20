@@ -5,7 +5,7 @@
         <div class="profile-fact"><span>数据模型</span><strong>{{ profile.family }}</strong></div>
         <div class="profile-fact"><span>查询接口</span><strong>{{ queryLabel }}</strong></div>
         <div class="profile-fact"><span>许可证</span><strong>{{ profile.license }}</strong></div>
-        <div class="profile-fact"><span>本站提供</span><strong>{{ profile.liveEngine ? '浏览器实验' : '资料与示例' }}</strong></div>
+        <div class="profile-fact"><span>本站提供</span><strong>{{ profile.liveEngine ? '浏览器实验' : manualEvidence[props.id] ? '手册实测' : '资料与示例' }}</strong></div>
       </div>
     </section>
 
@@ -35,6 +35,7 @@
 
 <script setup lang="ts">
 import { computed, defineComponent, h, type PropType } from 'vue';
+import { data as manualEvidence } from '../data/manualEvidence.data';
 import { databaseProfiles } from '../data/databaseProfiles';
 
 const props = defineProps<{ id: string }>();

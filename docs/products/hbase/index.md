@@ -10,8 +10,12 @@
 
 本手册选取 [Apache HBase 2.6.7](./version/hbase-2.6.7) 作为版本案例。另见 [官方资料](https://hbase.apache.org/docs/getting-started/) 和 [连接串与驱动对照](/matrix/connection-strings)。
 
-## 实验入口与范围
+## 手册实测 {#capture}
 
-本页依据官方资料整理。[查看完整示例](./syntax/#example) 可对照输入与预期结果。本站未连接该数据库，未采集目标引擎的运行结果或 Docker 验证记录。
+在 HBase 2.6.5 单机环境中，Shell 首次扫描读到 20 和 24。更正后，`get` 按新到旧读到 22 和 24，再次扫描得到 20 和 22。手册以 2.6.7 为版本参照，实测范围限于本地文件系统。
+
+[阅读示例与预期结果](./syntax/#example)
+
+<ManualEvidence id="hbase" />
 
 <DatabaseProfile id="hbase" />
